@@ -1,6 +1,6 @@
 ---
 name: emoji
-version: "2026-11-23"
+version: "2026-12-06"
 sort: by_weight
 use_preset_vocabulary: false
 columns:
@@ -10,9 +10,7 @@ columns:
 ...
 ©	ban quan	-5
 ©	ban quan fu hao	-5
-©	copyright	-5
 ©	te shu	-5
-®	registered	-5
 ®	te shu	-5
 ®	zhu ce	-5
 ®	zhu ce biao ji	-5
@@ -20,7 +18,6 @@ columns:
 ™	shang biao	-5
 ™	shang biao fu hao	-5
 ™	te shu	-5
-™	tm	-5
 ←	zuo	-5
 ←	zuo jian tou	-5
 ↑	shang	-5
@@ -110,7 +107,6 @@ columns:
 ☀️	tai yang	-5
 ☀️	tian qi	-5
 ☀️	zi ran	-5
-☁️	cloud	-5
 ☁️	da zi ran	-5
 ☁️	qi xiang	-5
 ☁️	tian qi	-5
@@ -186,7 +182,6 @@ columns:
 ☮️	he ping	-5
 ☮️	he ping biao zhi	-5
 ☮️	he ping fu hao	-5
-☮️	peace	-5
 ☮️	shi jie he ping	-5
 ☯️	tai ji	-5
 ☯️	yin yang	-5
@@ -236,7 +231,6 @@ columns:
 ♥️	ai xin	-5
 ♥️	hong tao	-5
 ♥️	hong xin	-5
-♥️	love	-5
 ♥️	pu ke	-5
 ♥️	xi huan	-5
 ♥️	xin	-5
@@ -263,7 +257,6 @@ columns:
 ⚓	chuan mao	-5
 ⚓	mao	-5
 ⚓️	chuan	-5
-⚔️	fight	-5
 ⚔️	kai shi zhan dou	-5
 ⚔️	kai zhan	-5
 ⚔️	shuang jian	-5
@@ -280,7 +273,6 @@ columns:
 ⚙️	chi lun	-5
 ⚙️	gong ju	-5
 ⚙️	ji xie	-5
-⚛️	atom	-5
 ⚛️	ke xue	-5
 ⚛️	yuan zi	-5
 ⚛️	yuan zi fu hao	-5
@@ -608,45 +600,33 @@ columns:
 🃏	da xiao wang	-5
 🃏	dai wang	-5
 🃏	gui pai	-5
-🃏	joker	-5
 🃏	pu ke	-5
 🃏	xiao chou pai	-5
 🃏	xiao wang	-5
-🅰️	a	-5
 🅰️	xue xing	-5
-🅱️	b	-5
 🅱️	xue xing	-5
-🅾️	o	-5
 🅾️	xue xing	-5
 🅿️	bo che	-5
-🅿️	parking	-5
 🅿️	ting che	-5
 🅿️	ting che an niu	-5
 🅿️	ting che chang	-5
-🆎	ab	-5
 🆎	xue xing	-5
 🆎️	xue xing	-5
-🆑	clear	-5
 🆑	qing chu	-5
 🆑	qing li	-5
 🆒	chao ku	-5
-🆒	cool	-5
 🆒	hen ku	-5
 🆒	ku	-5
 🆒	te bie ku	-5
-🆓	free	-5
 🆓	mian fei	-5
 🆓	zi you	-5
-🆔	id	-5
 🆔	shen fen	-5
 🆔	shen fen zheng	-5
-🆕	new	-5
 🆕	quan xin	-5
 🆕	xin	-5
 🆕	xin de	-5
 🆕	xin jian	-5
 🆖	chong pai	-5
-🆖	ng	-5
 🆗	ok	-5
 🆘	jiu jiu wo	-5
 🆘	jiu ming	-5
@@ -654,16 +634,13 @@ columns:
 🆘	qiu jiu	-5
 🆘	qiu jiu xin hao	-5
 🆘	qiu jiu xun hao	-5
-🆘	sos	-5
 🆙	ding	-5
 🆙	sheng ji	-5
-🆙	up	-5
 🆚	bi	-5
 🆚	bi sai	-5
 🆚	dui jue	-5
 🆚	dui kang	-5
 🆚	dui zhan	-5
-🆚	vs	-5
 🇦🇨	a sen song	-5
 🇦🇨	a sen song dao	-5
 🇦🇩	an dao er	-5
@@ -1394,8 +1371,6 @@ columns:
 🍩	tian tian quan	-5
 🍩	you zha mian quan	-5
 🍪	bing gan	-5
-🍪	cookie	-5
-🍪	cookies	-5
 🍪	dian xin	-5
 🍪	ling shi	-5
 🍪	qu qi	-5
@@ -1620,7 +1595,6 @@ columns:
 🎪	yu le	-5
 🎫	men piao	-5
 🎫	yu le	-5
-🎬	action	-5
 🎬	chang ji	-5
 🎬	chang ji ban	-5
 🎬	da ban	-5
@@ -1817,7 +1791,6 @@ columns:
 🏤	you ju	-5
 🏥	yi yuan	-5
 🏦	yin hang	-5
-🏧	atm	-5
 🏧	qu kuan ji	-5
 🏧	ti kuan ji	-5
 🏨	bin guan	-5
@@ -1984,7 +1957,6 @@ columns:
 🐌	dong wu	-5
 🐌	wo niu	-5
 🐍	dong wu	-5
-🐍	python	-5
 🐍	she	-5
 🐍	she she	-5
 🐍	sheng xiao	-5
@@ -2068,7 +2040,6 @@ columns:
 🐚	bei ke	-5
 🐚	dong wu	-5
 🐚	hai luo	-5
-🐛	bug	-5
 🐛	chong	-5
 🐛	chong zi	-5
 🐛	dong wu	-5
@@ -2211,7 +2182,6 @@ columns:
 🐵	hou	-5
 🐵	hou lian	-5
 🐵	hou tou	-5
-🐶	doge	-5
 🐶	dong wu	-5
 🐶	gou	-5
 🐶	gou lian	-5
@@ -2256,7 +2226,6 @@ columns:
 🐼	dong wu	-5
 🐼	guo bao	-5
 🐼	mao xiong	-5
-🐼	panda	-5
 🐼	pang da	-5
 🐼	xiong mao	-5
 🐼	xiong mao lian	-5
@@ -2431,7 +2400,6 @@ columns:
 👕	nan chen shan	-5
 👕	nan shi chen shan	-5
 👕	shang yi	-5
-👕	t	-5
 👕	xu shan	-5
 👕	yi fu	-5
 👖	fu shi	-5
@@ -2658,7 +2626,6 @@ columns:
 👩‍✈️	nv fei xing yuan	-5
 👩‍❤️‍👨	ai qing	-5
 👩‍❤️‍👨	lian ai	-5
-👩‍❤️‍👨	love	-5
 👩‍❤️‍👨	tan lian ai	-5
 👩‍❤️‍👨	xiang ai	-5
 👩‍❤️‍👩	la la	-5
@@ -2819,7 +2786,6 @@ columns:
 👵	nai nai	-5
 👵	wai po	-5
 👵	zu mu	-5
-👶	baby	-5
 👶	bao bao	-5
 👶	guai bao	-5
 👶	guai bao bao	-5
@@ -2934,7 +2900,6 @@ columns:
 💋	chun	-5
 💋	chun yin	-5
 💋	hong chun	-5
-💋	kiss	-5
 💋	me me	-5
 💋	me me da	-5
 💋	qin wen	-5
@@ -2958,7 +2923,6 @@ columns:
 💒	hun li	-5
 💒	jiao tang	-5
 💓	ai qing	-5
-💓	love	-5
 💓	xin dong	-5
 💓	xin tiao	-5
 💔	shang xin	-5
@@ -2967,7 +2931,6 @@ columns:
 💕	ai qing	-5
 💕	fen se de xin	-5
 💕	liang ke xin	-5
-💕	love	-5
 💖	ai xin	-5
 💖	shan liang de xin	-5
 💗	bo dong de xin	-5
@@ -3007,14 +2970,12 @@ columns:
 💡	dian deng	-5
 💡	dian deng pao	-5
 💡	dian qi	-5
-💢	angry	-5
 💢	fen nu	-5
 💢	huo da	-5
 💢	nu	-5
 💢	qing jin	-5
 💢	sheng qi	-5
 💢	sheng qi fu hao	-5
-💣	boom	-5
 💣	zha dan	-5
 💤	shui jiao	-5
 💤	shui le	-5
@@ -3022,7 +2983,6 @@ columns:
 💤	shui mian fu hao	-5
 💤	shui zhao le	-5
 💤	shui zhe	-5
-💤	zzz	-5
 💥	bao zha	-5
 💦	shui di	-5
 💦	shui zhu	-5
@@ -3075,7 +3035,6 @@ columns:
 💰	gong zi	-5
 💰	jiang jin	-5
 💰	jin qian	-5
-💰	money	-5
 💰	qian	-5
 💰	qian dai	-5
 💱	chu guo	-5
@@ -3141,11 +3100,9 @@ columns:
 💾	dian zi	-5
 💾	ruan pan	-5
 💾	shu ma	-5
-💿	cd	-5
 💿	dian zi	-5
 💿	shu ma	-5
 📀	dian zi	-5
-📀	dvd	-5
 📀	shu ma	-5
 📁	wen jian jia	-5
 📂	wen jian jia	-5
@@ -3259,7 +3216,6 @@ columns:
 📦	zhi xiang	-5
 📦	zhi xiang zi	-5
 📧	dian zi you jian	-5
-📧	email	-5
 📧	you jian	-5
 📨	lai xin	-5
 📨	shou dao lai xin	-5
@@ -3301,7 +3257,6 @@ columns:
 📺	dian qi	-5
 📺	dian shi	-5
 📺	dian shi ji	-5
-📺	tv	-5
 📻	dian qi	-5
 📻	dian tai	-5
 📻	shou yin ji	-5
@@ -3367,32 +3322,24 @@ columns:
 🔕	xiang ling guan bi	-5
 🔖	shu qian	-5
 🔗	lian jie	-5
-🔗	link	-5
 🔘	an niu	-5
 🔘	dan xuan	-5
 🔘	dan xuan an niu	-5
 🔘	dan xuan kuang	-5
-🔙	back	-5
 🔙	tui hui	-5
-🔚	end	-5
 🔚	jie shu	-5
 🔛	kai qi	-5
-🔛	on	-5
 🔜	ma shang	-5
-🔜	soon	-5
-🔝	top	-5
 🔞	cheng ren	-5
 🔞	shi ba jin	-5
 🔞	wei cheng nian	-5
 🔟	shi	-5
-🔠	abcd	-5
 🔠	da xie	-5
 🔠	da xie zi mu	-5
 🔠	la ding wen	-5
 🔠	ying wen	-5
 🔠	ying wen da xie	-5
 🔠	ying yu	-5
-🔡	abcd	-5
 🔡	la ding wen	-5
 🔡	xiao xie	-5
 🔡	xiao xie zi mu	-5
@@ -3403,7 +3350,6 @@ columns:
 🔢	yi er san si	-5
 🔣	fu hao	-5
 🔣	zi fu	-5
-🔤	abc	-5
 🔥	da zi ran	-5
 🔥	dian ran	-5
 🔥	huo	-5
@@ -3803,14 +3749,12 @@ columns:
 😟	biao qing	-5
 😟	dan xin	-5
 😟	dan you	-5
-😠	angry	-5
 😠	biao qing	-5
 😠	fen nu	-5
 😠	nu	-5
 😠	qi ren	-5
 😠	sheng qi	-5
 😠	wei nu	-5
-😡	angry	-5
 😡	biao qing	-5
 😡	chang yong	-5
 😡	fa biao	-5
@@ -3839,13 +3783,11 @@ columns:
 😤	heng heng	-5
 😤	zhi gao qi ang	-5
 😥	biao qing	-5
-😦	a	-5
 😦	biao qing	-5
 😦	chi jing	-5
 😦	jing ya	-5
 😦	mu deng kou dai	-5
 😦	zhen jing	-5
-😧	a	-5
 😧	biao qing	-5
 😧	chi jing	-5
 😧	jing ya	-5
@@ -3890,7 +3832,6 @@ columns:
 😮	chang yong	-5
 😮	chi jing	-5
 😮	jing ya	-5
-😮	o	-5
 😮‍💨	ai	-5
 😮‍💨	hu qi	-5
 😮‍💨	tan qi	-5
@@ -3922,7 +3863,6 @@ columns:
 😱	xia ren	-5
 😱	xia si	-5
 😱	xia si le	-5
-😲	a	-5
 😲	biao qing	-5
 😲	chi jing	-5
 😲	jing ya	-5
@@ -4114,7 +4054,6 @@ columns:
 🙏	xie xie	-5
 🚀	fei xing qi	-5
 🚀	huo jian	-5
-🚀	rocket	-5
 🚀	wu qi	-5
 🚁	fei xing qi	-5
 🚁	zhi sheng fei ji	-5
@@ -4223,7 +4162,6 @@ columns:
 🚘	xiao qi che	-5
 🚙	ju	-5
 🚙	qi che	-5
-🚙	suv	-5
 🚙	xiu xian che	-5
 🚙	yue ye che	-5
 🚚	huo che	-5
@@ -4362,14 +4300,12 @@ columns:
 🚻	guan xi shi	-5
 🚻	wei sheng jian	-5
 🚻	xi shou jian	-5
-🚼	baby	-5
 🚼	bao bao	-5
 🚼	ying er	-5
 🚼	ying er biao zhi	-5
 🚼	ying er fu hao	-5
 🚽	ma tong	-5
 🚾	ce suo	-5
-🚾	wc	-5
 🚾	wei sheng jian	-5
 🚿	lin yu	-5
 🚿	pen tou	-5
@@ -4411,9 +4347,6 @@ columns:
 🛗	dian ti	-5
 🛗	sheng jiang ji	-5
 🛜	wang luo	-5
-🛜	wi fi	-5
-🛜	wifi	-5
-🛜	wireless	-5
 🛜	wu xian wang	-5
 🛜	wu xian wang luo	-5
 🛝	hua hua ti	-5
@@ -4468,7 +4401,6 @@ columns:
 🛷	zuo xue qiao	-5
 🛸	fei die	-5
 🛸	fei xing qi	-5
-🛸	ufo	-5
 🛹	hua ban	-5
 🛹	qiu	-5
 🛹	yun dong	-5
@@ -4589,7 +4521,6 @@ columns:
 🤔	biao qing	-5
 🤔	bu li jie	-5
 🤔	bu ming bai	-5
-🤔	e	-5
 🤔	ke neng	-5
 🤔	qi guai	-5
 🤔	qi guai le	-5
@@ -4728,7 +4659,6 @@ columns:
 🤬	chu kou cheng zang	-5
 🤬	ma ren	-5
 🤬	ni ma si le	-5
-🤬	nmsl	-5
 🤬	sha bi	-5
 🤬	shuo zang hua	-5
 🤬	zang hua	-5
@@ -5064,7 +4994,6 @@ columns:
 🥳	kai yin pa	-5
 🥳	pai dui	-5
 🥳	pai dui lian	-5
-🥳	party	-5
 🥳	qing zhu	-5
 🥴	he duo	-5
 🥴	he duo le	-5
@@ -5699,7 +5628,6 @@ columns:
 🧪	shi guan	-5
 🧫	ke xue	-5
 🧫	pei yang min	-5
-🧬	dna	-5
 🧬	ji yin	-5
 🧬	ke xue	-5
 🧭	fang xiang	-5
@@ -5815,7 +5743,6 @@ columns:
 🩺	ting zhen qi	-5
 🩻	ke xue	-5
 🩻	pai pian	-5
-🩻	x	-5
 🩻	xiong pian	-5
 🩻	xiong tou	-5
 🩼	guai zhang	-5
@@ -5946,7 +5873,6 @@ columns:
 🪩	di si ke	-5
 🪩	jing mian qiu	-5
 🪩	yu le	-5
-🪪	id	-5
 🪪	jia zhao	-5
 🪪	shen fen zheng	-5
 🪪	zheng jian	-5
@@ -6013,7 +5939,6 @@ columns:
 🪽	yu yi	-5
 🪿	da e	-5
 🪿	dong wu	-5
-🪿	e	-5
 🪿	e e e	-5
 🪿	jia qin	-5
 🪿	niao	-5
@@ -6102,13 +6027,11 @@ columns:
 🫠	rong jie	-5
 🫠	xiao shi	-5
 🫡	jing li	-5
-🫡	respect	-5
 🫡	rui si bai	-5
 🫡	zhi jing	-5
 🫡	zun jing	-5
 🫡	zun zhong	-5
 🫢	bu gan xiang xin	-5
-🫢	unbelievable	-5
 🫣	bu gan kan	-5
 🫣	dan yan tou kan	-5
 🫣	tou kan	-5
