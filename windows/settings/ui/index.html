@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TriFecta 输入法设置</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --sidebar-bg: #eef0f4;
+    --card-bg: #ffffff;
+    --border: rgba(0, 0, 0, 0.08);
+    --fg: #1c1f24;
+    --muted: #667085;
+    --accent: #2973ee;
+    --accent-soft: rgba(41, 115, 238, 0.12);
+    --danger: #e53935;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+  [data-theme="dark"] {
+    --bg: #15171c;
+    --sidebar-bg: #1c1f26;
+    --card-bg: #22262f;
+    --border: rgba(255, 255, 255, 0.09);
+    --fg: #eef1f6;
+    --muted: #98a2b3;
+    --accent-soft: rgba(41, 115, 238, 0.22);
+    --shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  }
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+    font-size: 13.5px; color: var(--fg); background: var(--bg);
+  }
+  .app { display: flex; height: 100vh; width: 100vw; }
+  .sidebar {
+    width: 196px; flex-shrink: 0; background: var(--sidebar-bg);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 16px 10px 12px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 4px 10px 14px; margin-bottom: 6px;
+  }
+  .brand-dot {
+    width: 26px; height: 26px; border-radius: 8px;
+    background: linear-gradient(135deg, #f03329 0%, #f2b800 50%, #24bd45 100%);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 13px; box-shadow: 0 2px 6px rgba(0,0,0,0.16);
+  }
+  .brand-title { font-weight: 700; font-size: 15px; letter-spacing: 0.2px; }
+  .brand-sub { font-size: 11px; color: var(--muted); }
+  .nav { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 9px;
+    padding: 9px 12px; border-radius: 9px; cursor: pointer;
+    color: var(--fg); transition: background 0.15s, color 0.15s;
+    font-weight: 500; border: none; background: transparent; text-align: left; font-size: 13.5px;
+  }
+  .nav-item:hover { background: var(--border); }
+  .nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .nav-ico { width: 18px; text-align: center; font-size: 14px; }
+
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .content { flex: 1; overflow-y: auto; padding: 22px 26px 26px; }
+  .page { display: none; max-width: 680px; }
+  .page.active { display: block; }
+  h2 { margin: 0 0 16px; font-size: 19px; font-weight: 700; }
+
+  .card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 6px 16px; margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    margin: 14px 4px 6px; letter-spacing: 0.3px;
+  }
+  .row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 0; border-bottom: 1px solid var(--border); gap: 16px;
+  }
+  .row:last-child { border-bottom: none; }
+  .row-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .row-title { font-weight: 500; }
+  .row-desc { font-size: 12px; color: var(--muted); }
+
+  .btn {
+    padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--card-bg); color: var(--fg); cursor: pointer;
+    font-size: 13px; font-weight: 500; transition: all 0.15s;
+  }
+  .btn:hover { filter: brightness(0.96); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--accent); color: #fff; border-color: transparent;
+  }
+  .btn-primary:hover { filter: brightness(1.06); }
+  .btn-danger {
+    background: transparent; color: var(--danger); border-color: rgba(229,57,53,0.4);
+  }
+  .btn-danger:hover { background: rgba(229,57,53,0.1); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+
+  select, input[type="text"], input[type="number"] {
+    padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--fg); font-size: 13px; outline: none;
+    user-select: text;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+
+  /* Switch toggle */
+  .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: rgba(128,128,128,0.35); border-radius: 99px; transition: 0.2s;
+  }
+  .slider:before {
+    content: ""; position: absolute; height: 16px; width: 16px; left: 3px; top: 3px;
+    background: #fff; border-radius: 50%; transition: 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider:before { transform: translateX(18px); }
+
+  /* Segmented control */
+  .seg {
+    display: inline-flex; background: var(--bg); padding: 3px;
+    border-radius: 9px; border: 1px solid var(--border); gap: 2px;
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--muted);
+    padding: 5px 12px; border-radius: 7px; cursor: pointer; font-size: 12.5px; font-weight: 500;
+  }
+  .seg button.active {
+    background: var(--card-bg); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,0.12); font-weight: 600;
+  }
+
+  /* Live candidate bar preview */
+  .preview-stage {
+    padding: 20px 16px; border-radius: 12px; margin: 10px 0 6px;
+    background: radial-gradient(circle at 20% 20%, rgba(41,115,238,0.16), transparent 60%),
+                radial-gradient(circle at 80% 80%, rgba(36,189,69,0.16), transparent 60%),
+                var(--bg);
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .cand-bar {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px;
+    padding: 7px 14px; border-radius: 24px;
+    border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    transition: all 0.15s;
+  }
+  .cand-group {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 9px; border-radius: 14px; transition: background 0.15s;
+  }
+  .cand-item { padding: 2px 6px; border-radius: 10px; white-space: nowrap; }
+  .cand-num { opacity: 0.72; margin-right: 2px; font-size: 0.88em; }
+
+  .color-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .color-chip {
+    display: flex; align-items: center; gap: 6px; padding: 4px 8px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; font-size: 12px;
+  }
+  .color-chip input[type="color"] {
+    width: 22px; height: 22px; border: none; padding: 0; background: none; cursor: pointer;
+  }
+
+  /* Key capture box */
+  .key-cap {
+    min-width: 118px; text-align: center; padding: 6px 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--fg);
+    cursor: pointer; font-family: Consolas, monospace; font-size: 12.5px;
+  }
+  .key-cap.capturing {
+    border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
+  }
+
+  /* Schema list */
+  .schema-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+  }
+  .schema-item:last-child { border-bottom: none; }
+  .badge {
+    font-size: 11px; padding: 2px 7px; border-radius: 99px;
+    background: var(--accent-soft); color: var(--accent); font-weight: 600; margin-left: 6px;
+  }
+
+  /* Custom phrase table */
+  .phrase-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .phrase-table th, .phrase-table td {
+    text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border);
+  }
+  .phrase-table th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .phrase-table input { width: 100%; }
+
+  /* Footer apply bar */
+  .footer {
+    height: 54px; padding: 0 24px; border-top: 1px solid var(--border);
+    background: var(--card-bg); display: flex; align-items: center; justify-content: space-between;
+  }
+  .status-msg { font-size: 12.5px; color: var(--muted); }
+  .status-msg.ok { color: #1f9d4c; }
+  .status-msg.err { color: var(--danger); }
+  .range-wrap { display: flex; align-items: center; gap: 10px; }
+  input[type="range"] { accent-color: var(--accent); width: 130px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-dot">T</div>
+      <div>
+        <div class="brand-title">TriFecta</div>
+        <div class="brand-sub">三色分组输入法</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-page="input"><span class="nav-ico">⌨</span>输入</button>
+      <button class="nav-item" data-page="appearance"><span class="nav-ico">🎨</span>外观</button>
+      <button class="nav-item" data-page="ui"><span class="nav-ico">🪟</span>界面</button>
+      <button class="nav-item" data-page="shortcuts"><span class="nav-ico">⚡</span>快捷键</button>
+      <button class="nav-item" data-page="phrases"><span class="nav-ico">📝</span>自定义短语</button>
+      <button class="nav-item" data-page="sync"><span class="nav-ico">🔄</span>同步与备份</button>
+      <button class="nav-item" data-page="about"><span class="nav-ico">ℹ</span>关于</button>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <main class="content">
+      <!-- 1. 输入 -->
+      <section class="page active" id="page-input">
+        <h2>输入方案与偏好</h2>
+        <div class="card-title">已启用输入方案（首位为默认方案）</div>
+        <div class="card" id="schemaListCard"></div>
+        <div class="card">
+          <div class="row">
+            <div class="row-label">
+              <div class="row-title">添加输入方案</div>
+              <div class="row-desc">从已安装的 Rime 方案中选择添加</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <select id="addSchemaSelect"></select>
+              <button class="btn" id="addSchemaBtn">添加</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-label">
+              <div class="row-title">每页候选词数量</div>
+              <div class="row-desc">推荐 9 个以配合红/黄/绿三色 3×3 分组选字</div>
+            </div>
+            <select id="pageSizeSelect">
+              <option value="5">5 个</option>
+              <option value="6">6 个</option>
+              <option value="7">7 个</option>
+              <option value="8">8 个</option>
+              <option value="9">9 个（推荐）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card-title">默认状态开关（作用于默认方案）</div>
+        <div class="card">
+          <div class="row">
+            <div class="row-label"><div class="row-title">默认输出繁体中文</div><div class="row-desc">启动时默认开启简转繁</div></div>
+            <label class="switch"><input type="checkbox" id="swTraditional"><span class="slider"></span></label>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">默认全角字符</div><div class="row-desc">字母和数字默认使用全角形态</div></div>
+            <label class="switch"><input type="checkbox" id="swFullShape"><span class="slider"></span></label>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">中文模式下英文联想</div><div class="row-desc">输入英文单词自动给出英文候选</div></div>
+            <label class="switch"><input type="checkbox" id="swEnglish"><span class="slider"></span></label>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">数学与希腊符号联想</div><div class="row-desc">支持输入 alpha、sum 等快捷符号</div></div>
+            <label class="switch"><input type="checkbox" id="swSymbol"><span class="slider"></span></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 外观 -->
+      <section class="page" id="page-appearance">
+        <h2>候选栏外观</h2>
+        <div class="card">
+          <div class="preview-stage">
+            <div class="cand-bar" id="candPreview"></div>
+            <div class="seg" id="previewModeSeg">
+              <button class="active" data-pmode="normal">普通蓝</button>
+              <button data-pmode="level1">三色一级</button>
+              <button data-pmode="level2">三色二级（红组）</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">配色主题</div><div class="row-desc">内置 TriFecta 浅色 / 深色及经典 Rime 主题</div></div>
+            <select id="colorSchemeSelect">
+              <option value="trifecta_light">TriFecta 浅色（默认）</option>
+              <option value="trifecta_dark">TriFecta 深色</option>
+              <option value="aqua">洋水蓝 (Aqua)</option>
+              <option value="google">谷歌蓝 (Google)</option>
+              <option value="apricot">杏仁黄 (Apricot)</option>
+            </select>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">候选排列方向</div><div class="row-desc">水平胶囊或经典竖排列表</div></div>
+            <div class="seg" id="layoutSeg">
+              <button class="active" data-h="true">横排胶囊</button>
+              <button data-h="false">竖排列表</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">行内预编辑</div><div class="row-desc">拼音直接显示在光标处，候选栏更紧凑</div></div>
+            <label class="switch"><input type="checkbox" id="inlinePreedit"><span class="slider"></span></label>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">候选字体</div><div class="row-desc">自动回退 Segoe UI Emoji 显示彩色表情</div></div>
+            <select id="fontFaceSelect" style="max-width:240px"></select>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">字体大小</div><div class="row-desc">候选栏文字字号</div></div>
+            <div class="range-wrap">
+              <input type="range" id="fontPointRange" min="11" max="24" step="1" />
+              <span id="fontPointVal" style="width:36px;text-align:right">15pt</span>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">候选栏背景不透明度</div><div class="row-desc">0% 更通透，100% 为纯色底</div></div>
+            <div class="range-wrap">
+              <input type="range" id="glassOpacityRange" min="0" max="100" step="1" />
+              <span id="glassOpacityVal" style="width:36px;text-align:right">85%</span>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">序号格式</div><div class="row-desc">如 %s. 显示为 1.，%s 显示为 1</div></div>
+            <select id="labelFormatSelect">
+              <option value="%s.">1. （带点）</option>
+              <option value="%s">1 （纯数字）</option>
+              <option value="%s ">1 （加空格）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card-title">三色分组配色</div>
+        <div class="card">
+          <div class="row">
+            <div class="row-label"><div class="row-title">启用三色分组选字</div><div class="row-desc">关闭后退回普通单色候选栏</div></div>
+            <label class="switch"><input type="checkbox" id="triEnabled"><span class="slider"></span></label>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">红 / 黄 / 绿 / 蓝颜色</div><div class="row-desc">自定义三组胶囊与默认高亮颜色</div></div>
+            <div class="color-row">
+              <label class="color-chip">红<input type="color" id="colRed"></label>
+              <label class="color-chip">黄<input type="color" id="colYellow"></label>
+              <label class="color-chip">绿<input type="color" id="colGreen"></label>
+              <label class="color-chip">蓝<input type="color" id="colBlue"></label>
+              <button class="btn btn-sm" id="resetColorsBtn">恢复默认</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 界面 -->
+      <section class="page" id="page-ui">
+        <h2>设置窗口界面</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-label"><div class="row-title">主题模式</div><div class="row-desc">仅影响本设置窗口的显示外观</div></div>
+            <div class="seg" id="uiThemeSeg">
+              <button class="active" data-t="system">跟随系统</button>
+              <button data-t="light">浅色</button>
+              <button data-t="dark">深色</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">强调色</div><div class="row-desc">窗口按钮与导航高亮颜色</div></div>
+            <div class="color-row">
+              <button class="btn btn-sm accent-preset" data-c="#2973ee" style="color:#2973ee">TriFecta 蓝</button>
+              <button class="btn btn-sm accent-preset" data-c="#07c160" style="color:#07c160">微信绿</button>
+              <button class="btn btn-sm accent-preset" data-c="#e65100" style="color:#e65100">琥珀橙</button>
+              <button class="btn btn-sm accent-preset" data-c="#7c4dff" style="color:#7c4dff">极光紫</button>
+              <input type="color" id="uiAccentPicker" value="#2973ee" style="width:28px;height:28px;border:none;background:none;cursor:pointer">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 快捷键 -->
+      <section class="page" id="page-shortcuts">
+        <h2>三色模式与快捷键</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-label">
+              <div class="row-title">三色分组交互模式</div>
+              <div class="row-desc" id="triModeDesc">按触发键进入三色分组，1/2/3 选组后再 1/2/3 选字，选完自动回蓝色</div>
+            </div>
+            <div class="seg" id="triModeSeg">
+              <button class="active" data-m="trigger">触发模式</button>
+              <button data-m="dwell">常驻模式</button>
+              <button data-m="slider">滑块模式</button>
+            </div>
+          </div>
+
+          <div class="row mode-row" data-modes="trigger">
+            <div class="row-label"><div class="row-title">触发键（进入/退出三色）</div><div class="row-desc">点击按钮后按下任意键捕获，默认 ~ (`)</div></div>
+            <button class="key-cap" id="capTriggerKey" data-key="grave">~ (grave)</button>
+          </div>
+          <div class="row mode-row" data-modes="dwell">
+            <div class="row-label"><div class="row-title">返回一级键（取消已选组）</div><div class="row-desc">选组后按此键返回一级红/黄/绿，默认 ~ (`)</div></div>
+            <button class="key-cap" id="capDwellBackKey" data-key="grave">~ (grave)</button>
+          </div>
+          <div class="row mode-row" data-modes="dwell">
+            <div class="row-label"><div class="row-title">组内使用数字键 1/2/3 选字</div><div class="row-desc">开启后：选组后再按 1/2/3 精准选字；否则按原序号直选</div></div>
+            <label class="switch"><input type="checkbox" id="dwellUseDefault"><span class="slider"></span></label>
+          </div>
+          <div class="row mode-row" data-modes="slider">
+            <div class="row-label"><div class="row-title">滑块循环键（蓝 → 红 → 黄 → 绿）</div><div class="row-desc">每次按下在各组间循环高亮，1/2/3 直接选当前组候选</div></div>
+            <button class="key-cap" id="capSliderKey" data-key="grave">~ (grave)</button>
+          </div>
+        </div>
+
+        <div class="card-title">中英切换与 Shift 行为</div>
+        <div class="card">
+          <div class="row">
+            <div class="row-label">
+              <div class="row-title">轻按 Shift 切换中英</div>
+              <div class="row-desc">空闲态按住 Shift+字母始终直接上屏大写且不触发中英切换</div>
+            </div>
+            <select id="shiftModeSelect">
+              <option value="commit_code">上屏已输入拼音并切换（推荐）</option>
+              <option value="commit_text">上屏首选汉字并切换</option>
+              <option value="clear">清空编码并切换</option>
+              <option value="noop">禁用 Shift 切换</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 自定义短语 -->
+      <section class="page" id="page-phrases">
+        <h2>自定义短语</h2>
+        <div class="card" style="padding:14px 16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span class="row-desc">保存在用户目录 <code>custom_phrase.txt</code>（格式：词条 &lt;Tab&gt; 编码 &lt;Tab&gt; 权重）</span>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-sm" id="addPhraseBtn">+ 新增一行</button>
+              <button class="btn btn-sm" id="openPhraseDirBtn">打开文件夹</button>
+              <button class="btn btn-sm btn-primary" id="savePhraseBtn">保存短语</button>
+            </div>
+          </div>
+          <table class="phrase-table">
+            <thead>
+              <tr><th style="width:42%">词条内容</th><th style="width:32%">拼音 / 编码</th><th style="width:16%">权重</th><th style="width:10%"></th></tr>
+            </thead>
+            <tbody id="phraseBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. 同步与备份 -->
+      <section class="page" id="page-sync">
+        <h2>同步与一键备份</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-label"><div class="row-title">Rime 用户资料同步</div><div class="row-desc">合并并同步用户词典与配置文件</div></div>
+            <button class="btn" id="syncRimeBtn">立即同步</button>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">重新部署配置</div><div class="row-desc">手动编辑 YAML 后点击生效</div></div>
+            <button class="btn" id="deployRimeBtn">重新部署</button>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">打开用户配置文件夹</div><div class="row-desc" id="userDirDesc"></div></div>
+            <button class="btn" id="openUserDirBtn">打开文件夹</button>
+          </div>
+        </div>
+
+        <div class="card-title">输入状态完整迁移（兼容 macOS 备份包结构）</div>
+        <div class="card">
+          <div class="row">
+            <div class="row-label"><div class="row-title">导出输入状态 (.zip)</div><div class="row-desc">打包用户词库 (*.userdb)、自定义短语与全部 YAML 配置</div></div>
+            <button class="btn btn-primary" id="exportBackupBtn">导出备份</button>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">导入输入状态 (.zip)</div><div class="row-desc">安全停止服务、恢复词库与配置并自动重新部署</div></div>
+            <button class="btn" id="importBackupBtn">导入恢复</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. 关于 -->
+      <section class="page" id="page-about">
+        <h2>关于 TriFecta</h2>
+        <div class="card">
+          <div class="row">
+            <div class="row-label">
+              <div class="row-title">TriFecta for Windows</div>
+              <div class="row-desc">基于 Rime / Weasel TSF 原生引擎定制 · GPL-3.0 开源协议</div>
+            </div>
+            <span class="badge" id="versionBadge">v1.1.7</span>
+          </div>
+          <div class="row">
+            <div class="row-label">
+              <div class="row-title">检查新版本</div>
+              <div class="row-desc" id="updateStatus">点击检查 GitHub Releases 最新版本（与 macOS 共用发布页）</div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="checkUpdateBtn">检查更新</button>
+              <button class="btn btn-primary" id="openReleaseBtn" style="display:none">前往下载</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-label"><div class="row-title">项目主页</div><div class="row-desc">https://github.com/thesadbee/TriFecta</div></div>
+            <button class="btn" id="openRepoBtn">打开 GitHub</button>
+          </div>
+        </div>
+
+        <div class="card-title">维护与卸载</div>
+        <div class="card">
+          <div class="row">
+            <div class="row-label">
+              <div class="row-title">一键卸载 TriFecta</div>
+              <div class="row-desc">安全停止后台服务、注销 TSF 输入法并清理程序文件</div>
+            </div>
+            <button class="btn btn-danger" id="uninstallBtn">卸载输入法</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="status-msg" id="statusMsg">就绪</div>
+      <div style="display:flex;gap:10px">
+        <button class="btn" id="reloadBtn">重新读取</button>
+        <button class="btn btn-primary" id="saveApplyBtn">保存并应用</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let reqCounter = 0;
+const pending = new Map();
+let state = null;
+let previewMode = 'normal';
+let phraseHeaderLines = [];
+let phraseRows = [];
+let capturingBtn = null;
+let latestReleaseUrl = 'https://github.com/thesadbee/TriFecta/releases';
+
+function callHost(action, payload = {}, extra = {}) {
+  return new Promise((resolve, reject) => {
+    const id = 'req_' + (++reqCounter);
+    pending.set(id, { resolve, reject });
+    const msg = Object.assign({ id, action, payload }, extra);
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(msg);
+    } else {
+      reject(new Error('WebView2 host unavailable'));
+    }
+  });
+}
+
+if (window.chrome && window.chrome.webview) {
+  window.chrome.webview.addEventListener('message', ev => {
+    const data = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+    if (data && data.id && pending.has(data.id)) {
+      const { resolve, reject } = pending.get(data.id);
+      pending.delete(data.id);
+      if (data.ok) resolve(data.data);
+      else reject(new Error(data.error || '操作失败'));
+    }
+  });
+}
+
+function setStatus(text, kind = '') {
+  const el = $('statusMsg');
+  el.textContent = text;
+  el.className = 'status-msg' + (kind ? ' ' + kind : '');
+}
+
+// Navigation
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    $('page-' + btn.dataset.page).classList.add('active');
+  });
+});
+
+// UI Theme management
+function applyUiPrefs(prefs) {
+  const mode = (prefs && prefs.theme) || 'system';
+  const accent = (prefs && prefs.accent) || '#2973ee';
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const dark = mode === 'dark' || (mode === 'system' && prefersDark);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  document.documentElement.style.setProperty('--accent', accent);
+  document.documentElement.style.setProperty('--accent-soft', accent + '26');
+  $('uiAccentPicker').value = accent;
+  document.querySelectorAll('#uiThemeSeg button').forEach(b => {
+    b.classList.toggle('active', b.dataset.t === mode);
+  });
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.postMessage({ action: 'setTitlebarTheme', dark });
+  }
+}
+
+function saveUiPrefs(prefs) {
+  state.uiPrefs = Object.assign({}, state.uiPrefs || {}, prefs);
+  applyUiPrefs(state.uiPrefs);
+  callHost('saveUiPrefs', {}, { payloadRaw: JSON.stringify(state.uiPrefs) }).catch(() => {});
+}
+
+// Render schema list
+function renderSchemas() {
+  const card = $('schemaListCard');
+  card.innerHTML = '';
+  const nameMap = {};
+  (state.availableSchemas || []).forEach(s => nameMap[s.id] = s.name);
+
+  (state.enabledSchemas || []).forEach((id, idx) => {
+    const div = document.createElement('div');
+    div.className = 'schema-item';
+    div.innerHTML = `
+      <div>
+        <strong>${nameMap[id] || id}</strong>
+        <span style="color:var(--muted);font-size:12px;margin-left:6px">${id}</span>
+        ${idx === 0 ? '<span class="badge">默认</span>' : ''}
+      </div>
+      <div style="display:flex;gap:6px">
+        ${idx > 0 ? `<button class="btn btn-sm" data-act="top" data-i="${idx}">设为默认</button>` : ''}
+        ${idx > 0 ? `<button class="btn btn-sm" data-act="up" data-i="${idx}">↑</button>` : ''}
+        ${idx < state.enabledSchemas.length - 1 ? `<button class="btn btn-sm" data-act="down" data-i="${idx}">↓</button>` : ''}
+        ${state.enabledSchemas.length > 1 ? `<button class="btn btn-sm btn-danger" data-act="del" data-i="${idx}">移除</button>` : ''}
+      </div>
+    `;
+    card.appendChild(div);
+  });
+
+  card.querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => {
+      const i = parseInt(b.dataset.i, 10);
+      const arr = state.enabledSchemas;
+      if (b.dataset.act === 'top') { const [x] = arr.splice(i, 1); arr.unshift(x); }
+      if (b.dataset.act === 'up' && i > 0) { [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; }
+      if (b.dataset.act === 'down' && i < arr.length - 1) { [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; }
+      if (b.dataset.act === 'del' && arr.length > 1) { arr.splice(i, 1); }
+      renderSchemas();
+      setStatus('有未保存的更改');
+    });
+  });
+
+  const sel = $('addSchemaSelect');
+  sel.innerHTML = '';
+  const enabledSet = new Set(state.enabledSchemas);
+  const avail = (state.availableSchemas || []).filter(s => !enabledSet.has(s.id));
+  if (avail.length === 0) {
+    sel.innerHTML = '<option value="">全部方案均已添加</option>';
+    $('addSchemaBtn').disabled = true;
+  } else {
+    $('addSchemaBtn').disabled = false;
+    avail.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = `${s.name} (${s.id})`;
+      sel.appendChild(opt);
+    });
+  }
+}
+
+// Live candidate preview
+function renderPreview() {
+  const bar = $('candPreview');
+  const isDarkTheme = $('colorSchemeSelect').value === 'trifecta_dark';
+  const horiz = document.querySelector('#layoutSeg button.active').dataset.h === 'true';
+  const fp = parseInt($('fontPointRange').value, 10);
+  const gop = parseInt($('glassOpacityRange').value, 10) / 100;
+  const fmt = $('labelFormatSelect').value;
+  const triOn = $('triEnabled').checked;
+  const red = $('colRed').value + 'b8';
+  const yellow = $('colYellow').value + 'b8';
+  const green = $('colGreen').value + 'b8';
+  const blue = $('colBlue').value + 'b8';
+  const cols = [red, yellow, green];
+
+  const bgRgb = isDarkTheme ? '34,36,42' : '255,255,255';
+  const textCol = isDarkTheme ? '#f0f0f5' : '#1f1f1f';
+  bar.style.background = `rgba(${bgRgb}, ${(0.12 + gop * 0.88).toFixed(2)})`;
+  bar.style.color = textCol;
+  bar.style.fontFamily = `"${$('fontFaceSelect').value}", "Segoe UI Emoji", sans-serif`;
+  bar.style.fontSize = Math.min(20, Math.max(12, fp)) + 'px';
+  bar.style.flexDirection = horiz ? 'row' : 'column';
+  bar.style.alignItems = horiz ? 'center' : 'stretch';
+  bar.style.borderRadius = horiz ? '24px' : '14px';
+
+  const words = ['三色', '分组', '快速', '精准', '输入', '体验', '简洁', '稳定', '流畅'];
+  bar.innerHTML = '';
+  for (let g = 0; g < 3; g++) {
+    const grp = document.createElement('div');
+    grp.className = 'cand-group';
+    grp.style.flexDirection = horiz ? 'row' : 'column';
+    if (triOn && previewMode === 'level1') {
+      grp.style.background = cols[g];
+      grp.style.color = '#fff';
+    }
+    for (let k = 0; k < 3; k++) {
+      const idx = g * 3 + k;
+      const item = document.createElement('span');
+      item.className = 'cand-item';
+      const numStr = fmt.replace('%s', String(idx + 1));
+      item.innerHTML = `<span class="cand-num">${numStr}</span>${words[idx]}`;
+      if (!triOn || previewMode === 'normal') {
+        if (idx === 0) { item.style.background = blue; item.style.color = '#fff'; }
+      } else if (previewMode === 'level2' && g === 0) {
+        item.style.background = cols[k];
+        item.style.color = '#fff';
+      }
+      grp.appendChild(item);
+    }
+    bar.appendChild(grp);
+  }
+}
+
+// Shortcut mode UI visibility
+const modeDescriptions = {
+  trigger: '按触发键进入红/黄/绿三色分组，1/2/3 选组后再 1/2/3 选字，选完自动回蓝色',
+  dwell: '候选出现即常驻显示红/黄/绿三色分组，直接 1/2/3 选组再选字，按返回键回到一级',
+  slider: '按滑块键依次在蓝 → 红 → 黄 → 绿组间切换高亮，按 1/2/3 直接选择当前高亮组内候选'
+};
+function updateTriModeUi(mode) {
+  document.querySelectorAll('#triModeSeg button').forEach(b => {
+    b.classList.toggle('active', b.dataset.m === mode);
+  });
+  $('triModeDesc').textContent = modeDescriptions[mode] || modeDescriptions.trigger;
+  document.querySelectorAll('.mode-row').forEach(r => {
+    r.style.display = r.dataset.modes.split(',').includes(mode) ? 'flex' : 'none';
+  });
+}
+
+function keyDisplayName(k) {
+  const map = {
+    grave: '~ (grave)', Tab: 'Tab', space: 'Space', minus: '- (minus)',
+    equal: '= (equal)', bracketleft: '[ (bracketleft)', bracketright: '] (bracketright)',
+    backslash: '\\ (backslash)', semicolon: '; (semicolon)', apostrophe: "' (apostrophe)",
+    comma: ', (comma)', period: '. (period)', slash: '/ (slash)', Escape: 'Esc'
+  };
+  return map[k] || k;
+}
+
+function domKeyToRimeKey(ev) {
+  if (ev.code === 'Backquote') return 'grave';
+  if (ev.code === 'Tab') return 'Tab';
+  if (ev.code === 'Space') return 'space';
+  if (ev.code === 'Minus') return 'minus';
+  if (ev.code === 'Equal') return 'equal';
+  if (ev.code === 'BracketLeft') return 'bracketleft';
+  if (ev.code === 'BracketRight') return 'bracketright';
+  if (ev.code === 'Backslash') return 'backslash';
+  if (ev.code === 'Semicolon') return 'semicolon';
+  if (ev.code === 'Quote') return 'apostrophe';
+  if (ev.code === 'Comma') return 'comma';
+  if (ev.code === 'Period') return 'period';
+  if (ev.code === 'Slash') return 'slash';
+  if (ev.key && ev.key.length === 1 && /[a-zA-Z0-9]/.test(ev.key)) return ev.key.toLowerCase();
+  if (/^F([1-9]|1[0-2])$/.test(ev.key)) return ev.key;
+  return null;
+}
+
+['capTriggerKey', 'capDwellBackKey', 'capSliderKey'].forEach(id => {
+  const btn = $(id);
+  btn.addEventListener('click', () => {
+    if (capturingBtn) {
+      capturingBtn.classList.remove('capturing');
+      capturingBtn.textContent = keyDisplayName(capturingBtn.dataset.key);
+    }
+    capturingBtn = btn;
+    btn.classList.add('capturing');
+    btn.textContent = '请按下按键... (Esc取消)';
+  });
+});
+
+window.addEventListener('keydown', ev => {
+  if (!capturingBtn) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  if (ev.key === 'Escape') {
+    capturingBtn.classList.remove('capturing');
+    capturingBtn.textContent = keyDisplayName(capturingBtn.dataset.key);
+    capturingBtn = null;
+    return;
+  }
+  const rk = domKeyToRimeKey(ev);
+  if (rk) {
+    capturingBtn.dataset.key = rk;
+    capturingBtn.textContent = keyDisplayName(rk);
+    capturingBtn.classList.remove('capturing');
+    capturingBtn = null;
+    setStatus('有未保存的更改');
+  }
+}, true);
+
+// Custom phrase parsing & rendering
+function parsePhrases(text) {
+  phraseHeaderLines = [];
+  phraseRows = [];
+  const lines = (text || '').split(/\r?\n/);
+  let bodyStarted = false;
+  for (const line of lines) {
+    if (!bodyStarted && (line.trim() === '' || line.trim().startsWith('#'))) {
+      phraseHeaderLines.push(line);
+      continue;
+    }
+    bodyStarted = true;
+    if (line.trim() === '' || line.trim().startsWith('#')) continue;
+    const parts = line.split('\t');
+    phraseRows.push({
+      word: parts[0] || '',
+      code: parts[1] || '',
+      weight: parts[2] || '1'
+    });
+  }
+  if (phraseHeaderLines.length === 0) {
+    phraseHeaderLines = ['# TriFecta 自定义短语（格式：词条<Tab>编码<Tab>权重）'];
+  }
+  renderPhrases();
+}
+
+function renderPhrases() {
+  const tbody = $('phraseBody');
+  tbody.innerHTML = '';
+  phraseRows.forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" value="${row.word.replace(/"/g, '&quot;')}" placeholder="例如：hello@example.com"></td>
+      <td><input type="text" value="${row.code.replace(/"/g, '&quot;')}" placeholder="例如：yx"></td>
+      <td><input type="number" value="${row.weight || '1'}" min="1" max="9999"></td>
+      <td><button class="btn btn-sm btn-danger">删</button></td>
+    `;
+    const inputs = tr.querySelectorAll('input');
+    inputs[0].addEventListener('input', e => row.word = e.target.value);
+    inputs[1].addEventListener('input', e => row.code = e.target.value);
+    inputs[2].addEventListener('input', e => row.weight = e.target.value);
+    tr.querySelector('button').addEventListener('click', () => {
+      phraseRows.splice(idx, 1);
+      renderPhrases();
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+function serializePhrases() {
+  const lines = [...phraseHeaderLines];
+  for (const r of phraseRows) {
+    if (!r.word.trim() || !r.code.trim()) continue;
+    lines.push(`${r.word.trim()}\t${r.code.trim()}\t${(r.weight || '1').toString().trim()}`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+// Populate state into UI
+function hydrate(s) {
+  state = s;
+  $('versionBadge').textContent = 'v' + (s.version || '1.1.7');
+  $('userDirDesc').textContent = s.userDataDir || '';
+
+  // Input
+  renderSchemas();
+  $('pageSizeSelect').value = String(s.pageSize || 9);
+  $('swTraditional').checked = !!(s.switches && s.switches.traditionalization);
+  $('swFullShape').checked = !!(s.switches && s.switches.fullShape);
+  $('swEnglish').checked = !!(s.switches && s.switches.englishAssoc);
+  $('swSymbol').checked = !!(s.switches && s.switches.symbolAssoc);
+
+  // Fonts
+  const fSel = $('fontFaceSelect');
+  fSel.innerHTML = '';
+  const fontList = s.fonts && s.fonts.length ? s.fonts : ['Microsoft YaHei UI', 'Segoe UI', 'SimHei'];
+  const curFont = (s.appearance && s.appearance.fontFace) || 'Microsoft YaHei UI';
+  if (!fontList.includes(curFont)) fontList.unshift(curFont);
+  fontList.forEach(f => {
+    const opt = document.createElement('option');
+    opt.value = f; opt.textContent = f;
+    fSel.appendChild(opt);
+  });
+  fSel.value = curFont;
+
+  // Appearance
+  const ap = s.appearance || {};
+  $('colorSchemeSelect').value = ap.colorScheme || 'trifecta_light';
+  document.querySelectorAll('#layoutSeg button').forEach(b => {
+    b.classList.toggle('active', b.dataset.h === String(ap.horizontal !== false));
+  });
+  $('inlinePreedit').checked = ap.inlinePreedit !== false;
+  $('fontPointRange').value = ap.fontPoint || 15;
+  $('fontPointVal').textContent = (ap.fontPoint || 15) + 'pt';
+  $('glassOpacityRange').value = ap.glassOpacity != null ? ap.glassOpacity : 85;
+  $('glassOpacityVal').textContent = (ap.glassOpacity != null ? ap.glassOpacity : 85) + '%';
+  $('labelFormatSelect').value = ap.labelFormat || '%s.';
+  $('triEnabled').checked = ap.triEnabled !== false;
+  $('colRed').value = ap.triRed || '#F03329';
+  $('colYellow').value = ap.triYellow || '#F2B800';
+  $('colGreen').value = ap.triGreen || '#24BD45';
+  $('colBlue').value = ap.triBlue || '#2973EE';
+  renderPreview();
+
+  // UI Prefs
+  applyUiPrefs(s.uiPrefs || {});
+
+  // Shortcuts
+  const sc = s.shortcuts || {};
+  updateTriModeUi(sc.triMode || 'trigger');
+  $('capTriggerKey').dataset.key = sc.triggerKey || 'grave';
+  $('capTriggerKey').textContent = keyDisplayName(sc.triggerKey || 'grave');
+  $('capDwellBackKey').dataset.key = sc.dwellBackKey || 'grave';
+  $('capDwellBackKey').textContent = keyDisplayName(sc.dwellBackKey || 'grave');
+  $('dwellUseDefault').checked = !!sc.dwellUseDefault;
+  $('capSliderKey').dataset.key = sc.sliderKey || 'grave';
+  $('capSliderKey').textContent = keyDisplayName(sc.sliderKey || 'grave');
+  $('shiftModeSelect').value = sc.shiftLMode || 'commit_code';
+
+  // Phrases
+  parsePhrases(s.customPhraseText || '');
+}
+
+async function loadState() {
+  setStatus('正在读取配置...');
+  try {
+    const data = await callHost('getState');
+    hydrate(data);
+    setStatus('配置已加载', 'ok');
+  } catch (e) {
+    setStatus('读取失败：' + e.message, 'err');
+  }
+}
+
+// Event bindings
+$('addSchemaBtn').addEventListener('click', () => {
+  const v = $('addSchemaSelect').value;
+  if (v && !state.enabledSchemas.includes(v)) {
+    state.enabledSchemas.push(v);
+    renderSchemas();
+    setStatus('有未保存的更改');
+  }
+});
+
+document.querySelectorAll('#previewModeSeg button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#previewModeSeg button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    previewMode = b.dataset.pmode;
+    renderPreview();
+  });
+});
+
+document.querySelectorAll('#layoutSeg button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#layoutSeg button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    renderPreview();
+    setStatus('有未保存的更改');
+  });
+});
+
+['colorSchemeSelect', 'fontFaceSelect', 'labelFormatSelect', 'triEnabled', 'colRed', 'colYellow', 'colGreen', 'colBlue'].forEach(id => {
+  $(id).addEventListener('input', () => { renderPreview(); setStatus('有未保存的更改'); });
+});
+$('fontPointRange').addEventListener('input', e => {
+  $('fontPointVal').textContent = e.target.value + 'pt';
+  renderPreview(); setStatus('有未保存的更改');
+});
+$('glassOpacityRange').addEventListener('input', e => {
+  $('glassOpacityVal').textContent = e.target.value + '%';
+  renderPreview(); setStatus('有未保存的更改');
+});
+$('resetColorsBtn').addEventListener('click', () => {
+  $('colRed').value = '#F03329';
+  $('colYellow').value = '#F2B800';
+  $('colGreen').value = '#24BD45';
+  $('colBlue').value = '#2973EE';
+  renderPreview();
+  setStatus('已恢复初始三色（请点击保存并应用）');
+});
+
+document.querySelectorAll('#uiThemeSeg button').forEach(b => {
+  b.addEventListener('click', () => saveUiPrefs({ theme: b.dataset.t }));
+});
+document.querySelectorAll('.accent-preset').forEach(b => {
+  b.addEventListener('click', () => saveUiPrefs({ accent: b.dataset.c }));
+});
+$('uiAccentPicker').addEventListener('change', e => saveUiPrefs({ accent: e.target.value }));
+
+document.querySelectorAll('#triModeSeg button').forEach(b => {
+  b.addEventListener('click', () => {
+    updateTriModeUi(b.dataset.m);
+    setStatus('有未保存的更改');
+  });
+});
+
+$('addPhraseBtn').addEventListener('click', () => {
+  phraseRows.push({ word: '', code: '', weight: '1' });
+  renderPhrases();
+});
+$('openPhraseDirBtn').addEventListener('click', () => callHost('openFolder', { target: 'user' }));
+$('openUserDirBtn').addEventListener('click', () => callHost('openFolder', { target: 'user' }));
+$('savePhraseBtn').addEventListener('click', async () => {
+  setStatus('正在保存自定义短语并重新部署...');
+  try {
+    await callHost('saveCustomPhrases', { text: serializePhrases() });
+    setStatus('自定义短语已保存并生效', 'ok');
+  } catch (e) {
+    setStatus('保存失败：' + e.message, 'err');
+  }
+});
+
+$('syncRimeBtn').addEventListener('click', async () => {
+  setStatus('正在同步用户资料...');
+  try {
+    const r = await callHost('syncRime');
+    setStatus(r.synced ? '用户资料同步完成' : '同步进程未返回成功', r.synced ? 'ok' : 'err');
+  } catch (e) { setStatus(e.message, 'err'); }
+});
+
+$('deployRimeBtn').addEventListener('click', async () => {
+  setStatus('正在重新部署 Rime...');
+  try {
+    const r = await callHost('deployRime');
+    setStatus(r.deployed ? '重新部署完成' : '部署未返回成功', r.deployed ? 'ok' : 'err');
+  } catch (e) { setStatus(e.message, 'err'); }
+});
+
+$('exportBackupBtn').addEventListener('click', async () => {
+  setStatus('正在导出输入状态备份...');
+  try {
+    const r = await callHost('exportBackup');
+    if (r.cancelled) setStatus('已取消导出');
+    else setStatus(r.exported ? '备份已导出：' + r.path : '导出失败', r.exported ? 'ok' : 'err');
+  } catch (e) { setStatus(e.message, 'err'); }
+});
+
+$('importBackupBtn').addEventListener('click', async () => {
+  setStatus('正在导入并恢复输入状态...');
+  try {
+    const r = await callHost('importBackup');
+    if (r.cancelled) setStatus('已取消导入');
+    else if (r.imported) {
+      await loadState();
+      setStatus('输入状态已恢复并重新部署完成', 'ok');
+    } else setStatus('导入失败', 'err');
+  } catch (e) { setStatus(e.message, 'err'); }
+});
+
+$('checkUpdateBtn').addEventListener('click', async () => {
+  $('updateStatus').textContent = '正在连接 GitHub 检查最新版本...';
+  $('openReleaseBtn').style.display = 'none';
+  try {
+    const r = await callHost('checkUpdate');
+    if (!r.ok) {
+      $('updateStatus').textContent = r.error || '检查失败';
+    } else if (r.hasUpdate) {
+      latestReleaseUrl = r.url || latestReleaseUrl;
+      $('updateStatus').textContent = `发现新版本 ${r.latest}（当前 v${r.current}）`;
+      $('openReleaseBtn').style.display = 'inline-block';
+    } else {
+      $('updateStatus').textContent = `已是最新版本（当前 v${r.current}，最新 ${r.latest}）`;
+    }
+  } catch (e) {
+    $('updateStatus').textContent = '检查失败：' + e.message;
+  }
+});
+
+$('openReleaseBtn').addEventListener('click', () => callHost('openUrl', { url: latestReleaseUrl }));
+$('openRepoBtn').addEventListener('click', () => callHost('openUrl', { url: 'https://github.com/thesadbee/TriFecta' }));
+$('uninstallBtn').addEventListener('click', async () => {
+  const r = await callHost('uninstall');
+  if (!r.launched) setStatus(r.error || '无法启动卸载程序', 'err');
+});
+
+$('reloadBtn').addEventListener('click', loadState);
+$('saveApplyBtn').addEventListener('click', async () => {
+  const btn = $('saveApplyBtn');
+  btn.disabled = true;
+  setStatus('正在写入配置并重新部署...');
+  try {
+    const payload = {
+      enabledSchemas: state.enabledSchemas,
+      pageSize: parseInt($('pageSizeSelect').value, 10),
+      switches: {
+        traditionalization: $('swTraditional').checked,
+        fullShape: $('swFullShape').checked,
+        englishAssoc: $('swEnglish').checked,
+        symbolAssoc: $('swSymbol').checked
+      },
+      appearance: {
+        colorScheme: $('colorSchemeSelect').value,
+        horizontal: document.querySelector('#layoutSeg button.active').dataset.h === 'true',
+        inlinePreedit: $('inlinePreedit').checked,
+        fontFace: $('fontFaceSelect').value,
+        fontPoint: parseInt($('fontPointRange').value, 10),
+        labelFormat: $('labelFormatSelect').value,
+        glassOpacity: parseInt($('glassOpacityRange').value, 10),
+        triEnabled: $('triEnabled').checked,
+        triRed: $('colRed').value,
+        triYellow: $('colYellow').value,
+        triGreen: $('colGreen').value,
+        triBlue: $('colBlue').value
+      },
+      shortcuts: {
+        triMode: document.querySelector('#triModeSeg button.active').dataset.m,
+        triggerKey: $('capTriggerKey').dataset.key,
+        dwellBackKey: $('capDwellBackKey').dataset.key,
+        dwellUseDefault: $('dwellUseDefault').checked,
+        sliderKey: $('capSliderKey').dataset.key,
+        shiftLMode: $('shiftModeSelect').value
+      }
+    };
+    const r = await callHost('saveConfig', payload);
+    setStatus(r.deployed ? '配置已保存并生效' : '配置已保存（请手动重新部署）', 'ok');
+  } catch (e) {
+    setStatus('保存失败：' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+loadState();
+</script>
+</body>
+</html>

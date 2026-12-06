@@ -34,3 +34,16 @@ HANDOFF.md
 
 # --- Editor / IDE ---
 .vscode/
+
+# --- Windows port (deps & build outputs) ---
+/windows/deps/
+/windows/build/
+/windows/settings/build/
+/windows/weasel/output/
+/windows/weasel/msbuild/
+/windows/weasel/lib/
+/windows/weasel/lib64/
+/windows/weasel/weasel.props
+/windows/weasel/include/rime_api.h
+/windows/weasel/include/rime_levers_api.h
+

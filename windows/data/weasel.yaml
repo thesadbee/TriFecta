@@ -1,0 +1,272 @@
+# TriFecta (Windows / Weasel) default settings
+# encoding: utf-8
+
+config_version: "1.1.7"
+
+app_options:
+  cmd.exe:
+    ascii_mode: true
+  conhost.exe:
+    ascii_mode: true
+  powershell.exe:
+    ascii_mode: true
+  pwsh.exe:
+    ascii_mode: true
+  firefox.exe:
+    inline_preedit: true
+
+show_notifications: true
+show_notifications_time: 1200
+global_ascii: false
+
+# TriFecta 三色分组递进选字配置（与 macOS 版保持一致的键名与语义）
+group_colors:
+  enabled: true
+  # 模式：trigger（触发）| dwell（常驻）| slider（滑块）
+  mode: trigger
+  # 触发模式触发键（默认 ` / ~ 键）
+  trigger_key: grave
+  # 常驻模式前 3 候选中第 2/3 项的直选键
+  dwell_second_key: grave
+  dwell_third_key: tab
+  dwell_use_default_keys_in_group: false
+  # 滑块模式步进与回退键
+  slider_trigger_key: grave
+  slider_back_key: tab
+  # 红/黄/绿三色与默认高亮蓝色（0xAABBGGRR，与 macOS 版 sRGB 0.68 透明度一致）
+  red: 0xAD2933F0
+  yellow: 0xAD00B8F2
+  green: 0xAD45BD24
+  highlight: 0xADF27329
+
+style:
+  antialias_mode: cleartype
+  ascii_tip_follow_cursor: false
+  color_scheme: trifecta_light
+  color_scheme_dark: trifecta_dark
+  font_face: "Microsoft YaHei UI, Segoe UI Emoji, Segoe UI Symbol"
+  label_font_face: "Segoe UI, Microsoft YaHei UI"
+  comment_font_face: "Microsoft YaHei UI, Segoe UI Emoji"
+  font_point: 14
+  label_font_point: 11
+  comment_font_point: 12
+  candidate_abbreviate_length: 0
+  click_to_capture: false
+  horizontal: true
+  fullscreen: false
+  inline_preedit: true
+  preedit_type: composition
+  display_tray_icon: true
+  label_format: "%s."
+  mark_text: ""
+  hover_type: semi_hilite
+  paging_on_scroll: true
+  vertical_auto_reverse: false
+  vertical_text: false
+  vertical_text_left_to_right: false
+  vertical_text_with_wrap: false
+  # 玻璃透明度（0.0 = 高透明玻璃感, 1.0 = 完全不透明）
+  glass_opacity: 0.85
+  layout:
+    align_type: center
+    max_width: 0
+    min_width: 120
+    min_height: 0
+    max_height: 0
+    border_width: 1
+    margin_x: 12
+    margin_y: 7
+    spacing: 8
+    candidate_spacing: 10
+    hilite_spacing: 4
+    hilite_padding_x: 8
+    hilite_padding_y: 4
+    round_corner: 10
+    corner_radius: 16
+    shadow_radius: 6
+    shadow_offset_x: 0
+    shadow_offset_y: 2
+    linespacing: 0
+    baseline: 0
+
+preset_color_schemes:
+  trifecta_light:
+    name: TriFecta 浅色（默认）
+    author: TriFecta
+    text_color: 0x424242
+    back_color: 0xEBFFFFFF
+    border_color: 0x40000000
+    shadow_color: 0x26000000
+    hilited_text_color: 0x1A1A1A
+    hilited_back_color: 0x00000000
+    hilited_shadow_color: 0x00000000
+    hilited_candidate_text_color: 0xFFFFFF
+    hilited_candidate_label_color: 0xE6FFFFFF
+    hilited_candidate_back_color: 0xADF27329
+    hilited_candidate_shadow_color: 0x00000000
+    candidate_text_color: 0x1F1F1F
+    candidate_back_color: 0x00000000
+    candidate_shadow_color: 0x00000000
+    label_color: 0x7A7A7A
+    comment_text_color: 0x7A7A7A
+    hilited_comment_text_color: 0xE6FFFFFF
+
+  trifecta_dark:
+    name: TriFecta 深色（默认）
+    author: TriFecta
+    text_color: 0xCCCCCC
+    back_color: 0xE6222224
+    border_color: 0x40FFFFFF
+    shadow_color: 0x44000000
+    hilited_text_color: 0xFFFFFF
+    hilited_back_color: 0x00000000
+    hilited_shadow_color: 0x00000000
+    hilited_candidate_text_color: 0xFFFFFF
+    hilited_candidate_label_color: 0xE6FFFFFF
+    hilited_candidate_back_color: 0xADF27329
+    hilited_candidate_shadow_color: 0x00000000
+    candidate_text_color: 0xF0F0F2
+    candidate_back_color: 0x00000000
+    candidate_shadow_color: 0x00000000
+    label_color: 0x999999
+    comment_text_color: 0x999999
+    hilited_comment_text_color: 0xE6FFFFFF
+
+  aqua:
+    name: 碧水／Aqua
+    author: 佛振 <chen.sst@gmail.com>
+    text_color: 0x606060
+    back_color: 0xeeeceeee
+    shadow_color: 0x20000000
+    border_color: 0xffe0e0e0
+    hilited_text_color: 0x000000
+    hilited_back_color: 0x00000000
+    hilited_candidate_text_color: 0xffffff
+    hilited_candidate_back_color: 0xeefa3a0a
+    candidate_text_color: 0x000000
+    candidate_back_color: 0x00000000
+    comment_text_color: 0x5a5a5a
+    hilited_comment_text_color: 0xfcac9d
+
+  azure:
+    name: 青天／Azure
+    author: 佛振 <chen.sst@gmail.com>
+    text_color: 0xcfa677
+    candidate_text_color: 0xffeacc
+    back_color: 0xee8b4e01
+    border_color: 0xee8b4e01
+    hilited_text_color: 0xffeacc
+    hilited_back_color: 0x00000000
+    hilited_candidate_text_color: 0x7ffeff
+    hilited_candidate_back_color: 0xeeaa6202
+    comment_text_color: 0xc69664
+
+  luna:
+    name: 明月／Luna
+    author: 佛振 <chen.sst@gmail.com>
+    text_color: 0xa5a5a5
+    back_color: 0xdd000000
+    border_color: 0x40ffffff
+    candidate_text_color: 0xeceeee
+    hilited_text_color: 0x7fffff
+    hilited_candidate_text_color: 0x7fffff
+    hilited_candidate_back_color: 0x40ffffff
+    comment_text_color: 0xa5a5a5
+    hilited_comment_text_color: 0x449c9d
+
+  ink:
+    name: 墨池／Ink
+    author: 佛振 <chen.sst@gmail.com>
+    text_color: 0x5a5a5a
+    back_color: 0xeeffffff
+    border_color: 0x40000000
+    candidate_text_color: 0x000000
+    hilited_text_color: 0x000000
+    hilited_candidate_text_color: 0xffffff
+    hilited_candidate_back_color: 0xcc000000
+    comment_text_color: 0x5a5a5a
+    hilited_comment_text_color: 0x808080
+
+  clean_white:
+    name: 简约白／Clean White
+    author: Chongyu Zhu <lembacon@gmail.com>
+    text_color: 0x808080
+    back_color: 0xf2eeeeee
+    border_color: 0x30000000
+    label_color: 0x888888
+    candidate_text_color: 0x000000
+    comment_text_color: 0x808080
+    hilited_text_color: 0x000000
+    hilited_candidate_label_color: 0xa0c98915
+    hilited_candidate_text_color: 0xc98915
+    hilited_candidate_back_color: 0xffe4e4e4
+
+  mojave_dark:
+    name: 沙漠夜／Mojave Dark
+    author: xiehuc <xiehuc@gmail.com>
+    text_color: 0xdedddd
+    back_color: 0xeb252320
+    label_color: 0x888785
+    border_color: 0x33ffffff
+    candidate_text_color: 0xdedddd
+    hilited_text_color: 0xdedddd
+    hilited_back_color: 0x00000000
+    hilited_candidate_text_color: 0xffffff
+    hilited_candidate_back_color: 0xeecb5d00
+    hilited_candidate_label_color: 0xffffff
+    comment_text_color: 0xdedddd
+
+  google:
+    name: 谷歌／Google
+    author: skoj <skoj@qq.com>
+    text_color: 0x666666
+    candidate_text_color: 0x000000
+    back_color: 0xf5ffffff
+    border_color: 0xffe2e2e2
+    hilited_text_color: 0x000000
+    hilited_candidate_text_color: 0xffffff
+    hilited_candidate_back_color: 0xffce7539
+    comment_text_color: 0x6d6d6d
+    hilited_comment_text_color: 0xffebc6b0
+
+  solarized_light:
+    name: 曬經・日／Solarized Light
+    author: 雪齋
+    back_color: 0xf0e5f6fb
+    border_color: 0xffedffff
+    candidate_text_color: 0x595e00
+    label_color: 0xa36407
+    comment_text_color: 0x005947
+    text_color: 0xa1a095
+    hilited_candidate_back_color: 0xffd7e8ed
+    hilited_candidate_text_color: 0x3942cb
+    hilited_candidate_label_color: 0x2566c6
+    hilited_comment_text_color: 0x8144c2
+    hilited_text_color: 0x2c8bae
+
+  solarized_dark:
+    name: 曬經・月／Solarized Dark
+    author: 雪齋
+    back_color: 0xf0352a0a
+    border_color: 0xff2a1f00
+    candidate_text_color: 0x7389ff
+    label_color: 0x478df4
+    comment_text_color: 0xc38aff
+    text_color: 0x756e5d
+    hilited_candidate_back_color: 0xff403516
+    hilited_candidate_text_color: 0x989f52
+    hilited_candidate_label_color: 0xcc8947
+    hilited_comment_text_color: 0x289989
+    hilited_text_color: 0xbe706d
+
+  dark_temple:
+    name: 暗堂／Dark Temple
+    author: 佛振 <chen.sst@gmail.com>
+    text_color: 0x92f6da
+    back_color: 0xee222222
+    border_color: 0x33ffffff
+    candidate_text_color: 0xd8e3e6
+    hilited_text_color: 0xffcf9a
+    hilited_candidate_text_color: 0x92f6da
+    hilited_candidate_back_color: 0xee333333
+    comment_text_color: 0x606cff

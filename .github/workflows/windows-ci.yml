@@ -1,0 +1,107 @@
+name: Windows Build & Shared Release
+
+on:
+  push:
+    branches:
+      - win-main
+    tags:
+      - 'win-v*'
+  pull_request:
+    branches:
+      - win-main
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional shared GitHub Release tag to attach Windows installer to (e.g. v1.1.7)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version and shared release tag
+        id: meta
+        run: |
+          $tag = "${{ github.event.inputs.release_tag }}".Trim()
+          if (-not $tag -and "${{ github.ref }}".StartsWith("refs/tags/win-v")) {
+            # Strip leading 'win-' so win-v1.1.7 attaches to the shared macOS/Windows release 'v1.1.7'
+            $tag = "${{ github.ref_name }}".Substring(4)
+          }
+          $ver = if ($tag) { $tag.TrimStart('v', 'V') } else { "1.1.7" }
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "release_tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Build Version: $ver | Shared Release Tag: $(if ($tag) { $tag } else { '(none - artifact only)' })"
+
+      - name: Fetch librime, Boost, and WebView2 SDK
+        run: .\windows\scripts\fetch-deps.ps1
+
+      - name: Cache compiled Boost static libraries
+        id: boost-cache
+        uses: actions/cache@v4
+        with:
+          path: windows/deps/boost_1_88_0/stage/lib
+          key: win-boost-1.88.0-v143-${{ hashFiles('windows/scripts/build-boost.ps1') }}
+
+      - name: Build Boost static libraries (x64 & Win32)
+        if: steps.boost-cache.outputs.cache-hit != 'true'
+        run: .\windows\scripts\build-boost.ps1
+
+      - name: Build TriFecta Weasel Core & TSF (x64 & Win32)
+        run: .\windows\scripts\build-weasel.ps1 -Version "${{ steps.meta.outputs.version }}"
+
+      - name: Build TriFectaSettings (Native Win32 + WebView2)
+        run: .\windows\scripts\build-settings.ps1
+
+      - name: Verify Rime schemas and Lua deployment
+        run: .\windows\scripts\verify-rime-data.ps1
+
+      - name: Ensure NSIS is available
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe") -and -not (Get-Command makensis.exe -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+          }
+
+      - name: Package NSIS Installer
+        run: |
+          .\windows\scripts\build-installer.ps1 -Version "${{ steps.meta.outputs.version }}"
+          $exe = "windows\build\TriFecta-v${{ steps.meta.outputs.version }}-Windows-Setup.exe"
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  $(Split-Path $exe -Leaf)" | Set-Content -Path "windows\build\TriFecta-v${{ steps.meta.outputs.version }}-Windows-SHA256.txt" -Encoding ASCII
+
+      - name: Upload Windows Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TriFecta-Windows-v${{ steps.meta.outputs.version }}
+          path: |
+            windows/build/TriFecta-v${{ steps.meta.outputs.version }}-Windows-Setup.exe
+            windows/build/TriFecta-v${{ steps.meta.outputs.version }}-Windows-SHA256.txt
+
+      - name: Attach Windows Installer to Shared Release Page
+        if: steps.meta.outputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.meta.outputs.release_tag }}"
+          $ver = "${{ steps.meta.outputs.version }}"
+          $exe = "windows/build/TriFecta-v$ver-Windows-Setup.exe"
+          $sha = "windows/build/TriFecta-v$ver-Windows-SHA256.txt"
+
+          gh release view $tag > $null 2>&1
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Appending Windows installer to existing shared Release $tag (preserving macOS assets)..."
+            gh release upload $tag $exe $sha --clobber
+          } else {
+            Write-Host "Release $tag does not exist yet; creating draft shared Release..."
+            gh release create $tag $exe $sha --draft --title "TriFecta $tag" --notes "TriFecta $tag (Windows & macOS shared release)"
+          }
