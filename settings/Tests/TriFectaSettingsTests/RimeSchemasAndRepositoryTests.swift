@@ -124,6 +124,26 @@ final class SettingsRepositoryTests: XCTestCase {
     XCTAssertTrue(updated.userResetPatchKeys[luna.id]?.contains(simp.index) == true, "已保存的 reset 键应被标记为 patch key")
     let fileText = try String(contentsOf: paths.userSchemaCustomYaml(luna.id), encoding: .utf8)
     XCTAssertTrue(fileText.contains("\"switches/@\(simp.index)/reset\": 1\n"))
+    // 未自定义 schema_list 时修改默认方案开关，必须同时写入 default.custom.yaml 激活 luna_pinyin，
+    // 避免 Rime 仍停留在 default.yaml 的 luna_pinyin_simp 导致简繁切换无效。
+    let defaultCustom = try String(contentsOf: paths.userDefaultCustomYaml, encoding: .utf8)
+    XCTAssertTrue(defaultCustom.contains("- schema: luna_pinyin\n"))
+  }
+
+  func testSwitchToTraditionalWritesBothDefaultAndSchemaCustomYaml() throws {
+    let model = try RimeModel.effectiveModel(paths: paths)
+    XCTAssertFalse(model.schemaListCustomized)
+    guard let luna = model.schemas.first(where: { $0.id == "luna_pinyin" }),
+          let simp = luna.simplifiedSwitch else {
+      return XCTFail("fixture 中应有 luna_pinyin 及简繁开关")
+    }
+    _ = try repo.apply(ChangeSet(switchResets: [luna.id: [simp.index: 0]]), deploy: false)
+    let updated = try RimeModel.effectiveModel(paths: paths)
+    XCTAssertTrue(updated.schemaListCustomized, "写入 default.custom.yaml 后应激活 luna_pinyin")
+    XCTAssertEqual(updated.schemaList, ["luna_pinyin"])
+    XCTAssertEqual(updated.switchResets[luna.id]?[simp.index], 0, "繁體 reset=0 生效")
+    let lunaCustom = try String(contentsOf: paths.userSchemaCustomYaml(luna.id), encoding: .utf8)
+    XCTAssertTrue(lunaCustom.contains("\"switches/@\(simp.index)/reset\": 0\n"))
   }
 
   func testApplyDiffSkipsUnchangedStyleKeys() throws {

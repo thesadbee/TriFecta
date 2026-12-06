@@ -15,8 +15,8 @@ struct InputPage: View {
     PageScroll(title: "输入") {
       SettingCard {
         if !state.schemaListCustomized {
-          SettingRow("推荐默认（朙月拼音 · 默认简体）") {
-            Text("简体")
+          SettingRow("推荐默认（朙月拼音）") {
+            Text(state.simplifiedDefault ? "简体" : "繁體")
               .font(.system(size: 11, weight: .semibold))
               .foregroundColor(theme.accent)
           }

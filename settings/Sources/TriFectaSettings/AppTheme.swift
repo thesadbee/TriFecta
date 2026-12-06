@@ -3,6 +3,7 @@
 //
 import SwiftUI
 import AppKit
+import TriFectaSettingsCore
 
 // MARK: - 主题（纯渲染值）
 
@@ -226,6 +227,54 @@ final class AppThemeManager: ObservableObject {
   func setMode(_ newMode: UiThemeMode) {
     mode = newMode
     defaults.set(newMode.rawValue, forKey: "ui.mode")
+    objectWillChange.send()
+  }
+
+  // MARK: 备份与还原快照
+
+  func exportSnapshot() -> GuiAppearanceSnapshot {
+    GuiAppearanceSnapshot(
+      mode: mode.rawValue,
+      light: GuiThemePaletteSnapshot(
+        named: light.named.rawValue,
+        accentHex: light.accentHex,
+        canvasHex: light.canvasHex,
+        labelHex: light.labelHex
+      ),
+      dark: GuiThemePaletteSnapshot(
+        named: dark.named.rawValue,
+        accentHex: dark.accentHex,
+        canvasHex: dark.canvasHex,
+        labelHex: dark.labelHex
+      )
+    )
+  }
+
+  func applySnapshot(_ snapshot: GuiAppearanceSnapshot) {
+    if let rawMode = snapshot.mode, let parsedMode = UiThemeMode(rawValue: rawMode) {
+      mode = parsedMode
+      defaults.set(parsedMode.rawValue, forKey: "ui.mode")
+    }
+    if let l = snapshot.light {
+      let p = ThemePalette(
+        named: NamedTheme(rawValue: l.named) ?? .native,
+        accentHex: l.accentHex,
+        canvasHex: l.canvasHex,
+        labelHex: l.labelHex
+      )
+      light = p
+      Self.save(p, "ui.light")
+    }
+    if let d = snapshot.dark {
+      let p = ThemePalette(
+        named: NamedTheme(rawValue: d.named) ?? .native,
+        accentHex: d.accentHex,
+        canvasHex: d.canvasHex,
+        labelHex: d.labelHex
+      )
+      dark = p
+      Self.save(p, "ui.dark")
+    }
     objectWillChange.send()
   }
 

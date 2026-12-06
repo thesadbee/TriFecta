@@ -103,18 +103,76 @@ final class InputStateBackupTests: XCTestCase {
     let fresh = targetDir.appendingPathComponent("luna_pinyin.userdb/000001.ldb")
     XCTAssertTrue(FileManager.default.fileExists(atPath: fresh.path), "新文件应就位")
   }
-}
 
-extension InputStateBackup.BackupError: Equatable {
-  public static func == (lhs: InputStateBackup.BackupError, rhs: InputStateBackup.BackupError) -> Bool {
-    switch (lhs, rhs) {
-    case (.nothingToExport, .nothingToExport),
-         (.archiveFailed, .archiveFailed),
-         (.extractFailed, .extractFailed),
-         (.nothingToRestore, .nothingToRestore):
-      return true
-    default:
-      return false
-    }
+  func testExportFullAndRestoreFullPreservesTriFectaProfileAndConfigs() throws {
+    let base = try makeUserDir()
+    let imeApp = base.appendingPathComponent("Squirrel.app", isDirectory: true)
+    let ss = imeApp.appendingPathComponent("Contents/SharedSupport", isDirectory: true)
+    try FileManager.default.createDirectory(at: ss, withIntermediateDirectories: true)
+    try Fixtures.squirrelYaml.write(to: ss.appendingPathComponent("squirrel.yaml"), atomically: true, encoding: .utf8)
+    try Fixtures.defaultYaml.write(to: ss.appendingPathComponent("default.yaml"), atomically: true, encoding: .utf8)
+    try Fixtures.lunaPinyinSchema.write(to: ss.appendingPathComponent("luna_pinyin.schema.yaml"), atomically: true, encoding: .utf8)
+
+    let sourceDir = base.appendingPathComponent("RimeSource", isDirectory: true)
+    let targetDir = base.appendingPathComponent("RimeTarget", isDirectory: true)
+    let zipURL = base.appendingPathComponent("full-backup.zip")
+    defer { try? FileManager.default.removeItem(at: base) }
+
+    try FileManager.default.createDirectory(at: sourceDir, withIntermediateDirectories: true)
+    try seedState(in: sourceDir)
+
+    let sourcePaths = ConfigPaths(userDir: sourceDir, imeAppURL: imeApp)
+    let repo = SettingsRepository(paths: sourcePaths)
+    var style = StyleValues.defaults
+    style.colorScheme = "azure"
+    style.fontPoint = 20
+    style.glassOpacity = 0.35
+    var gc = GroupColorsValues.defaults
+    gc.mode = .slider
+    gc.sliderTriggerKey = 49
+    gc.sliderBackKey = 51
+    gc.dwellSecondKey = 122
+    gc.dwellThirdKey = 120
+    gc.dwellUseDefaultKeysInGroup = true
+    _ = try repo.apply(ChangeSet(
+      style: style,
+      groupColors: gc,
+      schemaList: ["luna_pinyin"],
+      switchResets: ["luna_pinyin": [2: 0]]
+    ), deploy: false)
+
+    let gui = GuiAppearanceSnapshot(
+      mode: "dark",
+      light: GuiThemePaletteSnapshot(named: "paper", accentHex: "ffb56b3b"),
+      dark: GuiThemePaletteSnapshot(named: "enterpriseGreen", accentHex: "ff2bc38a", canvasHex: "ff101714")
+    )
+
+    let exported = try InputStateBackup.exportFull(to: zipURL, paths: sourcePaths, guiAppearance: gui)
+    XCTAssertTrue(exported.contains(InputStateBackup.profileFileName))
+    XCTAssertTrue(exported.contains("luna_pinyin.userdb"))
+    XCTAssertTrue(exported.contains("custom_phrase.txt"))
+
+    let targetPaths = ConfigPaths(userDir: targetDir, imeAppURL: imeApp)
+    let result = try InputStateBackup.restoreFull(from: zipURL, paths: targetPaths)
+
+    XCTAssertEqual(result.profile?.guiAppearance, gui)
+    XCTAssertEqual(result.profile?.groupColors?.mode, .slider)
+    XCTAssertEqual(result.profile?.groupColors?.sliderTriggerKey, 49)
+    XCTAssertEqual(result.profile?.groupColors?.sliderBackKey, 51)
+    XCTAssertEqual(result.profile?.groupColors?.dwellUseDefaultKeysInGroup, true)
+    XCTAssertEqual(result.profile?.style?.colorScheme, "azure")
+    XCTAssertEqual(result.profile?.style?.fontPoint, 20)
+    XCTAssertTrue(result.restoredConfigFiles.contains("squirrel.yaml"))
+    XCTAssertTrue(result.restoredConfigFiles.contains("default.custom.yaml"))
+    XCTAssertTrue(result.restoredConfigFiles.contains("luna_pinyin.custom.yaml"))
+
+    let restoredModel = try RimeModel.effectiveModel(paths: targetPaths)
+    XCTAssertEqual(restoredModel.groupColors.mode, .slider)
+    XCTAssertEqual(restoredModel.groupColors.sliderTriggerKey, 49)
+    XCTAssertEqual(restoredModel.groupColors.sliderBackKey, 51)
+    XCTAssertEqual(restoredModel.style.colorScheme, "azure")
+    XCTAssertEqual(restoredModel.style.fontPoint, 20)
+    XCTAssertEqual(restoredModel.switchResets["luna_pinyin"]?[2], 0)
+    XCTAssertEqual(CustomPhraseStore.load(from: targetDir).first?.word, "张三丰")
   }
 }

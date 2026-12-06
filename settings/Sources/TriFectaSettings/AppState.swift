@@ -31,6 +31,8 @@ final class AppState: ObservableObject {
   @Published var status: Status = .idle
   @Published var lastError: String?
   @Published var showingError = false
+  private var reloadGeneration: Int = 0
+  private var lastLoadedAt: Date = .distantPast
 
   var schemas: [SchemaInfo] { loaded?.schemas ?? [] }
   var schemaListCustomized: Bool { loaded?.schemaListCustomized ?? false }
@@ -48,21 +50,54 @@ final class AppState: ObservableObject {
   }
 
   func reload() {
+    reloadGeneration &+= 1
     do {
       let model = try RimeModel.effectiveModel(paths: repo.paths)
-      loaded = model
-      style = model.style
-      groupColors = model.groupColors
-      schemaList = model.schemaList
-      customizedResets = model.switchResets
-      userResetOverrides = [:]
-      customPhrases = CustomPhraseStore.load(from: repo.paths.userDir)
-      loadedCustomPhrases = customPhrases
-      status = .idle
+      let phrases = CustomPhraseStore.load(from: repo.paths.userDir)
+      applyLoaded(model: model, phrases: phrases)
     } catch {
       lastError = "加载配置失败：\(error.localizedDescription)"
       showingError = true
     }
+  }
+
+  /// 后台异步加载配置，避免阻塞窗口首帧渲染；1 秒内未强制刷新则去重，消除启动双加载。
+  func reloadAsync(force: Bool = false) {
+    if !force, loaded != nil, Date().timeIntervalSince(lastLoadedAt) < 1.0 {
+      return
+    }
+    reloadGeneration &+= 1
+    let gen = reloadGeneration
+    let paths = repo.paths
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      do {
+        let model = try RimeModel.effectiveModel(paths: paths)
+        let phrases = CustomPhraseStore.load(from: paths.userDir)
+        DispatchQueue.main.async {
+          guard let self = self, self.reloadGeneration == gen else { return }
+          self.applyLoaded(model: model, phrases: phrases)
+        }
+      } catch {
+        DispatchQueue.main.async {
+          guard let self = self, self.reloadGeneration == gen else { return }
+          self.lastError = "加载配置失败：\(error.localizedDescription)"
+          self.showingError = true
+        }
+      }
+    }
+  }
+
+  private func applyLoaded(model: EffectiveModel, phrases: [CustomPhrase]) {
+    loaded = model
+    style = model.style
+    groupColors = model.groupColors
+    schemaList = model.schemaList
+    customizedResets = model.switchResets
+    userResetOverrides = [:]
+    customPhrases = phrases
+    loadedCustomPhrases = phrases
+    lastLoadedAt = Date()
+    status = .idle
   }
 
   func discardChanges() {

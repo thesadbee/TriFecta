@@ -9,6 +9,7 @@ import TriFectaSettingsCore
 
 struct SyncPage: View {
   @EnvironmentObject private var state: AppState
+  @EnvironmentObject private var themeManager: AppThemeManager
   @State private var syncing = false
   @State private var busy = false
   @State private var message: String?
@@ -16,7 +17,7 @@ struct SyncPage: View {
 
   var body: some View {
     PageScroll(title: "同步",
-               footer: "「同步用户数据」需先在 Rime 配置中启用 Git 仓库；「导出/导入输入状态」为本地整包备份，换机或重装后可原样还原。") {
+               footer: "「同步用户数据」需先在 Rime 配置中启用 Git 仓库；「导出/导入输入状态」包含用户词典、自定义短语与 TriFecta 全部设置（三色模式、快捷键、外观、界面配色），换机或重装后可一键还原。") {
       SettingCard {
         SettingRow("同步用户数据",
                    subtitle: "备份词频与使用习惯（Rime 内置 Git 同步）", divider: true) {
@@ -36,13 +37,13 @@ struct SyncPage: View {
         }
 
         SettingRow("导出输入状态",
-                   subtitle: "打包用户词典（词频、学习到的词）与自定义短语，便于换机备份") {
+                   subtitle: "打包用户词典、自定义短语与 TriFecta 模式/快捷键/外观配置，便于换机或重装还原") {
           Button(busy ? "处理中…" : "导出…") { exportState() }
             .disabled(busy)
         }
 
         SettingRow("导入输入状态",
-                   subtitle: "从备份包还原输入习惯（会覆盖当前用户词典）", divider: false) {
+                   subtitle: "从备份包还原词库、自定义短语与 TriFecta 使用习惯（会覆盖当前配置）", divider: false) {
           Button(busy ? "处理中…" : "导入…") { importState() }
             .disabled(busy)
         }
@@ -77,6 +78,7 @@ struct SyncPage: View {
     guard panel.runModal() == .OK, let dest = panel.url else { return }
 
     let paths = state.repo.paths
+    let guiSnapshot = themeManager.exportSnapshot()
     busy = true
     message = nil
     messageIsError = false
@@ -85,7 +87,11 @@ struct SyncPage: View {
       Deployer.stopIME()
       let outcome: Result<[String], Error>
       do {
-        outcome = .success(try InputStateBackup.export(to: dest, userDir: paths.userDir))
+        outcome = .success(try InputStateBackup.exportFull(
+          to: dest,
+          paths: paths,
+          guiAppearance: guiSnapshot
+        ))
       } catch {
         outcome = .failure(error)
       }
@@ -93,7 +99,7 @@ struct SyncPage: View {
         busy = false
         switch outcome {
         case .success(let items):
-          setMessage("已导出 \(items.count) 项（\(items.joined(separator: "、"))）→ \(dest.lastPathComponent)")
+          setMessage("已导出 \(items.count) 项（含词库与 TriFecta 配置）→ \(dest.lastPathComponent)")
         case .failure(let error):
           setMessage("导出失败：\(error.localizedDescription)", isError: true)
         }
@@ -117,19 +123,24 @@ struct SyncPage: View {
     message = nil
     messageIsError = false
     DispatchQueue.global(qos: .userInitiated).async {
-      // 还原会替换用户词典目录，必须先结束输入法进程
+      // 还原会替换用户词典与配置文件，必须先结束输入法进程
       Deployer.stopIME()
-      let outcome: Result<[String], Error>
+      let outcome: Result<InputStateRestoreResult, Error>
       do {
-        outcome = .success(try InputStateBackup.restore(from: src, userDir: paths.userDir))
+        outcome = .success(try InputStateBackup.restoreFull(from: src, paths: paths))
       } catch {
         outcome = .failure(error)
       }
       DispatchQueue.main.async {
         busy = false
         switch outcome {
-        case .success(let items):
-          setMessage("已还原 \(items.count) 项（\(items.joined(separator: "、"))），正在重新部署…")
+        case .success(let result):
+          if let gui = result.profile?.guiAppearance {
+            themeManager.applySnapshot(gui)
+          }
+          state.reload()
+          let summary = result.restoredItems.count
+          setMessage("已还原 \(summary) 项（含词库与 TriFecta 设置），正在重新部署…")
         case .failure(let error):
           setMessage("导入失败：\(error.localizedDescription)", isError: true)
         }

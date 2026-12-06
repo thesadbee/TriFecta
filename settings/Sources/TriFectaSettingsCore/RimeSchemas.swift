@@ -32,34 +32,70 @@ public struct SchemaInfo: Equatable {
 }
 
 public enum RimeSchemas {
-  /// 扫描目录（默认 SharedSupport）下所有 *.schema.yaml
+  private struct ScanCacheEntry {
+    let dirModDate: Date?
+    let fileCount: Int
+    let schemas: [SchemaInfo]
+  }
+
+  private static let cacheLock = NSLock()
+  private static var scanCache: [String: ScanCacheEntry] = [:]
+
+  /// 扫描目录（默认 SharedSupport）下所有 *.schema.yaml（带目录变更缓存与 __include 节点复用，加速设置窗口启动）
   public static func scan(sharedSupport: URL) throws -> [SchemaInfo] {
-    let files = (try? FileManager.default.contentsOfDirectory(
+    let fm = FileManager.default
+    let files = (try? fm.contentsOfDirectory(
       at: sharedSupport, includingPropertiesForKeys: nil
     ))?.filter {
       $0.pathExtension == "yaml" && $0.lastPathComponent.hasSuffix(".schema.yaml")
     } ?? []
+
+    let cacheKey = sharedSupport.standardizedFileURL.path
+    let dirModDate = (try? fm.attributesOfItem(atPath: cacheKey)[.modificationDate]) as? Date
+    cacheLock.lock()
+    if let cached = scanCache[cacheKey],
+       cached.dirModDate == dirModDate,
+       cached.fileCount == files.count {
+      cacheLock.unlock()
+      return cached.schemas
+    }
+    cacheLock.unlock()
+
+    var includeCache: [String: Node] = [:]
     var result: [SchemaInfo] = []
     for file in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
       let id = String(file.lastPathComponent.dropLast(".schema.yaml".count))
-      if let info = try? parseSchema(id: id, yamlURL: file) {
+      if let text = try? String(contentsOf: file, encoding: .utf8),
+         let info = try? parseSchema(id: id, yamlText: text, baseURL: sharedSupport, includeCache: &includeCache) {
         result.append(info)
       }
     }
+
+    cacheLock.lock()
+    scanCache[cacheKey] = ScanCacheEntry(dirModDate: dirModDate, fileCount: files.count, schemas: result)
+    cacheLock.unlock()
     return result
   }
 
   public static func parseSchema(id: String, yamlURL: URL) throws -> SchemaInfo {
     let text = try String(contentsOf: yamlURL, encoding: .utf8)
-    return try parseSchema(id: id, yamlText: text, baseURL: yamlURL.deletingLastPathComponent())
+    var includeCache: [String: Node] = [:]
+    return try parseSchema(id: id, yamlText: text, baseURL: yamlURL.deletingLastPathComponent(), includeCache: &includeCache)
   }
 
   /// 单文件解析（测试用，不做 __include 解析）
   public static func parseSchema(id: String, yamlText: String) throws -> SchemaInfo {
-    try parseSchema(id: id, yamlText: yamlText, baseURL: nil)
+    var includeCache: [String: Node] = [:]
+    return try parseSchema(id: id, yamlText: yamlText, baseURL: nil, includeCache: &includeCache)
   }
 
-  private static func parseSchema(id: String, yamlText: String, baseURL: URL?, depth: Int = 0) throws -> SchemaInfo {
+  private static func parseSchema(
+    id: String,
+    yamlText: String,
+    baseURL: URL?,
+    includeCache: inout [String: Node],
+    depth: Int = 0
+  ) throws -> SchemaInfo {
     guard depth <= 4 else {
       throw YamlLineEditor.EditorError.malformed("schema \(id) __include 层级过深")
     }
@@ -67,7 +103,7 @@ public enum RimeSchemas {
       throw YamlLineEditor.EditorError.malformed("schema \(id) 解析失败")
     }
 
-    // 解析 __include（整文件继承）
+    // 解析 __include（整文件继承，并缓存同一基础文件避免重复 YAML 解析）
     var merged = ownNode
     if let includeName = ownNode["__include"]?.scalarString,
        let baseURL = baseURL,
@@ -76,9 +112,13 @@ public enum RimeSchemas {
       let includeFile = String(includeFile).hasSuffix(":") ? String(includeFile.dropLast()) : String(includeFile)
       // Rime 的 __include 是"配置名"（无 .yaml 扩展名），实际文件带 .yaml
       let includeURL = baseURL.appendingPathComponent(includeFile + ".yaml")
-      if FileManager.default.fileExists(atPath: includeURL.path),
-         let includeText = try? String(contentsOf: includeURL, encoding: .utf8),
-         let includeNode = try? Yams.compose(yaml: includeText) {
+      let key = includeURL.standardizedFileURL.path
+      if let cachedInclude = includeCache[key] {
+        merged = try mergeNodes(base: cachedInclude, overlay: ownNode)
+      } else if FileManager.default.fileExists(atPath: includeURL.path),
+                let includeText = try? String(contentsOf: includeURL, encoding: .utf8),
+                let includeNode = try? Yams.compose(yaml: includeText) {
+        includeCache[key] = includeNode
         merged = try mergeNodes(base: includeNode, overlay: ownNode)
       }
     }
