@@ -127,7 +127,10 @@ struct SyncPage: View {
       Deployer.stopIME()
       let outcome: Result<InputStateRestoreResult, Error>
       do {
-        outcome = .success(try InputStateBackup.restoreFull(from: src, paths: paths))
+        let restored = try InputStateBackup.restoreFull(from: src, paths: paths)
+        // 在输入法停机状态下同步编译 build/squirrel.yaml 与方案数据，确保切回打字立即生效
+        Deployer.buildSync(paths: paths)
+        outcome = .success(restored)
       } catch {
         outcome = .failure(error)
       }
@@ -139,12 +142,14 @@ struct SyncPage: View {
             themeManager.applySnapshot(gui)
           }
           state.reload()
+          // 若系统在此期间已自动拉起 Squirrel，通知其立刻重新加载内存里的 squirrel 配置
+          Deployer.notifyReloadIfRunning()
           let summary = result.restoredItems.count
-          setMessage("已还原 \(summary) 项（含词库与 TriFecta 设置），正在重新部署…")
+          setMessage("已还原 \(summary) 项（含词库与 TriFecta 设置），已重新部署生效")
         case .failure(let error):
           setMessage("导入失败：\(error.localizedDescription)", isError: true)
+          Deployer.reload(paths: paths)
         }
-        Deployer.reload(paths: paths)
       }
     }
   }

@@ -324,6 +324,7 @@ public enum InputStateBackup {
     }
 
     // 2. 还原 config/ 目录中的 YAML 配置文件
+    let now = Date()
     let configSrcDir = temp.appendingPathComponent(configDirName, isDirectory: true)
     if let configEntries = try? fm.contentsOfDirectory(at: configSrcDir, includingPropertiesForKeys: nil) {
       for url in configEntries.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
@@ -332,8 +333,15 @@ public enum InputStateBackup {
         let dest = effectiveUserDir.appendingPathComponent(name)
         if fm.fileExists(atPath: dest.path) { try? fm.removeItem(at: dest) }
         try fm.copyItem(at: url, to: dest)
+        // ditto 解包会保留备份时的旧 mtime；必须刷新为当前时间，否则 Rime 会认为比 build/ 旧而跳过编译
+        try? fm.setAttributes([.modificationDate: now], ofItemAtPath: dest.path)
         restoredConfigs.append(name)
       }
+    }
+
+    // 清除受影响的 build/ 编译产物，强制 Rime 按还原后的配置文件重新生成 build/squirrel.yaml 等
+    if !restoredConfigs.isEmpty {
+      invalidateStaleBuildFiles(in: effectiveUserDir, restoredConfigs: restoredConfigs)
     }
 
     // 3. 解析 TriFecta-配置备份.json
@@ -380,6 +388,24 @@ public enum InputStateBackup {
       restoredConfigFiles: restoredConfigs.sorted(),
       profile: restoredProfile
     )
+  }
+
+  /// 删除与已还原 YAML 对应的 build/ 缓存，避免 librime 沿用导入前的旧 build/squirrel.yaml。
+  private static func invalidateStaleBuildFiles(in userDir: URL, restoredConfigs: [String]) {
+    let fm = FileManager.default
+    let buildDir = userDir.appendingPathComponent("build", isDirectory: true)
+    guard fm.fileExists(atPath: buildDir.path) else { return }
+
+    for name in restoredConfigs {
+      if name == "squirrel.yaml" || name == "squirrel.custom.yaml" {
+        try? fm.removeItem(at: buildDir.appendingPathComponent("squirrel.yaml"))
+      } else if name == "default.custom.yaml" {
+        try? fm.removeItem(at: buildDir.appendingPathComponent("default.yaml"))
+      } else if name.hasSuffix(".custom.yaml") {
+        let schemaID = String(name.dropLast(".custom.yaml".count))
+        try? fm.removeItem(at: buildDir.appendingPathComponent("\(schemaID).schema.yaml"))
+      }
+    }
   }
 
   @discardableResult

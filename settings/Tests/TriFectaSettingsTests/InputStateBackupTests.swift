@@ -175,4 +175,48 @@ final class InputStateBackupTests: XCTestCase {
     XCTAssertEqual(restoredModel.switchResets["luna_pinyin"]?[2], 0)
     XCTAssertEqual(CustomPhraseStore.load(from: targetDir).first?.word, "张三丰")
   }
+
+  func testRestoreInvalidatesStaleBuildConfigsAndTouchesModDate() throws {
+    let base = try makeUserDir()
+    let imeApp = base.appendingPathComponent("Squirrel.app", isDirectory: true)
+    let ss = imeApp.appendingPathComponent("Contents/SharedSupport", isDirectory: true)
+    try FileManager.default.createDirectory(at: ss, withIntermediateDirectories: true)
+    try Fixtures.squirrelYaml.write(to: ss.appendingPathComponent("squirrel.yaml"), atomically: true, encoding: .utf8)
+    try Fixtures.defaultYaml.write(to: ss.appendingPathComponent("default.yaml"), atomically: true, encoding: .utf8)
+    try Fixtures.lunaPinyinSchema.write(to: ss.appendingPathComponent("luna_pinyin.schema.yaml"), atomically: true, encoding: .utf8)
+
+    let sourceDir = base.appendingPathComponent("RimeSource", isDirectory: true)
+    let targetDir = base.appendingPathComponent("RimeTarget", isDirectory: true)
+    let targetBuild = targetDir.appendingPathComponent("build", isDirectory: true)
+    let zipURL = base.appendingPathComponent("stale-build-backup.zip")
+    defer { try? FileManager.default.removeItem(at: base) }
+
+    try FileManager.default.createDirectory(at: sourceDir, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: targetBuild, withIntermediateDirectories: true)
+
+    let sourcePaths = ConfigPaths(userDir: sourceDir, imeAppURL: imeApp)
+    var gc = GroupColorsValues.defaults
+    gc.mode = .slider
+    _ = try SettingsRepository(paths: sourcePaths).apply(ChangeSet(groupColors: gc), deploy: false)
+
+    // 把源 squirrel.yaml 的 mtime 改到很久以前，模拟旧备份包
+    let oldDate = Date(timeIntervalSinceNow: -86_400)
+    try FileManager.default.setAttributes([.modificationDate: oldDate], ofItemAtPath: sourcePaths.userSquirrelYaml.path)
+    _ = try InputStateBackup.exportFull(to: zipURL, paths: sourcePaths)
+
+    // 在目标目录放置过期的 build/squirrel.yaml
+    let staleBuildSquirrel = targetBuild.appendingPathComponent("squirrel.yaml")
+    try "group_colors:\n  mode: trigger\n".write(to: staleBuildSquirrel, atomically: true, encoding: .utf8)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: staleBuildSquirrel.path))
+
+    let targetPaths = ConfigPaths(userDir: targetDir, imeAppURL: imeApp)
+    _ = try InputStateBackup.restoreFull(from: zipURL, paths: targetPaths)
+
+    XCTAssertFalse(FileManager.default.fileExists(atPath: staleBuildSquirrel.path),
+                   "还原 squirrel.yaml 时应清除旧 build/squirrel.yaml，强制重新部署")
+    let restoredAttrs = try FileManager.default.attributesOfItem(atPath: targetPaths.userSquirrelYaml.path)
+    let restoredMtime = try XCTUnwrap(restoredAttrs[.modificationDate] as? Date)
+    XCTAssertGreaterThan(restoredMtime.timeIntervalSince(oldDate), 3600,
+                         "还原后的配置文件 mtime 应刷新为当前时间")
+  }
 }

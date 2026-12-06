@@ -86,6 +86,8 @@ struct SquirrelApp {
           rimeAPI.setup(&builderTraits)
           rimeAPI.deployer_initialize(nil)
           _ = rimeAPI.deploy()
+          // 同步部署 squirrel.yaml → build/squirrel.yaml，确保导入备份或离线重建后三色模式/外观立即生效
+          _ = rimeAPI.deploy_config_file("squirrel.yaml", "config_version")
           return true
         case "--sync":
           DistributedNotificationCenter.default().postNotificationName(.init("SquirrelSyncNotification"), object: nil, userInfo: nil, deliverImmediately: true)

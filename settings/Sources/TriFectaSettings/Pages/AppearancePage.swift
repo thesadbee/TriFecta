@@ -2,6 +2,7 @@
 //  外观：候选框主题、布局、字体、候选格式、三色配色。
 //
 import SwiftUI
+import TriFectaSettingsCore
 
 struct AppearancePage: View {
   @EnvironmentObject private var state: AppState
@@ -111,8 +112,18 @@ struct AppearancePage: View {
       SettingCard {
         SettingRow("三色分组配色",
                    subtitle: "候选多时按 ～ 键分组选字（红/黄/绿）") {
-          Toggle("启用", isOn: $state.groupColors.enabled)
-            .toggleStyle(.switch)
+          HStack(spacing: 10) {
+            Button("恢复初始颜色") {
+              state.groupColors.red = GroupColorsValues.defaults.red
+              state.groupColors.yellow = GroupColorsValues.defaults.yellow
+              state.groupColors.green = GroupColorsValues.defaults.green
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(isDefaultGroupColors)
+            Toggle("启用", isOn: $state.groupColors.enabled)
+              .toggleStyle(.switch)
+          }
         }
         GroupColorRow(title: "第一组（红）", value: $state.groupColors.red)
         GroupColorRow(title: "第二组（黄）", value: $state.groupColors.yellow)
@@ -122,6 +133,12 @@ struct AppearancePage: View {
     .sheet(isPresented: $showFontPicker) {
       FontPickerSheet(fontFace: $state.style.fontFace)
     }
+  }
+
+  private var isDefaultGroupColors: Bool {
+    state.groupColors.red == GroupColorsValues.defaults.red
+      && state.groupColors.yellow == GroupColorsValues.defaults.yellow
+      && state.groupColors.green == GroupColorsValues.defaults.green
   }
 
   /// 候选格式实时预览：把模板里的 [label]/[candidate]/[comment] 换成示例
