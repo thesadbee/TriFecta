@@ -10,12 +10,16 @@ final class RimeSchemasTests: XCTestCase {
   func testLunaPinyinSwitches() throws {
     let schema = try RimeSchemas.parseSchema(id: "luna_pinyin", yamlText: Fixtures.lunaPinyinSchema)
     XCTAssertEqual(schema.displayName, "朙月拼音")
-    XCTAssertEqual(schema.switches.count, 4)
+    XCTAssertEqual(schema.switches.count, 6)
     XCTAssertEqual(schema.fullShapeSwitch?.index, 1)
     let simp = schema.simplifiedSwitch
     XCTAssertNotNil(simp, "luna_pinyin 通过 zh_hant/zh_hans 变体组支持简繁")
     XCTAssertEqual(simp?.index, 2)
     XCTAssertEqual(simp?.options, ["zh_hant", "zh_hans", "zh_hant_hk", "zh_hant_tw"])
+    XCTAssertEqual(schema.englishCandidatesSwitch?.index, 4)
+    XCTAssertEqual(schema.englishCandidatesSwitch?.reset, 1)
+    XCTAssertEqual(schema.symbolCandidatesSwitch?.index, 5)
+    XCTAssertEqual(schema.symbolCandidatesSwitch?.reset, 1)
   }
 
   func testTerraPinyinSimplification() throws {
@@ -165,10 +169,14 @@ final class SettingsRepositoryTests: XCTestCase {
     try Fixtures.simpSchema.write(to: ss.appendingPathComponent("luna_pinyin_simp.schema.yaml"), atomically: true, encoding: .utf8)
     let schema = try RimeSchemas.parseSchema(id: "luna_pinyin_simp", yamlURL: ss.appendingPathComponent("luna_pinyin_simp.schema.yaml"))
     XCTAssertEqual(schema.displayName, "朙月拼音·简化字")
-    XCTAssertEqual(schema.switches.count, 4, "继承自 luna_pinyin 的 4 个开关")
+    XCTAssertEqual(schema.switches.count, 6, "继承自 luna_pinyin 的 6 个开关")
     XCTAssertEqual(schema.simplifiedSwitch?.index, 2)
     XCTAssertEqual(schema.simplifiedSwitch?.reset, 1, "__patch 的 @2/reset: 1 生效")
     XCTAssertEqual(schema.fullShapeSwitch?.index, 1)
+    XCTAssertEqual(schema.englishCandidatesSwitch?.index, 4)
+    XCTAssertEqual(schema.englishCandidatesSwitch?.reset, 1)
+    XCTAssertEqual(schema.symbolCandidatesSwitch?.index, 5)
+    XCTAssertEqual(schema.symbolCandidatesSwitch?.reset, 1)
   }
 
   func testResetToBaseline() throws {

@@ -29,6 +29,14 @@ public struct SchemaInfo: Equatable {
   public var fullShapeSwitch: SchemaSwitch? {
     switches.first { $0.name == "full_shape" }
   }
+
+  public var englishCandidatesSwitch: SchemaSwitch? {
+    switches.first { $0.name == "english_candidates" }
+  }
+
+  public var symbolCandidatesSwitch: SchemaSwitch? {
+    switches.first { $0.name == "symbol_candidates" }
+  }
 }
 
 public enum RimeSchemas {

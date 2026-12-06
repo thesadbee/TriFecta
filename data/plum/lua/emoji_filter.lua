@@ -60,17 +60,41 @@ local function should_drop(cand, input_len)
   return false
 end
 
+local PINYIN_SYMBOL_DELAY = 3
+
 local function filter(input, env)
   local ctx_input = ""
   if env and env.engine and env.engine.context and env.engine.context.input then
     ctx_input = env.engine.context.input
   end
   local input_len = #ctx_input
-  for cand in input:iter() do
-    if not should_drop(cand, input_len) then
-      yield(cand)
+
+  -- 合法拼音对应的符号（cand.type == "symbol_pinyin"，如 mu→μ、du→°、zhengfu→±）
+  -- 延后到前 3 个中文候选之后立即展示，确保既不干扰高频中文，又稳定出现在第一页。
+  local deferred_symbols = {}
+  local normal_emitted = 0
+  local flushed = false
+
+  local function flush_deferred()
+    if flushed then return end
+    flushed = true
+    for i = 1, #deferred_symbols do
+      yield(deferred_symbols[i])
     end
   end
+
+  for cand in input:iter() do
+    if cand.type == "symbol_pinyin" and not flushed then
+      deferred_symbols[#deferred_symbols + 1] = cand
+    elseif not should_drop(cand, input_len) then
+      yield(cand)
+      normal_emitted = normal_emitted + 1
+      if normal_emitted >= PINYIN_SYMBOL_DELAY and #deferred_symbols > 0 then
+        flush_deferred()
+      end
+    end
+  end
+  flush_deferred()
 end
 
 return filter

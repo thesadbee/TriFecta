@@ -108,7 +108,7 @@ struct InputPage: View {
       SettingCard {
         Group {
           if state.defaultSchema?.fullShapeSwitch != nil {
-            SettingRow("全角标点", divider: false) {
+            SettingRow("全角标点") {
               Toggle("", isOn: Binding(
                 get: { state.fullShapeDefault },
                 set: { state.fullShapeDefault = $0 }
@@ -117,8 +117,33 @@ struct InputPage: View {
               .labelsHidden()
             }
           } else {
-            SettingRow("全角标点", subtitle: "当前方案不支持", divider: false) {
+            SettingRow("全角标点", subtitle: "当前方案不支持") {
               Text("不可用").foregroundColor(.secondary).font(.system(size: 12))
+            }
+          }
+
+          if state.defaultSchema?.englishCandidatesSwitch != nil {
+            SettingRow("中文模式英文联想",
+                       subtitle: "输入英文前缀自动补全高频单词（如 satis → satisfaction）") {
+              Toggle("", isOn: Binding(
+                get: { state.englishCandidatesDefault },
+                set: { state.englishCandidatesDefault = $0 }
+              ))
+              .toggleStyle(.switch)
+              .labelsHidden()
+            }
+          }
+
+          if state.defaultSchema?.symbolCandidatesSwitch != nil {
+            SettingRow("数学与希腊符号输入",
+                       subtitle: "支持 alpha / delta / mu / omega / jiaodu / deg 等直接输入，亦支持 /xl /sx /dw",
+                       divider: false) {
+              Toggle("", isOn: Binding(
+                get: { state.symbolCandidatesDefault },
+                set: { state.symbolCandidatesDefault = $0 }
+              ))
+              .toggleStyle(.switch)
+              .labelsHidden()
             }
           }
         }

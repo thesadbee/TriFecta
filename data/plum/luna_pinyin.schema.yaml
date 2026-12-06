@@ -40,6 +40,12 @@ switches:
     abbrev: [ 漢, 简, 港, 臺 ]
   - name: ascii_punct
     states: [ 。，, ．， ]
+  - name: english_candidates
+    reset: 1
+    states: [ 关英文联想, 开英文联想 ]
+  - name: symbol_candidates
+    reset: 1
+    states: [ 关符号输入, 开符号输入 ]
 
 engine:
   processors:
@@ -63,6 +69,8 @@ engine:
     - table_translator@custom_phrase
     - reverse_lookup_translator
     - script_translator
+    - lua_translator@*symbol_translator
+    - lua_translator@*english_translator
   filters:
     - simplifier@zh_hans
     - simplifier@zh_hant_hk
