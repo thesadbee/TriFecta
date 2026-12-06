@@ -169,6 +169,12 @@ enum Fixtures {
       abbrev: [ 漢, 简, 港, 臺 ]
     - name: ascii_punct
       states: [ 。，, ．， ]
+    - name: english_candidates
+      reset: 1
+      states: [ 关英文联想, 开英文联想 ]
+    - name: symbol_candidates
+      reset: 1
+      states: [ 关符号输入, 开符号输入 ]
   """
 
   /// 带 __include + __patch 的完整方案（如 luna_pinyin_simp）

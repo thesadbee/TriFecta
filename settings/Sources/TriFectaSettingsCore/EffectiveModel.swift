@@ -9,7 +9,7 @@ public enum SquirrelYamlSource: Equatable {
   case shared(URL)
 }
 
-public struct StyleValues: Equatable {
+public struct StyleValues: Equatable, Codable {
   public var colorScheme: String
   public var candidateListLayout: String   // 候选列表布局，linear 横排，vertical 竖排
   public var textOrientation: String       // 文字方向，horizontal 水平，vertical 垂直
@@ -40,13 +40,13 @@ public struct StyleValues: Equatable {
 }
 
 /// 三色分组的工作模式。
-public enum TriColorMode: String, Equatable, CaseIterable {
+public enum TriColorMode: String, Equatable, CaseIterable, Codable {
   case trigger = "trigger"   // 触发键打开三色一级菜单
   case dwell = "dwell"       // 常驻：无触发键自动打开一级菜单
   case slider = "slider"     // 滑块：常驻显示某组二级菜单, 触发键平移组
 }
 
-public struct GroupColorsValues: Equatable {
+public struct GroupColorsValues: Equatable, Codable {
   public var enabled: Bool
   public var red: UInt32
   public var yellow: UInt32
@@ -273,7 +273,11 @@ public enum RimeModel {
   public static func effectiveModel(paths: ConfigPaths) throws -> EffectiveModel {
     let (source, node) = try loadSquirrelYaml(paths: paths)
     let schemas = try RimeSchemas.scan(sharedSupport: paths.sharedSupport)
-    let schemaList = try readSchemaList(paths: paths)
+    // default.custom.yaml 只解析一次，同时得出 schemaList 与 schemaListCustomized
+    let defaultPatch = try readCustomPatch(paths: paths, fileName: "default.custom.yaml")
+    let customIds = defaultPatch?["schema_list"]?.seqNodes?.compactMap { $0["schema"]?.string } ?? []
+    let schemaListCustomized = !customIds.isEmpty
+    let schemaList = schemaListCustomized ? customIds : recommendedSchemaList
     var switchResets: [String: [Int: Int]] = [:]
     var userResetPatchKeys: [String: Set<Int>] = [:]
     for schema in schemas {
@@ -287,7 +291,7 @@ public enum RimeModel {
       groupColors: readGroupColors(node),
       schemas: schemas,
       schemaList: schemaList,
-      schemaListCustomized: try isSchemaListCustomized(paths: paths),
+      schemaListCustomized: schemaListCustomized,
       switchResets: switchResets,
       userResetPatchKeys: userResetPatchKeys,
       squirrelYamlSource: source,

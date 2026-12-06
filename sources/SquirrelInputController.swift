@@ -107,8 +107,10 @@ final class SquirrelInputController: IMKInputController {
     case .keyDown:
       let keyCode = event.keyCode
       let candidateCount = NSApp.squirrelAppDelegate.panel?.candidateCount ?? 0
-      // 三色分组递进选字：交给 handleTriColor 处理，命中则消费该键（跳过后面的 processKey）。
-      if handleTriColor(keyCode: keyCode, candidateCount: candidateCount) {
+      // 三色分组递进选字：放行 Control/Option/Command 组合快捷键（如 Control+` 方案/简繁选单、
+      // Control+Shift+4 简繁切换等），其余交给 handleTriColor 处理。
+      let hasControlOrMeta = modifiers.contains(.control) || modifiers.contains(.option) || modifiers.contains(.command)
+      if !hasControlOrMeta && handleTriColor(keyCode: keyCode, candidateCount: candidateCount) {
         handled = true   // 关键：标记已消费，否则 IMK 会把键当字符输入
         break
       }
@@ -488,27 +490,42 @@ final class SquirrelInputController: IMKInputController {
       .appendingPathComponent("MacOS", isDirectory: true)
       .appendingPathComponent("TriFectaSettings.app", isDirectory: true)
     if FileManager.default.fileExists(atPath: settingsURL.path) {
-      // 设置窗口用 WindowGroup + LSUIElement：窗口关闭后进程常驻，
-      // 再次 NSWorkspace.open 只激活旧进程而不重建窗口，导致"保存退出后无法唤起"。
       let settingsBundleID = "im.rime.inputmethod.Squirrel.settings"
       let running = NSRunningApplication.runningApplications(withBundleIdentifier: settingsBundleID)
-      for app in running {
-        app.terminate()
+      let targetPath = settingsURL.standardizedFileURL.path
+
+      // 同路径进程已在后台温热运行：不杀进程，直接通过分布式通知毫秒级唤起并置顶（支持全屏应用之上浮现）
+      if let existing = running.first(where: { $0.bundleURL?.standardizedFileURL.path == targetPath && !$0.isTerminated }) {
+        DistributedNotificationCenter.default().postNotificationName(
+          .init("TriFectaSettingsShowNotification"),
+          object: nil,
+          userInfo: nil,
+          deliverImmediately: true
+        )
+        existing.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
+        return
+      }
+
+      // 若残留了其它路径的旧设置进程，先清理再冷启动当前包内设置
+      let launchNew: () -> Void = {
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = true
+        config.addsToRecentItems = false
+        NSWorkspace.shared.openApplication(at: settingsURL, configuration: config) { _, _ in }
       }
       if running.isEmpty {
-        NSWorkspace.shared.open(settingsURL)
+        launchNew()
       } else {
+        for app in running { app.terminate() }
         DispatchQueue.global(qos: .userInitiated).async {
-          let deadline = Date().addingTimeInterval(3)
+          let deadline = Date().addingTimeInterval(2)
           while Date() < deadline && !running.allSatisfy({ $0.isTerminated }) {
-            usleep(80_000)
+            usleep(50_000)
           }
           for app in running where !app.isTerminated {
             app.forceTerminate()
           }
-          DispatchQueue.main.async {
-            NSWorkspace.shared.open(settingsURL)
-          }
+          DispatchQueue.main.async(execute: launchNew)
         }
       }
     } else {

@@ -31,6 +31,8 @@ final class AppState: ObservableObject {
   @Published var status: Status = .idle
   @Published var lastError: String?
   @Published var showingError = false
+  private var reloadGeneration: Int = 0
+  private var lastLoadedAt: Date = .distantPast
 
   var schemas: [SchemaInfo] { loaded?.schemas ?? [] }
   var schemaListCustomized: Bool { loaded?.schemaListCustomized ?? false }
@@ -48,21 +50,54 @@ final class AppState: ObservableObject {
   }
 
   func reload() {
+    reloadGeneration &+= 1
     do {
       let model = try RimeModel.effectiveModel(paths: repo.paths)
-      loaded = model
-      style = model.style
-      groupColors = model.groupColors
-      schemaList = model.schemaList
-      customizedResets = model.switchResets
-      userResetOverrides = [:]
-      customPhrases = CustomPhraseStore.load(from: repo.paths.userDir)
-      loadedCustomPhrases = customPhrases
-      status = .idle
+      let phrases = CustomPhraseStore.load(from: repo.paths.userDir)
+      applyLoaded(model: model, phrases: phrases)
     } catch {
       lastError = "加载配置失败：\(error.localizedDescription)"
       showingError = true
     }
+  }
+
+  /// 后台异步加载配置，避免阻塞窗口首帧渲染；1 秒内未强制刷新则去重，消除启动双加载。
+  func reloadAsync(force: Bool = false) {
+    if !force, loaded != nil, Date().timeIntervalSince(lastLoadedAt) < 1.0 {
+      return
+    }
+    reloadGeneration &+= 1
+    let gen = reloadGeneration
+    let paths = repo.paths
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      do {
+        let model = try RimeModel.effectiveModel(paths: paths)
+        let phrases = CustomPhraseStore.load(from: paths.userDir)
+        DispatchQueue.main.async {
+          guard let self = self, self.reloadGeneration == gen else { return }
+          self.applyLoaded(model: model, phrases: phrases)
+        }
+      } catch {
+        DispatchQueue.main.async {
+          guard let self = self, self.reloadGeneration == gen else { return }
+          self.lastError = "加载配置失败：\(error.localizedDescription)"
+          self.showingError = true
+        }
+      }
+    }
+  }
+
+  private func applyLoaded(model: EffectiveModel, phrases: [CustomPhrase]) {
+    loaded = model
+    style = model.style
+    groupColors = model.groupColors
+    schemaList = model.schemaList
+    customizedResets = model.switchResets
+    userResetOverrides = [:]
+    customPhrases = phrases
+    loadedCustomPhrases = phrases
+    lastLoadedAt = Date()
+    status = .idle
   }
 
   func discardChanges() {
@@ -119,11 +154,16 @@ final class AppState: ObservableObject {
     }
   }
 
-  /// 与载入快照对比 reset 差异（仅关注暴露的简繁/全角开关索引）
+  /// 与载入快照对比 reset 差异（仅关注暴露的简繁/全角/英文联想/符号输入开关索引）
   func diffResets(_ a: [String: [Int: Int]], vs b: [String: [Int: Int]]) -> [String: [Int: Int]] {
     var diff: [String: [Int: Int]] = [:]
     for schema in schemas {
-      let relevant = Set([schema.simplifiedSwitch?.index, schema.fullShapeSwitch?.index].compactMap { $0 })
+      let relevant = Set([
+        schema.simplifiedSwitch?.index,
+        schema.fullShapeSwitch?.index,
+        schema.englishCandidatesSwitch?.index,
+        schema.symbolCandidatesSwitch?.index,
+      ].compactMap { $0 })
       for idx in relevant {
         let av = a[schema.id]?[idx] ?? 0
         let bv = b[schema.id]?[idx] ?? 0
@@ -159,6 +199,28 @@ final class AppState: ObservableObject {
     get { customizedResets[defaultSchema?.id ?? ""]?[defaultSchema?.fullShapeSwitch?.index ?? -1] == 1 }
     set {
       guard let schema = defaultSchema, let sw = schema.fullShapeSwitch else { return }
+      customizedResets[schema.id, default: [:]][sw.index] = newValue ? 1 : 0
+    }
+  }
+
+  var englishCandidatesDefault: Bool {
+    get {
+      guard let schema = defaultSchema, let sw = schema.englishCandidatesSwitch else { return false }
+      return (customizedResets[schema.id]?[sw.index] ?? sw.reset ?? 1) == 1
+    }
+    set {
+      guard let schema = defaultSchema, let sw = schema.englishCandidatesSwitch else { return }
+      customizedResets[schema.id, default: [:]][sw.index] = newValue ? 1 : 0
+    }
+  }
+
+  var symbolCandidatesDefault: Bool {
+    get {
+      guard let schema = defaultSchema, let sw = schema.symbolCandidatesSwitch else { return false }
+      return (customizedResets[schema.id]?[sw.index] ?? sw.reset ?? 1) == 1
+    }
+    set {
+      guard let schema = defaultSchema, let sw = schema.symbolCandidatesSwitch else { return }
       customizedResets[schema.id, default: [:]][sw.index] = newValue ? 1 : 0
     }
   }

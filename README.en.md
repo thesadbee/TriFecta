@@ -87,21 +87,32 @@ After installation: System Settings → Keyboard → Input Sources → click “
 <summary><b>Uninstall</b></summary>
 <br>
 
-Run the following in Terminal for a clean removal:
+**Option 1: One-click uninstall in Settings (recommended)**
+
+Open **TriFecta Settings → About → Uninstall TriFecta…** and approve the macOS admin password / Touch ID prompt. It cleanly disables the input source, removes `/Library/Input Methods/Squirrel.app`, purges LaunchServices registrations so no ghost entry stays in System Settings, and optionally removes `~/Library/Rime`.
+
+> You do not need to uninstall before upgrading or reinstalling — simply open the new `TriFecta.pkg` to install in place.
+
+**Option 2: Terminal fallback**
+
+From the repository run `sudo bash scripts/uninstall.sh` (pass `--remove-user-data` to also remove `~/Library/Rime`), or run:
 
 ```bash
+"/Library/Input Methods/Squirrel.app/Contents/MacOS/Squirrel" --disable-input-source 2>/dev/null || true
 sudo bash -c '
-echo ">>> 1. Disable input source"
-"/Library/Input Methods/Squirrel.app/Contents/MacOS/Squirrel" --disable-input-source 2>/dev/null || echo "  (skipped: nothing to disable)"
-echo ">>> 2. Kill Squirrel processes"
-pkill -9 -f "Squirrel" 2>/dev/null || echo "  (no processes)"
-sleep 1
-echo ">>> 3. Remove installed app"
+pkill -x Squirrel 2>/dev/null || true
+pkill -x TriFectaSettings 2>/dev/null || true
+sleep 0.5
+pkill -9 -x Squirrel 2>/dev/null || true
+pkill -9 -x TriFectaSettings 2>/dev/null || true
 rm -rf "/Library/Input Methods/Squirrel.app"
-echo ">>> 4. Verify"
-if [ -d "/Library/Input Methods/Squirrel.app" ]; then echo "  ✘ still exists"; else echo "  ✔ removed"; fi
-echo ">>> Done"
+pkgutil --forget im.rime.inputmethod.Squirrel 2>/dev/null || true
 '
+LSREG="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+"$LSREG" -u "/Library/Input Methods/Squirrel.app" 2>/dev/null || true
+"$LSREG" -u "/Library/Input Methods/Squirrel.app/Contents/MacOS/TriFectaSettings.app" 2>/dev/null || true
+rm -f ~/Library/Preferences/im.rime.inputmethod.Squirrel*.plist
+killall TextInputMenuAgent TextInputSwitcher SystemUIServer 2>/dev/null || true
 ```
 
 To fully clear your usage habits / dictionary after uninstalling, also run `rm -rf ~/Library/Rime`.

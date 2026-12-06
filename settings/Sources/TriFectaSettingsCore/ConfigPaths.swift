@@ -3,7 +3,7 @@
 //
 import Foundation
 
-public struct ConfigPaths: Equatable {
+public struct ConfigPaths: Equatable, Sendable {
   public let userDir: URL
   public let imeAppURL: URL
 

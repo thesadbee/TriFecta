@@ -107,18 +107,28 @@ public final class SettingsRepository {
     }
 
     // 2. default.custom.yaml（schema_list）
-    if changes.schemaList != nil {
+    // 当用户未自定义过 schema_list、却修改了默认方案开关（如简繁/全角）时，
+    // 同步落盘 recommendedSchemaList（luna_pinyin）到 default.custom.yaml：
+    // 否则 Rime 会继续使用 default.yaml 排首位的 luna_pinyin_simp，完全忽略 luna_pinyin.custom.yaml，
+    // 导致设置页切换简体/繁體无效。
+    var schemaListToWrite = changes.schemaList
+    if schemaListToWrite == nil,
+       let resets = changes.switchResets, !resets.isEmpty,
+       try !RimeModel.isSchemaListCustomized(paths: paths) {
+      schemaListToWrite = RimeModel.recommendedSchemaList
+    }
+    if let list = schemaListToWrite {
       let url = paths.userDefaultCustomYaml
       let (text, _) = try readOrCreate(url)
       var editor = YamlLineEditor(text: text)
-      if let list = changes.schemaList {
-        try editor.replaceBlockList(
-          path: ["patch", "schema_list"],
-          items: list.map { "- schema: \($0)" }
-        )
-      }
+      try editor.replaceBlockList(
+        path: ["patch", "schema_list"],
+        items: list.map { "- schema: \($0)" }
+      )
       let newText = editor.text
-      try validateCustomText(newText, fileName: "default.custom.yaml", changes: changes)
+      var validationChanges = changes
+      validationChanges.schemaList = list
+      try validateCustomText(newText, fileName: "default.custom.yaml", changes: validationChanges)
       try atomicWrite(url, text: newText)
       written.append(url)
     }

@@ -77,8 +77,10 @@ struct ContentView: View {
   /// 放大红绿灯（大屏友好）：把三个窗口按钮放大到 17pt、间距 6pt，并保持垂直居中。
   /// SwiftUI 无 API 时直接操作 NSWindow.standardWindowButton；窗口未就绪时稍后重试。
   private func enlargeTrafficLights() {
-    guard let window = NSApp.windows.last(where: { $0.isVisible || $0.contentView != nil }) else {
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.enlargeTrafficLights() }
+    guard let window = NSApp.windows.first(where: {
+      !($0 is NSPanel) && $0.sheetParent == nil && $0.canBecomeMain && ($0.isVisible || $0.contentView != nil)
+    }) else {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.enlargeTrafficLights() }
       return
     }
     // 硬性最小尺寸（SwiftUI minWidth/minHeight 在无窗口约束时可被绕过）

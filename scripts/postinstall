@@ -1,17 +1,64 @@
 #!/bin/bash
 set -e
 
-login_user=`/usr/bin/stat -f%Su /dev/console`
+login_user="$(/usr/bin/stat -f%Su /dev/console)"
+login_uid="$(/usr/bin/id -u "${login_user}" 2>/dev/null || true)"
 squirrel_app_root="${DSTROOT}/Squirrel.app"
 squirrel_executable="${squirrel_app_root}/Contents/MacOS/Squirrel"
-rime_package_installer="${squirrel_app_root}/Contents/MacOS/rime-install"
 rime_shared_data_path="${squirrel_app_root}/Contents/SharedSupport"
+lsregister="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
-/usr/bin/sudo -u "${login_user}" /usr/bin/killall Squirrel > /dev/null || true
+run_as_user() {
+    if [ -n "${login_user}" ] && [ "${login_user}" != "root" ]; then
+        if [ -n "${login_uid}" ] && /bin/launchctl asuser "${login_uid}" /usr/bin/true >/dev/null 2>&1; then
+            /bin/launchctl asuser "${login_uid}" /usr/bin/sudo -u "${login_user}" -H "$@"
+        else
+            /usr/bin/sudo -u "${login_user}" -H "$@"
+        fi
+    else
+        "$@"
+    fi
+}
+
+run_as_user /usr/bin/pkill -x Squirrel >/dev/null 2>&1 || true
+run_as_user /usr/bin/pkill -x TriFectaSettings >/dev/null 2>&1 || true
+
+# 清理指向非安装目录的幽灵 LaunchServices 记录，并确保当前安装目录完成登记
+if [ -x "${lsregister}" ]; then
+    while IFS= read -r reg_path; do
+        if [ -n "${reg_path}" ] \
+            && [ "${reg_path}" != "${squirrel_app_root}" ] \
+            && [ "${reg_path}" != "${squirrel_app_root}/Contents/MacOS/TriFectaSettings.app" ]; then
+            run_as_user "${lsregister}" -u "${reg_path}" >/dev/null 2>&1 || true
+        fi
+    done < <(run_as_user "${lsregister}" -dump 2>/dev/null | /usr/bin/awk '
+        /^-{20,}/ {
+            if ((id == "im.rime.inputmethod.Squirrel" || id == "im.rime.inputmethod.Squirrel.settings") && path != "") print path
+            id = ""; path = ""
+            next
+        }
+        /^path:[[:space:]]+/ {
+            p = $0
+            sub(/^path:[[:space:]]+/, "", p)
+            sub(/[[:space:]]+\(0x[0-9a-fA-F]+\)$/, "", p)
+            path = p
+        }
+        /^identifier:[[:space:]]+/ {
+            i = $0
+            sub(/^identifier:[[:space:]]+/, "", i)
+            sub(/[[:space:]]+$/, "", i)
+            id = i
+        }
+        END {
+            if ((id == "im.rime.inputmethod.Squirrel" || id == "im.rime.inputmethod.Squirrel.settings") && path != "") print path
+        }
+    ')
+    run_as_user "${lsregister}" -f "${squirrel_app_root}" >/dev/null 2>&1 || true
+fi
 
 "${squirrel_executable}" --register-input-source
 
-if [ -z "${RIME_NO_PREBUILD}" ]; then
+if [ -z "${RIME_NO_PREBUILD:-}" ]; then
     # 以登录用户身份部署 Rime 数据：让用户输入数据(~/)在安装时即被构建，
     # 避免首次真正使用输入法时 Squirrel 现场重建导致约 30 秒冷启动等待。
     # (若以 root 运行，会写到 /var/root/...，用户数据不会更新，触发首次懒重建。)
