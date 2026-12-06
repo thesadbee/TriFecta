@@ -1,0 +1,36 @@
+#include "resource.h"
+#include <winres.h>
+
+IDI_APP_ICON ICON "..\\..\\assets\\trifecta.ico"
+IDR_HTML_UI  RCDATA "..\\ui\\index.html"
+
+1 24 "TriFectaSettings.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,1,7,0
+ PRODUCTVERSION 1,1,7,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404b0"
+        BEGIN
+            VALUE "CompanyName", "TriFecta"
+            VALUE "FileDescription", "TriFecta 输入法设置"
+            VALUE "FileVersion", "1.1.7.0"
+            VALUE "InternalName", "TriFectaSettings"
+            VALUE "LegalCopyright", "GPL-3.0 TriFecta"
+            VALUE "OriginalFilename", "TriFectaSettings.exe"
+            VALUE "ProductName", "TriFecta"
+            VALUE "ProductVersion", "1.1.7"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x804, 1200
+    END
+END
