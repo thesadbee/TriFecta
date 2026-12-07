@@ -312,6 +312,8 @@ static UINT _ParseTriKeySpec(const std::string& raw, UINT fallback) {
   std::string s = raw;
   boost::algorithm::trim(s);
   boost::algorithm::to_lower(s);
+  if (s == "none" || s == "disabled" || s == "off")
+    return 0;
   if (s == "grave" || s == "`" || s == "~" || s == "asciitilde" || s == "50")
     return ibus::grave;
   if (s == "tab" || s == "48")
@@ -373,6 +375,8 @@ static UINT _ParseTriKeySpec(const std::string& raw, UINT fallback) {
 }
 
 static bool _TriKeyMatches(UINT keycode, UINT target) {
+  if (target == 0)
+    return false;
   if (target == ibus::grave)
     return keycode == ibus::grave || keycode == '~';
   if (target >= 'a' && target <= 'z')
@@ -411,6 +415,9 @@ void RimeWithWeaselHandler::_LoadTriColorConfig(RimeConfig* config) {
     m_tri_config.dwell_use_default_keys_in_group = !!use_def;
   if (rime_api->config_get_string(config, "group_colors/slider_trigger_key",
                                   buf, 127))
+    m_tri_config.slider_trigger_key = _ParseTriKeySpec(buf, ibus::grave);
+  else if (rime_api->config_get_string(config, "group_colors/slider_key", buf,
+                                       127))
     m_tri_config.slider_trigger_key = _ParseTriKeySpec(buf, ibus::grave);
   if (rime_api->config_get_string(config, "group_colors/slider_back_key", buf,
                                   127))
@@ -1725,11 +1732,11 @@ static void _UpdateUIStyle(RimeConfig* config, UI* ui, bool initialize) {
   // TriFecta group_colors & glass_opacity settings
   if (initialize) {
     style.tri_enabled = true;
-    style.tri_color_red = 0xAD2933F0;
-    style.tri_color_yellow = 0xAD00B8F2;
-    style.tri_color_green = 0xAD45BD24;
-    style.tri_highlight_color = 0xADF27329;
-    style.tri_glass_opacity = 85;
+    style.tri_color_red = 0x9E4048F2;
+    style.tri_color_yellow = 0xA828C4F5;
+    style.tri_color_green = 0x9E58C82C;
+    style.tri_highlight_color = 0xA6F6823B;
+    style.tri_glass_opacity = 35;
   }
   Bool tri_en = True;
   if (rime_api->config_get_bool(config, "group_colors/enabled", &tri_en))
@@ -1744,7 +1751,8 @@ static void _UpdateUIStyle(RimeConfig* config, UI* ui, bool initialize) {
                 COLOR_ABGR, style.tri_highlight_color);
   double glass_op = 0.0;
   if (rime_api->config_get_double(config, "style/glass_opacity", &glass_op)) {
-    int pct = (int)(glass_op * 100.0 + 0.5);
+    int pct = (glass_op <= 1.0) ? (int)(glass_op * 100.0 + 0.5)
+                                : (int)(glass_op + 0.5);
     style.tri_glass_opacity = max(0, min(100, pct));
   }
   // get color scheme
