@@ -19,25 +19,29 @@ show_notifications: true
 show_notifications_time: 1200
 global_ascii: false
 
-# TriFecta 三色分组递进选字配置（与 macOS 版保持一致的键名与语义）
+# TriFecta 三色分组递进选字配置（Windows 专属单手 Tab 优化 + 方形磁贴配色）
 group_colors:
   enabled: true
   # 模式：trigger（触发）| dwell（常驻）| slider（滑块）
   mode: trigger
-  # 触发模式触发键（默认 ` / ~ 键）
-  trigger_key: grave
-  # 常驻模式前 3 候选中第 2/3 项的直选键
-  dwell_second_key: grave
-  dwell_third_key: tab
+  # 所有模式默认主触发键统一为 Tab（兼容无独立 ~ 键的外接键盘）
+  trigger_key: Tab
+  # 长按主触发键替代第二快捷键（双键模式默认开启，屏蔽长按连发）
+  long_press_as_second_key: true
+  # 长按激活阈值（毫秒，默认 260ms）
+  long_press_ms: 260
+  # 常驻模式前 3 候选中第 2/3 项的直选键（关闭长按替代时使用第 3 项独立键）
+  dwell_second_key: Tab
+  dwell_third_key: grave
   dwell_use_default_keys_in_group: false
-  # 滑块模式步进与回退键
-  slider_trigger_key: grave
-  slider_back_key: tab
-  # 红/黄/绿三色与默认高亮蓝色（0xAABBGGRR，磨砂玻璃半透明质感）
-  red: 0x9E4048F2
-  yellow: 0xA828C4F5
-  green: 0x9E58C82C
-  highlight: 0xA6F6823B
+  # 滑块模式步进与回退键（关闭长按替代时使用回退独立键）
+  slider_trigger_key: Tab
+  slider_back_key: grave
+  # 红/黄/绿三色与默认高亮蓝色（0xAABBGGRR，微软 Metro 磁贴高对比质感）
+  red: 0xE63138D9
+  yellow: 0xE605B7F2
+  green: 0xE64BA810
+  highlight: 0xE6D47800
 
 style:
   antialias_mode: grayscale
@@ -57,7 +61,7 @@ style:
   inline_preedit: true
   preedit_type: composition
   display_tray_icon: true
-  label_format: "%s."
+  label_format: "%s. "
   mark_text: ""
   hover_type: semi_hilite
   paging_on_scroll: true
@@ -65,8 +69,8 @@ style:
   vertical_text: false
   vertical_text_left_to_right: false
   vertical_text_with_wrap: false
-  # 磨砂玻璃不透明度（0.0 = 通透磨砂玻璃, 1.0 = 纯色不透明）
-  glass_opacity: 0.35
+  # 候选栏背景与磁贴不透明度（0.0 = 高度通透, 1.0 = 纯色不透明）
+  glass_opacity: 0.80
   layout:
     align_type: center
     max_width: 0
@@ -74,15 +78,15 @@ style:
     min_height: 0
     max_height: 0
     border_width: 1
-    margin_x: 12
-    margin_y: 7
+    margin_x: 10
+    margin_y: 8
     spacing: 8
-    candidate_spacing: 10
+    candidate_spacing: 6
     hilite_spacing: 4
-    hilite_padding_x: 8
-    hilite_padding_y: 4
-    round_corner: 10
-    corner_radius: 16
+    hilite_padding_x: 9
+    hilite_padding_y: 5
+    round_corner: 0
+    corner_radius: 0
     shadow_radius: 6
     shadow_offset_x: 0
     shadow_offset_y: 2
@@ -91,45 +95,45 @@ style:
 
 preset_color_schemes:
   trifecta_light:
-    name: TriFecta 浅色（默认）
+    name: TriFecta 微软浅色磁贴（默认）
     author: TriFecta
     text_color: 0x3A3A40
-    back_color: 0xE8FAFAFC
-    border_color: 0x26000000
-    shadow_color: 0x22000000
+    back_color: 0xF2F7F7FA
+    border_color: 0x38000000
+    shadow_color: 0x26000000
     hilited_text_color: 0x141418
     hilited_back_color: 0x00000000
     hilited_shadow_color: 0x00000000
-    hilited_candidate_text_color: 0x141418
-    hilited_candidate_label_color: 0xCC282830
-    hilited_candidate_back_color: 0xA6F6823B
+    hilited_candidate_text_color: 0xFFFFFF
+    hilited_candidate_label_color: 0xDCFFFFFF
+    hilited_candidate_back_color: 0xE6D47800
     hilited_candidate_shadow_color: 0x00000000
-    candidate_text_color: 0x18181C
+    candidate_text_color: 0x16161A
     candidate_back_color: 0x00000000
     candidate_shadow_color: 0x00000000
-    label_color: 0x6E6E78
-    comment_text_color: 0x6E6E78
-    hilited_comment_text_color: 0xCC383842
+    label_color: 0x62626C
+    comment_text_color: 0x62626C
+    hilited_comment_text_color: 0xDCFFFFFF
 
   trifecta_dark:
-    name: TriFecta 深色（默认）
+    name: TriFecta 微软深色磁贴（默认）
     author: TriFecta
     text_color: 0xD2D2D8
-    back_color: 0xD8202228
-    border_color: 0x30FFFFFF
-    shadow_color: 0x44000000
+    back_color: 0xE81E2026
+    border_color: 0x38FFFFFF
+    shadow_color: 0x48000000
     hilited_text_color: 0xFFFFFF
     hilited_back_color: 0x00000000
     hilited_shadow_color: 0x00000000
     hilited_candidate_text_color: 0xFFFFFF
     hilited_candidate_label_color: 0xDCFFFFFF
-    hilited_candidate_back_color: 0xA6F6823B
+    hilited_candidate_back_color: 0xE6D47800
     hilited_candidate_shadow_color: 0x00000000
-    candidate_text_color: 0xF2F2F6
+    candidate_text_color: 0xF4F4F8
     candidate_back_color: 0x00000000
     candidate_shadow_color: 0x00000000
-    label_color: 0x9E9EA8
-    comment_text_color: 0x9E9EA8
+    label_color: 0xA0A0AC
+    comment_text_color: 0xA0A0AC
     hilited_comment_text_color: 0xDCFFFFFF
 
   aqua:

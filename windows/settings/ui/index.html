@@ -138,27 +138,25 @@
     background: var(--card-bg); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,0.12); font-weight: 600;
   }
 
-  /* Live candidate bar preview */
+  /* Live candidate bar preview (Microsoft Metro Square Tile style) */
   .preview-stage {
-    padding: 22px 16px; border-radius: 12px; margin: 10px 0 6px;
-    background: linear-gradient(135deg, #6fa3ef 0%, #c8d9f8 35%, #f5d8c8 70%, #8ed5a8 100%);
+    padding: 22px 16px; border-radius: 10px; margin: 10px 0 6px;
+    background: linear-gradient(135deg, #1b2230 0%, #2c3e55 50%, #3a4f66 100%);
     display: flex; flex-direction: column; align-items: center; gap: 12px;
   }
   .cand-bar {
     display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px;
-    padding: 7px 14px; border-radius: 16px;
-    backdrop-filter: blur(20px) saturate(160%);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
-    border: 1px solid rgba(255,255,255,0.48);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.55);
+    padding: 8px 10px; border-radius: 0px;
+    border: 1px solid rgba(0,0,0,0.22);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.24);
     transition: all 0.15s;
   }
   .cand-group {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 3px 9px; border-radius: 11px; transition: background 0.15s;
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 6px; border-radius: 0px; transition: background 0.15s;
   }
-  .cand-item { padding: 2px 7px; border-radius: 9px; white-space: nowrap; }
-  .cand-num { opacity: 0.78; margin-right: 2px; font-size: 0.88em; }
+  .cand-item { padding: 4px 8px; border-radius: 0px; white-space: nowrap; }
+  .cand-num { opacity: 0.82; margin-right: 2px; font-size: 0.88em; }
 
   .color-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .color-chip {
@@ -298,19 +296,19 @@
             </div>
           </div>
           <div class="row">
-            <div class="row-label"><div class="row-title">配色主题</div><div class="row-desc">内置 TriFecta 浅色 / 深色及经典 Rime 主题</div></div>
+            <div class="row-label"><div class="row-title">配色主题</div><div class="row-desc">微软方形磁贴浅色 / 深色及经典 Rime 主题</div></div>
             <select id="colorSchemeSelect">
-              <option value="trifecta_light">TriFecta 浅色（默认）</option>
-              <option value="trifecta_dark">TriFecta 深色</option>
+              <option value="trifecta_light">TriFecta 微软浅色磁贴（默认）</option>
+              <option value="trifecta_dark">TriFecta 微软深色磁贴</option>
               <option value="aqua">洋水蓝 (Aqua)</option>
               <option value="google">谷歌蓝 (Google)</option>
               <option value="apricot">杏仁黄 (Apricot)</option>
             </select>
           </div>
           <div class="row">
-            <div class="row-label"><div class="row-title">候选排列方向</div><div class="row-desc">水平胶囊或经典竖排列表</div></div>
+            <div class="row-label"><div class="row-title">候选排列方向</div><div class="row-desc">横排方形磁贴或竖排列表</div></div>
             <div class="seg" id="layoutSeg">
-              <button class="active" data-h="true">横排胶囊</button>
+              <button class="active" data-h="true">横排磁贴</button>
               <button data-h="false">竖排列表</button>
             </div>
           </div>
@@ -330,18 +328,19 @@
             </div>
           </div>
           <div class="row">
-            <div class="row-label"><div class="row-title">磨砂玻璃不透明度</div><div class="row-desc">0% 为通透 Windows 11 磨砂玻璃，100% 为纯色底（推荐 25%~45%）</div></div>
+            <div class="row-label"><div class="row-title">背景与磁贴不透明度</div><div class="row-desc">0% 高度通透，100% 纯色实心微软磁贴（推荐 65%~85%）</div></div>
             <div class="range-wrap">
               <input type="range" id="glassOpacityRange" min="0" max="100" step="1" />
-              <span id="glassOpacityVal" style="width:36px;text-align:right">35%</span>
+              <span id="glassOpacityVal" style="width:36px;text-align:right">80%</span>
             </div>
           </div>
           <div class="row">
-            <div class="row-label"><div class="row-title">序号格式</div><div class="row-desc">如 %s. 显示为 1.，%s 显示为 1</div></div>
+            <div class="row-label"><div class="row-title">序号格式</div><div class="row-desc">如 %s.  显示为 1. 可，留出清晰间距</div></div>
             <select id="labelFormatSelect">
-              <option value="%s.">1. （带点）</option>
-              <option value="%s">1 （纯数字）</option>
-              <option value="%s ">1 （加空格）</option>
+              <option value="%s. ">1. （带点与空格，推荐）</option>
+              <option value="%s.">1. （紧凑带点）</option>
+              <option value="%s ">1 （纯数字加空格）</option>
+              <option value="%s">1 （紧凑数字）</option>
             </select>
           </div>
         </div>
@@ -407,28 +406,49 @@
           </div>
 
           <div class="row mode-row" data-modes="trigger">
-            <div class="row-label"><div class="row-title">触发键（进入/退出三色）</div><div class="row-desc">点击按钮后按下任意键捕获，默认 ~ (`)</div></div>
-            <button class="key-cap" id="capTriggerKey" data-key="grave">~ (grave)</button>
+            <div class="row-label"><div class="row-title">主触发键（进入/退出三色）</div><div class="row-desc">点击按钮后按下任意键捕获，默认 Tab（自动屏蔽长按连发）</div></div>
+            <button class="key-cap" id="capTriggerKey" data-key="Tab">⇥ Tab</button>
+          </div>
+
+          <div class="row mode-row" data-modes="dwell,slider">
+            <div class="row-label">
+              <div class="row-title">长按主触发键替代第二快捷键</div>
+              <div class="row-desc">开启后仅需单键（默认 Tab）：短按触发第一功能、长按超过阈值触发第二功能，彻底屏蔽长按连发</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="longPressToggle" checked><span class="slider"></span></label>
+          </div>
+
+          <div class="row mode-row" data-modes="dwell,slider" id="longPressMsRow">
+            <div class="row-label">
+              <div class="row-title">长按激活时间</div>
+              <div class="row-desc">按住主触发键超过此时长即触发第二快捷键（推荐 220~320 ms）</div>
+            </div>
+            <div class="range-wrap">
+              <input type="range" id="longPressMsRange" min="150" max="800" step="10" value="260" />
+              <span id="longPressMsVal" style="width:52px;text-align:right">260ms</span>
+            </div>
+          </div>
+
+          <div class="row mode-row" data-modes="dwell">
+            <div class="row-label"><div class="row-title">主触发键（短按选第 2 个候选）</div><div class="row-desc">一级菜单直接选中第 2 个候选词，默认 Tab</div></div>
+            <button class="key-cap" id="capDwellSecondKey" data-key="Tab">⇥ Tab</button>
+          </div>
+          <div class="row mode-row second-key-row" data-modes="dwell">
+            <div class="row-label"><div class="row-title">第二快捷键（选第 3 个候选）</div><div class="row-desc">关闭「长按替代」后可单独绑定，默认 ~ (`)</div></div>
+            <button class="key-cap" id="capDwellThirdKey" data-key="grave">~ (grave)</button>
           </div>
           <div class="row mode-row" data-modes="dwell">
-            <div class="row-label"><div class="row-title">第 2 个候选直选键</div><div class="row-desc">一级菜单直接选中第 2 个候选词，默认 ~ (`)</div></div>
-            <button class="key-cap" id="capDwellSecondKey" data-key="grave">~ (grave)</button>
-          </div>
-          <div class="row mode-row" data-modes="dwell">
-            <div class="row-label"><div class="row-title">第 3 个候选直选键</div><div class="row-desc">一级菜单直接选中第 3 个候选词，默认 Tab</div></div>
-            <button class="key-cap" id="capDwellThirdKey" data-key="Tab">⇥ Tab</button>
-          </div>
-          <div class="row mode-row" data-modes="dwell">
-            <div class="row-label"><div class="row-title">进入第 2/3 组后仍用上述键选词</div><div class="row-desc">开启后：选组后可用 1 / 第2键 / 第3键 选组内词；否则用 1/2/3</div></div>
+            <div class="row-label"><div class="row-title">进入第 2/3 组后仍用上述键选词</div><div class="row-desc">开启后：选组后可用 1 / 短按 / 长按(或第二键) 选组内词；否则用 1/2/3</div></div>
             <label class="switch"><input type="checkbox" id="dwellUseDefault"><span class="slider"></span></label>
           </div>
+
           <div class="row mode-row" data-modes="slider">
-            <div class="row-label"><div class="row-title">向右滑动触发键（下一组）</div><div class="row-desc">向右切换高亮组（到末尾自动翻下一页），默认 ~ (`)</div></div>
-            <button class="key-cap" id="capSliderTriggerKey" data-key="grave">~ (grave)</button>
+            <div class="row-label"><div class="row-title">主触发键（短按向右滑到下一组）</div><div class="row-desc">向右切换高亮组（末尾翻下一页）；开启长按替代时长按即向左返回上一组，默认 Tab</div></div>
+            <button class="key-cap" id="capSliderTriggerKey" data-key="Tab">⇥ Tab</button>
           </div>
-          <div class="row mode-row" data-modes="slider">
-            <div class="row-label"><div class="row-title">向左返回滑动键（上一组）</div><div class="row-desc">滑过头时向左退回上一组（到第一组自动翻上一页），默认 Tab</div></div>
-            <button class="key-cap" id="capSliderBackKey" data-key="Tab">⇥ Tab</button>
+          <div class="row mode-row second-key-row" data-modes="slider">
+            <div class="row-label"><div class="row-title">第二快捷键（向左返回上一组）</div><div class="row-desc">关闭「长按替代」后可单独绑定，默认 ~ (`)</div></div>
+            <button class="key-cap" id="capSliderBackKey" data-key="grave">~ (grave)</button>
           </div>
         </div>
 
@@ -684,22 +704,24 @@ function renderSchemas() {
   }
 }
 
-// Live candidate preview (mirrors Win11 Acrylic frosted glass & auto-luminance contrast)
-function glassPillStyle(hex, alpha, isDark) {
+// Live candidate preview (mirrors Windows Microsoft Metro Square Tile & opacity)
+function metroTileStyle(hex, gop, isDark) {
   const r = parseInt(hex.slice(1,3), 16), g = parseInt(hex.slice(3,5), 16), b = parseInt(hex.slice(5,7), 16);
-  const lift = isDark ? 16 : 26;
+  const alpha = (125 + gop * (248 - 125)) / 255;
+  const lift = isDark ? 10 : 14;
   const tr = Math.min(255, r + lift), tg = Math.min(255, g + lift), tb = Math.min(255, b + lift);
-  const bgR = isDark ? 34 : 242, bgG = isDark ? 36 : 245, bgB = isDark ? 42 : 250;
+  const bgR = isDark ? 30 : 247, bgG = isDark ? 32 : 247, bgB = isDark ? 38 : 250;
   const effR = r * alpha + bgR * (1 - alpha);
   const effG = g * alpha + bgG * (1 - alpha);
   const effB = b * alpha + bgB * (1 - alpha);
   const lum = (effR * 299 + effG * 587 + effB * 114) / 1000;
   const fg = lum >= 140 ? '#141418' : '#ffffff';
-  const rim = isDark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.52)';
+  const topEdge = isDark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.32)';
+  const edge = isDark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.14)';
   return {
-    bg: `linear-gradient(180deg, rgba(${tr},${tg},${tb},${Math.max(0.2, alpha - 0.04).toFixed(2)}), rgba(${r},${g},${b},${Math.min(0.95, alpha + 0.05).toFixed(2)}))`,
+    bg: `linear-gradient(180deg, rgba(${tr},${tg},${tb},${alpha.toFixed(2)}), rgba(${r},${g},${b},${alpha.toFixed(2)}))`,
     fg,
-    shadow: `inset 0 1px 0 ${rim}, 0 0 0 1px ${rim}`
+    shadow: `inset 0 2px 0 ${topEdge}, inset 0 0 0 1px ${edge}`
   };
 }
 
@@ -712,23 +734,25 @@ function renderPreview() {
   const fmt = $('labelFormatSelect').value;
   const triOn = $('triEnabled').checked;
   const cols = [
-    glassPillStyle($('colRed').value, 0.62, isDarkTheme),
-    glassPillStyle($('colYellow').value, 0.66, isDarkTheme),
-    glassPillStyle($('colGreen').value, 0.62, isDarkTheme)
+    metroTileStyle($('colRed').value, gop, isDarkTheme),
+    metroTileStyle($('colYellow').value, gop, isDarkTheme),
+    metroTileStyle($('colGreen').value, gop, isDarkTheme)
   ];
-  const bluePill = glassPillStyle($('colBlue').value, 0.65, isDarkTheme);
+  const blueTile = metroTileStyle($('colBlue').value, gop, isDarkTheme);
 
-  const bgRgb = isDarkTheme ? '32,34,40' : '250,250,252';
-  const textCol = isDarkTheme ? '#f2f2f6' : '#18181c';
-  bar.style.background = `rgba(${bgRgb}, ${(0.14 + gop * 0.86).toFixed(2)})`;
+  const bgRgb = isDarkTheme ? '30,32,38' : '247,247,250';
+  const panelAlpha = (20 + gop * (255 - 20)) / 255;
+  const textCol = isDarkTheme ? '#f4f4f8' : '#16161a';
+  bar.style.background = `rgba(${bgRgb}, ${panelAlpha.toFixed(2)})`;
+  bar.style.borderColor = isDarkTheme ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.22)';
   bar.style.color = textCol;
   bar.style.fontFamily = `"${$('fontFaceSelect').value}", "Segoe UI Emoji", sans-serif`;
   bar.style.fontSize = Math.min(20, Math.max(12, fp)) + 'px';
   bar.style.flexDirection = horiz ? 'row' : 'column';
   bar.style.alignItems = horiz ? 'center' : 'stretch';
-  bar.style.borderRadius = horiz ? '16px' : '12px';
+  bar.style.borderRadius = '0px';
 
-  const words = ['三色', '分组', '快速', '精准', '输入', '体验', '简洁', '稳定', '流畅'];
+  const words = ['三色', '磁贴', '快速', '精准', '输入', '体验', '简洁', '稳定', '流畅'];
   bar.innerHTML = '';
   for (let g = 0; g < 3; g++) {
     const grp = document.createElement('div');
@@ -747,9 +771,9 @@ function renderPreview() {
       item.innerHTML = `<span class="cand-num">${numStr}</span>${words[idx]}`;
       if (!triOn || previewMode === 'normal') {
         if (idx === 0) {
-          item.style.background = bluePill.bg;
-          item.style.color = bluePill.fg;
-          item.style.boxShadow = bluePill.shadow;
+          item.style.background = blueTile.bg;
+          item.style.color = blueTile.fg;
+          item.style.boxShadow = blueTile.shadow;
         }
       } else if (previewMode === 'level2' && g === 0) {
         item.style.background = cols[k].bg;
@@ -764,17 +788,26 @@ function renderPreview() {
 
 // Shortcut mode UI visibility
 const modeDescriptions = {
-  trigger: '按触发键进入红/黄/绿三色分组，1/2/3 选组后再 1/2/3 选字，选完自动回蓝色',
-  dwell: '候选出现即常驻红/黄/绿三色：第 1 组用 1 / 第2键 / 第3键直选，按 2/3 进后两组二级菜单',
-  slider: '常驻显示当前聚焦组二级菜单，向右滑动键切下一组（末尾翻页），向左返回键退回上一组（防止滑过头）'
+  trigger: '按主触发键（默认 Tab）进入红/黄/绿三色分组，1/2/3 选组后再 1/2/3 选字，选完自动回蓝色',
+  dwell: '候选出现即常驻红/黄/绿三色：第 1 组用 1 / 短按主触发键 / 长按(或第二键) 直选，按 2/3 进后两组二级菜单',
+  slider: '常驻显示当前聚焦组二级菜单，短按主触发键向右切下一组（末尾翻页），长按(或第二键)向左退回上一组'
 };
 function updateTriModeUi(mode) {
   document.querySelectorAll('#triModeSeg button').forEach(b => {
     b.classList.toggle('active', b.dataset.m === mode);
   });
   $('triModeDesc').textContent = modeDescriptions[mode] || modeDescriptions.trigger;
+  const useLp = $('longPressToggle').checked;
   document.querySelectorAll('.mode-row').forEach(r => {
-    r.style.display = r.dataset.modes.split(',').includes(mode) ? 'flex' : 'none';
+    const modeMatch = r.dataset.modes.split(',').includes(mode);
+    if (!modeMatch) { r.style.display = 'none'; return; }
+    if (r.id === 'longPressMsRow') {
+      r.style.display = useLp ? 'flex' : 'none';
+    } else if (r.classList.contains('second-key-row')) {
+      r.style.display = useLp ? 'none' : 'flex';
+    } else {
+      r.style.display = 'flex';
+    }
   });
 }
 
@@ -946,14 +979,14 @@ function hydrate(s) {
   $('inlinePreedit').checked = ap.inlinePreedit !== false;
   $('fontPointRange').value = ap.fontPoint || 15;
   $('fontPointVal').textContent = (ap.fontPoint || 15) + 'pt';
-  $('glassOpacityRange').value = ap.glassOpacity != null ? ap.glassOpacity : 35;
-  $('glassOpacityVal').textContent = (ap.glassOpacity != null ? ap.glassOpacity : 35) + '%';
-  $('labelFormatSelect').value = ap.labelFormat || '%s.';
+  $('glassOpacityRange').value = ap.glassOpacity != null ? ap.glassOpacity : 80;
+  $('glassOpacityVal').textContent = (ap.glassOpacity != null ? ap.glassOpacity : 80) + '%';
+  $('labelFormatSelect').value = ap.labelFormat || '%s. ';
   $('triEnabled').checked = ap.triEnabled !== false;
-  $('colRed').value = ap.triRed || '#F24840';
-  $('colYellow').value = ap.triYellow || '#F5C428';
-  $('colGreen').value = ap.triGreen || '#2CC858';
-  $('colBlue').value = ap.triBlue || '#3B82F6';
+  $('colRed').value = ap.triRed || '#D93831';
+  $('colYellow').value = ap.triYellow || '#F2B705';
+  $('colGreen').value = ap.triGreen || '#10A84B';
+  $('colBlue').value = ap.triBlue || '#0078D4';
   renderPreview();
 
   // UI Prefs
@@ -961,18 +994,21 @@ function hydrate(s) {
 
   // Shortcuts
   const sc = s.shortcuts || {};
+  $('longPressToggle').checked = sc.longPressAsSecondKey !== false;
+  $('longPressMsRange').value = sc.longPressMs || 260;
+  $('longPressMsVal').textContent = (sc.longPressMs || 260) + 'ms';
   updateTriModeUi(sc.triMode || 'trigger');
-  $('capTriggerKey').dataset.key = sc.triggerKey || 'grave';
-  $('capTriggerKey').textContent = keyDisplayName(sc.triggerKey || 'grave');
-  $('capDwellSecondKey').dataset.key = sc.dwellSecondKey || 'grave';
-  $('capDwellSecondKey').textContent = keyDisplayName(sc.dwellSecondKey || 'grave');
-  $('capDwellThirdKey').dataset.key = sc.dwellThirdKey || 'Tab';
-  $('capDwellThirdKey').textContent = keyDisplayName(sc.dwellThirdKey || 'Tab');
+  $('capTriggerKey').dataset.key = sc.triggerKey || 'Tab';
+  $('capTriggerKey').textContent = keyDisplayName(sc.triggerKey || 'Tab');
+  $('capDwellSecondKey').dataset.key = sc.dwellSecondKey || 'Tab';
+  $('capDwellSecondKey').textContent = keyDisplayName(sc.dwellSecondKey || 'Tab');
+  $('capDwellThirdKey').dataset.key = sc.dwellThirdKey || 'grave';
+  $('capDwellThirdKey').textContent = keyDisplayName(sc.dwellThirdKey || 'grave');
   $('dwellUseDefault').checked = !!sc.dwellUseDefault;
-  $('capSliderTriggerKey').dataset.key = sc.sliderTriggerKey || 'grave';
-  $('capSliderTriggerKey').textContent = keyDisplayName(sc.sliderTriggerKey || 'grave');
-  $('capSliderBackKey').dataset.key = sc.sliderBackKey || 'Tab';
-  $('capSliderBackKey').textContent = keyDisplayName(sc.sliderBackKey || 'Tab');
+  $('capSliderTriggerKey').dataset.key = sc.sliderTriggerKey || 'Tab';
+  $('capSliderTriggerKey').textContent = keyDisplayName(sc.sliderTriggerKey || 'Tab');
+  $('capSliderBackKey').dataset.key = sc.sliderBackKey || 'grave';
+  $('capSliderBackKey').textContent = keyDisplayName(sc.sliderBackKey || 'grave');
   $('shiftModeSelect').value = sc.shiftLMode || 'commit_code';
 
   // Phrases
@@ -1030,12 +1066,12 @@ $('glassOpacityRange').addEventListener('input', e => {
   renderPreview(); setStatus('有未保存的更改');
 });
 $('resetColorsBtn').addEventListener('click', () => {
-  $('colRed').value = '#F24840';
-  $('colYellow').value = '#F5C428';
-  $('colGreen').value = '#2CC858';
-  $('colBlue').value = '#3B82F6';
+  $('colRed').value = '#D93831';
+  $('colYellow').value = '#F2B705';
+  $('colGreen').value = '#10A84B';
+  $('colBlue').value = '#0078D4';
   renderPreview();
-  setStatus('已恢复初始磨砂三色（请点击保存并应用）');
+  setStatus('已恢复微软磁贴默认配色（请点击保存并应用）');
 });
 
 document.querySelectorAll('#uiThemeSeg button').forEach(b => {
@@ -1051,6 +1087,17 @@ document.querySelectorAll('#triModeSeg button').forEach(b => {
     updateTriModeUi(b.dataset.m);
     setStatus('有未保存的更改');
   });
+});
+
+$('longPressToggle').addEventListener('change', () => {
+  const curMode = document.querySelector('#triModeSeg button.active').dataset.m;
+  updateTriModeUi(curMode);
+  setStatus('有未保存的更改');
+});
+
+$('longPressMsRange').addEventListener('input', e => {
+  $('longPressMsVal').textContent = e.target.value + 'ms';
+  setStatus('有未保存的更改');
 });
 
 $('addPhraseBtn').addEventListener('click', () => {
@@ -1169,6 +1216,8 @@ $('saveApplyBtn').addEventListener('click', async () => {
         dwellUseDefault: $('dwellUseDefault').checked,
         sliderTriggerKey: $('capSliderTriggerKey').dataset.key,
         sliderBackKey: $('capSliderBackKey').dataset.key,
+        longPressAsSecondKey: $('longPressToggle').checked,
+        longPressMs: parseInt($('longPressMsRange').value, 10),
         shiftLMode: $('shiftModeSelect').value
       }
     };
