@@ -7,7 +7,6 @@
 
 #pragma comment(lib, "d2d1.lib")
 #pragma comment(lib, "dwrite.lib")
-#pragma comment(lib, "dwmapi.lib")
 
 using namespace weasel;
 
@@ -110,8 +109,8 @@ class WeaselPanel
 
   void _LayerUpdate(const CRect& rc, CDCHandle dc);
   bool _IsDarkPanel() const;
-  void _ApplyWin11AcrylicBackdrop(bool force = false);
-  void _DrawGlassPill(CDCHandle& dc,
+  COLORREF _ModulateTileAlpha(COLORREF color) const;
+  void _DrawMetroTile(CDCHandle& dc,
                       const CRect& rc,
                       COLORREF color,
                       int radius,
@@ -123,7 +122,6 @@ class WeaselPanel
                                int& outComment) const;
 
   weasel::Layout* m_layout;
-  weasel::UIStyle m_layoutStyle;
   weasel::Context& m_ctx;
   weasel::Context& m_octx;
   weasel::Status& m_status;
@@ -171,7 +169,4 @@ class WeaselPanel
   int m_prevTriSelectedGroup = -1;
   float m_triFadeAlpha = 1.0f;
   DWORD m_triFadeStartTick = 0;
-  // Windows 11 native Acrylic frosted glass backdrop state
-  bool m_useWin11Acrylic = false;
-  int m_lastAcrylicDark = -1;
 };

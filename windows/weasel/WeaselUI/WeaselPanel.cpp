@@ -2,7 +2,6 @@
 #include "WeaselPanel.h"
 
 #include <utility>
-#include <dwmapi.h>
 #include <ShellScalingApi.h>
 #include <VersionHelpers.hpp>
 #include <WeaselIPCData.h>
@@ -35,24 +34,6 @@ inline void LoadIconNecessary(t0& a, t1& b, t2& c, int d) {
   else
     c = (HICON)LoadImage(NULL, b.c_str(), IMAGE_ICON, STATUS_ICON_SIZE,
                          STATUS_ICON_SIZE, LR_LOADFROMFILE);
-}
-
-static bool IsWin11AcrylicSupported() {
-  typedef LONG(WINAPI * RtlGetVersionFn)(PRTL_OSVERSIONINFOW);
-  HMODULE hNt = ::GetModuleHandleW(L"ntdll.dll");
-  if (!hNt)
-    return false;
-  auto fn = reinterpret_cast<RtlGetVersionFn>(
-      ::GetProcAddress(hNt, "RtlGetVersion"));
-  if (!fn)
-    return false;
-  RTL_OSVERSIONINFOW rovi = {};
-  rovi.dwOSVersionInfoSize = sizeof(rovi);
-  if (fn(&rovi) != 0)
-    return false;
-  // Windows 11 22H2+ (Build 22621+) supports DWMWA_SYSTEMBACKDROP_TYPE
-  return rovi.dwMajorVersion > 10 ||
-         (rovi.dwMajorVersion == 10 && rovi.dwBuildNumber >= 22621);
 }
 
 static inline void ReconfigRoundInfo(IsToRoundStruct& rd,
@@ -104,7 +85,6 @@ WeaselPanel::WeaselPanel(weasel::UI& ui)
     m_hMonitor = hMonitor;
   }
   dpi = dpiX;
-  m_useWin11Acrylic = IsWin11AcrylicSupported();
   _InitFontRes();
   m_ostyle = m_style;
 }
@@ -128,31 +108,20 @@ void WeaselPanel::_CreateLayout() {
   if (m_layout != NULL)
     delete m_layout;
 
-  m_layoutStyle = m_style;
-  if (m_useWin11Acrylic) {
-    // Windows 11 DWM Acrylic provides native crisp rounded corners and ambient
-    // shadow outside the window, so remove inner shadow padding to stay flush.
-    m_layoutStyle.shadow_radius = 0;
-    m_layoutStyle.shadow_offset_x = 0;
-    m_layoutStyle.shadow_offset_y = 0;
-    m_layoutStyle.border = 0;
-  }
-
   Layout* layout = NULL;
-  if (m_layoutStyle.layout_type == UIStyle::LAYOUT_VERTICAL_TEXT) {
-    layout = new VHorizontalLayout(m_layoutStyle, m_ctx, m_status, pDWR);
+  if (m_style.layout_type == UIStyle::LAYOUT_VERTICAL_TEXT) {
+    layout = new VHorizontalLayout(m_style, m_ctx, m_status, pDWR);
   } else {
-    if (m_layoutStyle.layout_type == UIStyle::LAYOUT_VERTICAL ||
-        m_layoutStyle.layout_type == UIStyle::LAYOUT_VERTICAL_FULLSCREEN) {
-      layout = new VerticalLayout(m_layoutStyle, m_ctx, m_status, pDWR);
-    } else if (m_layoutStyle.layout_type == UIStyle::LAYOUT_HORIZONTAL ||
-               m_layoutStyle.layout_type ==
-                   UIStyle::LAYOUT_HORIZONTAL_FULLSCREEN) {
-      layout = new HorizontalLayout(m_layoutStyle, m_ctx, m_status, pDWR);
+    if (m_style.layout_type == UIStyle::LAYOUT_VERTICAL ||
+        m_style.layout_type == UIStyle::LAYOUT_VERTICAL_FULLSCREEN) {
+      layout = new VerticalLayout(m_style, m_ctx, m_status, pDWR);
+    } else if (m_style.layout_type == UIStyle::LAYOUT_HORIZONTAL ||
+               m_style.layout_type == UIStyle::LAYOUT_HORIZONTAL_FULLSCREEN) {
+      layout = new HorizontalLayout(m_style, m_ctx, m_status, pDWR);
     }
 
-    if (IS_FULLSCREENLAYOUT(m_layoutStyle)) {
-      layout = new FullScreenLayout(m_layoutStyle, m_ctx, m_status, m_inputPos,
+    if (IS_FULLSCREENLAYOUT(m_style)) {
+      layout = new FullScreenLayout(m_style, m_ctx, m_status, m_inputPos,
                                     layout, pDWR);
     }
   }
@@ -205,6 +174,7 @@ void WeaselPanel::Refresh() {
       }
     }
 
+    bool styleChanged = (m_ostyle != m_style);
     _InitFontRes();
     _CreateLayout();
 
@@ -213,7 +183,7 @@ void WeaselPanel::Refresh() {
     ReleaseDC(dc);
     _ResizeWindow();
     _RepositionWindow();
-    if (m_ctx != m_octx) {
+    if (m_ctx != m_octx || styleChanged) {
       m_octx = m_ctx;
       RedrawWindow();
     }
@@ -231,10 +201,10 @@ void WeaselPanel::_InitFontRes(bool forced) {
   if (forced || (pDWR == NULL) || (m_ostyle != m_style) || (dpiX != dpi)) {
     pDWR.reset();
     pDWR = std::make_shared<DirectWriteResources>(m_style, dpiX);
+    // Always use grayscale antialiasing on 32bpp premultiplied layered surface
+    // to keep text razor-sharp at any opacity without ClearType alpha fringing.
     pDWR->pRenderTarget->SetTextAntialiasMode(
-        m_useWin11Acrylic
-            ? D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE
-            : (D2D1_TEXT_ANTIALIAS_MODE)m_style.antialias_mode);
+        D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
   }
   m_ostyle = m_style;
   dpi = dpiX;
@@ -584,34 +554,18 @@ bool WeaselPanel::_IsDarkPanel() const {
   return lum < 128;
 }
 
-void WeaselPanel::_ApplyWin11AcrylicBackdrop(bool force) {
-  if (!m_useWin11Acrylic || !IsWindow())
-    return;
-  int darkFlag = _IsDarkPanel() ? 1 : 0;
-  if (!force && m_lastAcrylicDark == darkFlag)
-    return;
-  m_lastAcrylicDark = darkFlag;
-
-  // Ensure WS_EX_LAYERED is off so DWM Acrylic backdrop composes cleanly
-  ModifyStyleEx(WS_EX_LAYERED, 0);
-
-  MARGINS margins = {-1, -1, -1, -1};
-  ::DwmExtendFrameIntoClientArea(m_hWnd, &margins);
-
-  // 33 = DWMWA_WINDOW_CORNER_PREFERENCE, 2 = DWMWCP_ROUND
-  DWORD cornerPref = 2;
-  ::DwmSetWindowAttribute(m_hWnd, 33, &cornerPref, sizeof(cornerPref));
-
-  // 20 = DWMWA_USE_IMMERSIVE_DARK_MODE
-  BOOL dark = darkFlag ? TRUE : FALSE;
-  ::DwmSetWindowAttribute(m_hWnd, 20, &dark, sizeof(dark));
-
-  // 38 = DWMWA_SYSTEMBACKDROP_TYPE, 3 = DWMSBT_TRANSIENTWINDOW (Acrylic)
-  DWORD backdrop = 3;
-  ::DwmSetWindowAttribute(m_hWnd, 38, &backdrop, sizeof(backdrop));
+COLORREF WeaselPanel::_ModulateTileAlpha(COLORREF color) const {
+  if (COLORTRANSPARENT(color))
+    return color;
+  float gop =
+      (std::max)(0, (std::min)(100, m_style.tri_glass_opacity)) / 100.0f;
+  // Scale tile opacity smoothly with user slider:
+  // 0% -> 125 (translucent tinted Metro tile), 80% -> 225, 100% -> 248 (solid Metro tile)
+  BYTE baseA = (BYTE)(125 + (int)(gop * (248 - 125) + 0.5f));
+  return ((COLORREF)baseA << 24) | (color & 0x00FFFFFF);
 }
 
-void WeaselPanel::_DrawGlassPill(CDCHandle& dc,
+void WeaselPanel::_DrawMetroTile(CDCHandle& dc,
                                  const CRect& rc,
                                  COLORREF color,
                                  int radius,
@@ -619,57 +573,54 @@ void WeaselPanel::_DrawGlassPill(CDCHandle& dc,
   if (rc.Width() <= 0 || rc.Height() <= 0 || COLORTRANSPARENT(color))
     return;
   Gdiplus::Graphics g(dc);
-  g.SetSmoothingMode(Gdiplus::SmoothingModeHighQuality);
+  g.SetSmoothingMode(radius > 0 ? Gdiplus::SmoothingModeHighQuality
+                                : Gdiplus::SmoothingModeNone);
   g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHighQuality);
-
-  int maxR = (std::min)(rc.Width(), rc.Height()) / 2;
-  int r = (std::min)(radius, maxR);
-  if (r < 2)
-    r = maxR;
-
-  GraphicsRoundRectPath pillPath(rc, r);
 
   BYTE a = (BYTE)((color >> 24) & 0xFF);
   BYTE cr = GetRValue(color);
   BYTE cg = GetGValue(color);
   BYTE cb = GetBValue(color);
 
-  // 1. Translucent frosted glass vertical body gradient (luminous top -> rich base)
-  int lift = isDarkPanel ? 16 : 26;
+  // Subtle vertical Metro tile shading (slightly brighter at top edge)
+  int lift = isDarkPanel ? 10 : 14;
   BYTE tr = (BYTE)(std::min)(255, (int)cr + lift);
   BYTE tg = (BYTE)(std::min)(255, (int)cg + lift);
   BYTE tb = (BYTE)(std::min)(255, (int)cb + lift);
-  BYTE topA = (BYTE)(std::max)(24, (int)a - 10);
-  BYTE botA = (BYTE)(std::min)(240, (int)a + 12);
 
-  Gdiplus::LinearGradientBrush bodyBrush(
-      Gdiplus::Point(rc.left, rc.top),
-      Gdiplus::Point(rc.left, rc.bottom),
-      Gdiplus::Color(topA, tr, tg, tb),
-      Gdiplus::Color(botA, cr, cg, cb));
-  g.FillPath(&bodyBrush, &pillPath);
+  if (radius <= 0) {
+    // Crisp sharp-edged Microsoft Metro square tile
+    Gdiplus::Rect tileRect(rc.left, rc.top, rc.Width(), rc.Height());
+    Gdiplus::LinearGradientBrush bodyBrush(
+        Gdiplus::Point(rc.left, rc.top),
+        Gdiplus::Point(rc.left, rc.bottom),
+        Gdiplus::Color(a, tr, tg, tb),
+        Gdiplus::Color(a, cr, cg, cb));
+    g.FillRectangle(&bodyBrush, tileRect);
 
-  // 2. Subtle upper glass specular sheen clipped inside pill
-  Gdiplus::GraphicsState state = g.Save();
-  g.SetClip(&pillPath);
-  int sheenH = (std::max)(2, rc.Height() / 2);
-  BYTE sheenAlpha = isDarkPanel ? 32 : 58;
-  Gdiplus::LinearGradientBrush sheenBrush(
-      Gdiplus::Point(rc.left, rc.top),
-      Gdiplus::Point(rc.left, rc.top + sheenH),
-      Gdiplus::Color(sheenAlpha, 255, 255, 255),
-      Gdiplus::Color(0, 255, 255, 255));
-  g.FillRectangle(&sheenBrush, rc.left, rc.top, rc.Width(), sheenH);
-  g.Restore(state);
+    // Signature crisp 2px luminous top accent edge
+    int accentH = (std::min)(2, (std::max)(1, DPI_SCALE(2)));
+    BYTE topA = (BYTE)((int)(isDarkPanel ? 48 : 72) * a / 255);
+    Gdiplus::SolidBrush topEdge(Gdiplus::Color(topA, 255, 255, 255));
+    g.FillRectangle(&topEdge, rc.left, rc.top, rc.Width(), accentH);
 
-  // 3. Delicate frosted glass rim border
-  CRect innerRc = rc;
-  innerRc.DeflateRect(1, 1);
-  if (innerRc.Width() > 2 && innerRc.Height() > 2) {
-    GraphicsRoundRectPath rimPath(innerRc, (std::max)(1, r - 1));
-    BYTE rimAlpha = isDarkPanel ? 52 : 115;
-    Gdiplus::Pen rimPen(Gdiplus::Color(rimAlpha, 255, 255, 255), 1.0f);
-    g.DrawPath(&rimPen, &rimPath);
+    // Subtle 1px crisp tile definition border
+    BYTE edgeA = (BYTE)((int)(isDarkPanel ? 45 : 34) * a / 255);
+    Gdiplus::Pen edgePen(
+        isDarkPanel ? Gdiplus::Color(edgeA, 255, 255, 255)
+                    : Gdiplus::Color(edgeA, 0, 0, 0),
+        1.0f);
+    g.DrawRectangle(&edgePen, rc.left, rc.top, rc.Width() - 1, rc.Height() - 1);
+  } else {
+    int maxR = (std::min)(rc.Width(), rc.Height()) / 2;
+    int r = (std::min)(radius, maxR);
+    GraphicsRoundRectPath tilePath(rc, r);
+    Gdiplus::LinearGradientBrush bodyBrush(
+        Gdiplus::Point(rc.left, rc.top),
+        Gdiplus::Point(rc.left, rc.bottom),
+        Gdiplus::Color(a, tr, tg, tb),
+        Gdiplus::Color(a, cr, cg, cb));
+    g.FillPath(&bodyBrush, &tilePath);
   }
 }
 
@@ -988,14 +939,14 @@ bool WeaselPanel::_DrawCandidates(CDCHandle& dc, bool back) {
                 : 0;
   const int triSelGroup = m_ctx.cinfo.tri_selected_group;
   const COLORREF groupColors[3] = {
-      static_cast<COLORREF>(m_style.tri_color_red),
-      static_cast<COLORREF>(m_style.tri_color_yellow),
-      static_cast<COLORREF>(m_style.tri_color_green),
+      _ModulateTileAlpha(static_cast<COLORREF>(m_style.tri_color_red)),
+      _ModulateTileAlpha(static_cast<COLORREF>(m_style.tri_color_yellow)),
+      _ModulateTileAlpha(static_cast<COLORREF>(m_style.tri_color_green)),
   };
-  const COLORREF normalHighlightColor =
+  const COLORREF normalHighlightColor = _ModulateTileAlpha(
       (m_style.tri_enabled && COLORNOTTRANSPARENT(m_style.tri_highlight_color))
           ? static_cast<COLORREF>(m_style.tri_highlight_color)
-          : static_cast<COLORREF>(m_style.hilited_candidate_back_color);
+          : static_cast<COLORREF>(m_style.hilited_candidate_back_color));
   auto scaleColorAlpha = [](COLORREF c, float factor) -> COLORREF {
     BYTE a = (BYTE)((c >> 24) & 0xFF);
     BYTE na = (BYTE)(std::min)(255, (std::max)(0, (int)(a * factor + 0.5f)));
@@ -1019,7 +970,7 @@ bool WeaselPanel::_DrawCandidates(CDCHandle& dc, bool back) {
                            DPI_SCALE(m_style.hilite_padding_y));
           int pos = (i - startIdx) % 3;
           COLORREF pillColor = scaleColorAlpha(groupColors[pos], m_triFadeAlpha);
-          _DrawGlassPill(dc, rect, pillColor, pillRadius, isDarkPanel);
+          _DrawMetroTile(dc, rect, pillColor, pillRadius, isDarkPanel);
           drawn = true;
         }
       } else {
@@ -1051,7 +1002,7 @@ bool WeaselPanel::_DrawCandidates(CDCHandle& dc, bool back) {
                   DPI_SCALE(m_style.hilite_padding_y) + 4) {
                 rowRect.UnionRect(&rowRect, &itemRect);
               } else {
-                _DrawGlassPill(dc, rowRect, pillColor, pillRadius, isDarkPanel);
+                _DrawMetroTile(dc, rowRect, pillColor, pillRadius, isDarkPanel);
                 rowRect = itemRect;
               }
             } else {
@@ -1060,7 +1011,7 @@ bool WeaselPanel::_DrawCandidates(CDCHandle& dc, bool back) {
             }
           }
           if (hasRow) {
-            _DrawGlassPill(dc, rowRect, pillColor, pillRadius, isDarkPanel);
+            _DrawMetroTile(dc, rowRect, pillColor, pillRadius, isDarkPanel);
             drawn = true;
           }
         }
@@ -1132,7 +1083,7 @@ bool WeaselPanel::_DrawCandidates(CDCHandle& dc, bool back) {
       }
       rect.InflateRect(DPI_SCALE(m_style.hilite_padding_x),
                        DPI_SCALE(m_style.hilite_padding_y));
-      _DrawGlassPill(dc, rect, normalHighlightColor,
+      _DrawMetroTile(dc, rect, normalHighlightColor,
                      DPI_SCALE(m_style.round_corner), isDarkPanel);
       if (m_style.mark_text.empty() &&
           COLORNOTTRANSPARENT(m_style.hilited_mark_color)) {
@@ -1272,12 +1223,9 @@ bool WeaselPanel::_DrawCandidates(CDCHandle& dc, bool back) {
 
 // draw client area
 void WeaselPanel::DoPaint(CDCHandle dc) {
-  if (m_useWin11Acrylic) {
-    _ApplyWin11AcrylicBackdrop(false);
-  } else {
-    // turn off WS_EX_TRANSPARENT, for better resp performance
-    ModifyStyleEx(WS_EX_TRANSPARENT, WS_EX_LAYERED);
-  }
+  // Always use WS_EX_LAYERED + UpdateLayeredWindow so true 0%-100% per-pixel
+  // alpha transparency works reliably on inactive popup windows across Win10/11.
+  ModifyStyleEx(WS_EX_TRANSPARENT, WS_EX_LAYERED);
   GetClientRect(&rcw);
   if (rcw.Width() <= 0 || rcw.Height() <= 0)
     return;
@@ -1344,47 +1292,21 @@ void WeaselPanel::DoPaint(CDCHandle dc) {
     if ((!m_ctx.empty() && !m_style.inline_preedit) ||
         (m_style.inline_preedit && (m_candidateCount || !m_ctx.aux.empty()))) {
       CRect backrc = m_layout->GetContentRect();
-      const bool isDark = _IsDarkPanel();
       COLORREF panelBackColor = m_style.back_color;
-      if (m_useWin11Acrylic) {
-        // Real Win11 GPU Acrylic backdrop shines through! Modulate milky/smoky
-        // frosted veil smoothly via tri_glass_opacity (0 = pure glass, 100 = solid).
-        float gop =
-            (std::max)(0, (std::min)(100, m_style.tri_glass_opacity)) / 100.0f;
-        BYTE veilAlpha = (gop >= 0.999f)
-                             ? 255
-                             : (BYTE)(12 + (int)(gop * (255 - 12) + 0.5f));
-        Gdiplus::Graphics g_bg(memDC);
-        g_bg.SetSmoothingMode(Gdiplus::SmoothingModeHighQuality);
-        Gdiplus::SolidBrush tintBrush(Gdiplus::Color(
-            veilAlpha, GetRValue(panelBackColor), GetGValue(panelBackColor),
-            GetBValue(panelBackColor)));
-        g_bg.FillRectangle(&tintBrush, rcw.left, rcw.top, rcw.Width(),
-                           rcw.Height());
-        // Delicate top-edge frosted glass specular sheen
-        int sheenH = (std::max)(4, rcw.Height() / 2);
-        BYTE topSheen = isDark ? 18 : 42;
-        Gdiplus::LinearGradientBrush sheenBrush(
-            Gdiplus::Point(rcw.left, rcw.top),
-            Gdiplus::Point(rcw.left, rcw.top + sheenH),
-            Gdiplus::Color(topSheen, 255, 255, 255),
-            Gdiplus::Color(0, 255, 255, 255));
-        g_bg.FillRectangle(&sheenBrush, rcw.left, rcw.top, rcw.Width(), sheenH);
-      } else {
-        if (COLORNOTTRANSPARENT(panelBackColor) &&
-            m_style.tri_glass_opacity >= 0 &&
-            m_style.tri_glass_opacity <= 100) {
-          float gop = m_style.tri_glass_opacity / 100.0f;
-          BYTE newAlpha = (gop >= 0.999f)
-                              ? 255
-                              : (BYTE)(165 + (int)(gop * (255 - 165) + 0.5f));
-          panelBackColor = ((COLORREF)newAlpha << 24) |
-                           (panelBackColor & 0x00FFFFFF);
-        }
-        _HighlightText(memDC, backrc, panelBackColor, m_style.shadow_color,
-                       DPI_SCALE(m_style.round_corner_ex), BackType::BACKGROUND,
-                       IsToRoundStruct(), m_style.border_color);
+      if (COLORNOTTRANSPARENT(panelBackColor) &&
+          m_style.tri_glass_opacity >= 0 &&
+          m_style.tri_glass_opacity <= 100) {
+        float gop = m_style.tri_glass_opacity / 100.0f;
+        // Full responsive range: 0% -> alpha 20 (airy transparent), 100% -> 255 (solid Metro)
+        BYTE newAlpha = (gop >= 0.999f)
+                            ? 255
+                            : (BYTE)(20 + (int)(gop * (255 - 20) + 0.5f));
+        panelBackColor = ((COLORREF)newAlpha << 24) |
+                         (panelBackColor & 0x00FFFFFF);
       }
+      _HighlightText(memDC, backrc, panelBackColor, m_style.shadow_color,
+                     DPI_SCALE(m_style.round_corner_ex), BackType::BACKGROUND,
+                     IsToRoundStruct(), m_style.border_color);
     }
     if (!m_ctx.aux.str.empty()) {
       if (m_istorepos)
@@ -1454,13 +1376,7 @@ void WeaselPanel::DoPaint(CDCHandle dc) {
     if (!drawn)
       ShowWindow(SW_HIDE);
   }
-  if (m_useWin11Acrylic) {
-    if (dc.m_hDC) {
-      ::BitBlt(dc.m_hDC, 0, 0, rcw.Width(), rcw.Height(), memDC, 0, 0, SRCCOPY);
-    }
-  } else {
-    _LayerUpdate(rcw, memDC);
-  }
+  _LayerUpdate(rcw, memDC);
 
   // clean objs
   ::SelectObject(memDC, oldBmp);
@@ -1496,10 +1412,6 @@ LRESULT WeaselPanel::OnCreate(UINT uMsg,
                               BOOL& bHandled) {
   m_mouse_entry = false;
   m_hoverIndex = -1;
-  m_lastAcrylicDark = -1;
-  if (m_useWin11Acrylic) {
-    _ApplyWin11AcrylicBackdrop(true);
-  }
   Refresh();
   return TRUE;
 }

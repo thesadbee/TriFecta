@@ -381,11 +381,11 @@ struct UIStyle {
         linespacing(0),
         client_caps(0),
         tri_enabled(true),
-        tri_color_red(0x9E4048F2),
-        tri_color_yellow(0xA828C4F5),
-        tri_color_green(0x9E58C82C),
-        tri_highlight_color(0xA6F6823B),
-        tri_glass_opacity(35) {}
+        tri_color_red(0xE63138D9),
+        tri_color_yellow(0xE605B7F2),
+        tri_color_green(0xE64BA810),
+        tri_highlight_color(0xE6D47800),
+        tri_glass_opacity(80) {}
   bool operator!=(const UIStyle& st) {
     return (
         align_type != st.align_type || antialias_mode != st.antialias_mode ||

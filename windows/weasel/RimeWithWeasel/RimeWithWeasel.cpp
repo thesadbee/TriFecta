@@ -402,31 +402,99 @@ void RimeWithWeaselHandler::_LoadTriColorConfig(RimeConfig* config) {
       m_tri_config.mode = mode;
   }
   if (rime_api->config_get_string(config, "group_colors/trigger_key", buf, 127))
-    m_tri_config.trigger_key = _ParseTriKeySpec(buf, ibus::grave);
+    m_tri_config.trigger_key = _ParseTriKeySpec(buf, ibus::Tab);
   if (rime_api->config_get_string(config, "group_colors/dwell_second_key", buf,
                                   127))
-    m_tri_config.dwell_second_key = _ParseTriKeySpec(buf, ibus::grave);
+    m_tri_config.dwell_second_key = _ParseTriKeySpec(buf, ibus::Tab);
   if (rime_api->config_get_string(config, "group_colors/dwell_third_key", buf,
                                   127))
-    m_tri_config.dwell_third_key = _ParseTriKeySpec(buf, ibus::Tab);
+    m_tri_config.dwell_third_key = _ParseTriKeySpec(buf, ibus::grave);
   Bool use_def = False;
   if (rime_api->config_get_bool(
           config, "group_colors/dwell_use_default_keys_in_group", &use_def))
     m_tri_config.dwell_use_default_keys_in_group = !!use_def;
   if (rime_api->config_get_string(config, "group_colors/slider_trigger_key",
                                   buf, 127))
-    m_tri_config.slider_trigger_key = _ParseTriKeySpec(buf, ibus::grave);
+    m_tri_config.slider_trigger_key = _ParseTriKeySpec(buf, ibus::Tab);
   else if (rime_api->config_get_string(config, "group_colors/slider_key", buf,
                                        127))
-    m_tri_config.slider_trigger_key = _ParseTriKeySpec(buf, ibus::grave);
+    m_tri_config.slider_trigger_key = _ParseTriKeySpec(buf, ibus::Tab);
   if (rime_api->config_get_string(config, "group_colors/slider_back_key", buf,
                                   127))
-    m_tri_config.slider_back_key = _ParseTriKeySpec(buf, ibus::Tab);
+    m_tri_config.slider_back_key = _ParseTriKeySpec(buf, ibus::grave);
+  Bool lp_en = True;
+  if (rime_api->config_get_bool(config, "group_colors/long_press_as_second_key",
+                                &lp_en))
+    m_tri_config.long_press_as_second_key = !!lp_en;
+  int lp_ms = 260;
+  if (rime_api->config_get_int(config, "group_colors/long_press_ms", &lp_ms))
+    m_tri_config.long_press_ms = max(120, min(1200, lp_ms));
+}
+
+void RimeWithWeaselHandler::_ResetTriLongPress(SessionStatus& session_status) {
+  session_status.tri_lp_active = false;
+  session_status.tri_lp_keycode = 0;
+  session_status.tri_lp_down_tick = 0;
+  session_status.tri_lp_fired_long = false;
+  session_status.tri_held_keycode = 0;
 }
 
 void RimeWithWeaselHandler::_FinishTriSelect(SessionStatus& session_status) {
   session_status.tri_tilde_group = -1;
   session_status.tri_tilde_down = false;
+}
+
+bool RimeWithWeaselHandler::_ExecuteTriDualAction(SessionStatus& session_status,
+                                                  RimeSessionId session_id,
+                                                  int candidate_count,
+                                                  bool is_second_action) {
+  if (candidate_count <= 0)
+    return false;
+  const int group_size = max(1, (candidate_count + 2) / 3);
+  const int group_count =
+      min(3, (candidate_count + group_size - 1) / group_size);
+
+  if (m_tri_config.mode == "slider") {
+    if (!is_second_action) {
+      if (session_status.tri_slider_group_index < group_count - 1) {
+        session_status.tri_slider_group_index += 1;
+      } else {
+        rime_api->change_page(session_id, False);  // next page
+        session_status.tri_slider_group_index = 0;
+      }
+    } else {
+      if (session_status.tri_slider_group_index > 0) {
+        session_status.tri_slider_group_index -= 1;
+      } else {
+        if (rime_api->change_page(session_id, True)) {  // prev page
+          RIME_STRUCT(RimeContext, ctx2);
+          int new_cnt = candidate_count;
+          if (rime_api->get_context(session_id, &ctx2)) {
+            new_cnt = ctx2.menu.num_candidates;
+            rime_api->free_context(&ctx2);
+          }
+          int new_gs = max(1, (new_cnt + 2) / 3);
+          int new_gc = min(3, (new_cnt + new_gs - 1) / new_gs);
+          session_status.tri_slider_group_index = max(0, new_gc - 1);
+        }
+      }
+    }
+    session_status.tri_tilde_down = true;
+    return true;
+  }
+
+  if (m_tri_config.mode == "dwell") {
+    int base = (session_status.tri_tilde_group >= 0)
+                   ? (session_status.tri_tilde_group * group_size)
+                   : 0;
+    int target_idx = base + (is_second_action ? 2 : 1);
+    if (target_idx >= 0 && target_idx < candidate_count)
+      rime_api->select_candidate_on_current_page(session_id, target_idx);
+    _FinishTriSelect(session_status);
+    return true;
+  }
+
+  return false;
 }
 
 void RimeWithWeaselHandler::_SyncTriStateForCandidates(
@@ -437,6 +505,7 @@ void RimeWithWeaselHandler::_SyncTriStateForCandidates(
     session_status.tri_tilde_down = false;
     session_status.tri_tilde_group = -1;
     session_status.tri_slider_group_index = 0;
+    _ResetTriLongPress(session_status);
     if (cinfo) {
       cinfo->tri_shows_groups = false;
       cinfo->tri_selected_group = -1;
@@ -508,15 +577,21 @@ bool RimeWithWeaselHandler::_HandleTriColor(KeyEvent keyEvent,
         _FinishTriSelect(session_status);
         return true;
       } else if (_TriKeyMatches(kc, m_tri_config.dwell_second_key)) {
-        if (candidate_count > 1)
-          rime_api->select_candidate_on_current_page(session_id, 1);
-        _FinishTriSelect(session_status);
-        return true;
-      } else if (_TriKeyMatches(kc, m_tri_config.dwell_third_key)) {
-        if (candidate_count > 2)
-          rime_api->select_candidate_on_current_page(session_id, 2);
-        _FinishTriSelect(session_status);
-        return true;
+        if (m_tri_config.long_press_as_second_key) {
+          session_status.tri_lp_active = true;
+          session_status.tri_lp_keycode = m_tri_config.dwell_second_key;
+          session_status.tri_lp_down_tick = ::GetTickCount64();
+          session_status.tri_lp_fired_long = false;
+          return true;
+        }
+        session_status.tri_held_keycode = kc;
+        return _ExecuteTriDualAction(session_status, session_id,
+                                     candidate_count, false);
+      } else if (!m_tri_config.long_press_as_second_key &&
+                 _TriKeyMatches(kc, m_tri_config.dwell_third_key)) {
+        session_status.tri_held_keycode = kc;
+        return _ExecuteTriDualAction(session_status, session_id,
+                                     candidate_count, true);
       } else if (kc == '2' || kc == '3') {
         int g = item_num - 1;
         if (g < group_count) {
@@ -533,11 +608,21 @@ bool RimeWithWeaselHandler::_HandleTriColor(KeyEvent keyEvent,
           target_idx = session_status.tri_tilde_group * group_size + 0;
           consumed = true;
         } else if (_TriKeyMatches(kc, m_tri_config.dwell_second_key)) {
-          target_idx = session_status.tri_tilde_group * group_size + 1;
-          consumed = true;
-        } else if (_TriKeyMatches(kc, m_tri_config.dwell_third_key)) {
-          target_idx = session_status.tri_tilde_group * group_size + 2;
-          consumed = true;
+          if (m_tri_config.long_press_as_second_key) {
+            session_status.tri_lp_active = true;
+            session_status.tri_lp_keycode = m_tri_config.dwell_second_key;
+            session_status.tri_lp_down_tick = ::GetTickCount64();
+            session_status.tri_lp_fired_long = false;
+            return true;
+          }
+          session_status.tri_held_keycode = kc;
+          return _ExecuteTriDualAction(session_status, session_id,
+                                       candidate_count, false);
+        } else if (!m_tri_config.long_press_as_second_key &&
+                   _TriKeyMatches(kc, m_tri_config.dwell_third_key)) {
+          session_status.tri_held_keycode = kc;
+          return _ExecuteTriDualAction(session_status, session_id,
+                                       candidate_count, true);
         } else if (is_group_sel) {
           target_idx =
               session_status.tri_tilde_group * group_size + (item_num - 1);
@@ -564,33 +649,22 @@ bool RimeWithWeaselHandler::_HandleTriColor(KeyEvent keyEvent,
 
   if (m_tri_config.mode == "slider") {
     if (_TriKeyMatches(kc, m_tri_config.slider_trigger_key)) {
-      if (session_status.tri_slider_group_index < group_count - 1) {
-        session_status.tri_slider_group_index += 1;
-      } else {
-        rime_api->change_page(session_id, False);  // next page
-        session_status.tri_slider_group_index = 0;
+      if (m_tri_config.long_press_as_second_key) {
+        session_status.tri_lp_active = true;
+        session_status.tri_lp_keycode = m_tri_config.slider_trigger_key;
+        session_status.tri_lp_down_tick = ::GetTickCount64();
+        session_status.tri_lp_fired_long = false;
+        return true;
       }
-      session_status.tri_tilde_down = true;
-      return true;
+      session_status.tri_held_keycode = kc;
+      return _ExecuteTriDualAction(session_status, session_id, candidate_count,
+                                   false);
     }
-    if (_TriKeyMatches(kc, m_tri_config.slider_back_key)) {
-      if (session_status.tri_slider_group_index > 0) {
-        session_status.tri_slider_group_index -= 1;
-      } else {
-        if (rime_api->change_page(session_id, True)) {  // prev page
-          RIME_STRUCT(RimeContext, ctx2);
-          int new_cnt = candidate_count;
-          if (rime_api->get_context(session_id, &ctx2)) {
-            new_cnt = ctx2.menu.num_candidates;
-            rime_api->free_context(&ctx2);
-          }
-          int new_gs = max(1, (new_cnt + 2) / 3);
-          int new_gc = min(3, (new_cnt + new_gs - 1) / new_gs);
-          session_status.tri_slider_group_index = max(0, new_gc - 1);
-        }
-      }
-      session_status.tri_tilde_down = true;
-      return true;
+    if (!m_tri_config.long_press_as_second_key &&
+        _TriKeyMatches(kc, m_tri_config.slider_back_key)) {
+      session_status.tri_held_keycode = kc;
+      return _ExecuteTriDualAction(session_status, session_id, candidate_count,
+                                   true);
     }
     session_status.tri_tilde_down = true;
     if (is_group_sel) {
@@ -605,8 +679,9 @@ bool RimeWithWeaselHandler::_HandleTriColor(KeyEvent keyEvent,
     return false;
   }
 
-  // Default: trigger mode
+  // Default: trigger mode (single trigger key with repeat suppression)
   if (_TriKeyMatches(kc, m_tri_config.trigger_key)) {
+    session_status.tri_held_keycode = kc;
     if (!session_status.tri_tilde_down) {
       session_status.tri_tilde_down = true;
       session_status.tri_tilde_group = -1;
@@ -653,6 +728,50 @@ BOOL RimeWithWeaselHandler::ProcessKeyEvent(KeyEvent keyEvent,
        (ibus::Modifier::CONTROL_MASK | ibus::Modifier::ALT_MASK |
         ibus::Modifier::SUPER_MASK | ibus::Modifier::META_MASK)) != 0;
 
+  auto query_candidate_count = [&]() -> int {
+    int cnt = 0;
+    RIME_STRUCT(RimeContext, ctx);
+    if (rime_api->get_context(session_id, &ctx)) {
+      cnt = ctx.menu.num_candidates;
+      rime_api->free_context(&ctx);
+    }
+    return cnt;
+  };
+
+  // 1. Handle key release for long-press single-key mode & held trigger keys
+  if (is_release) {
+    if (session_status.tri_lp_active &&
+        _TriKeyMatches(keyEvent.keycode, session_status.tri_lp_keycode)) {
+      bool already_fired = session_status.tri_lp_fired_long;
+      ULONGLONG down_tick = session_status.tri_lp_down_tick;
+      session_status.tri_lp_active = false;
+      session_status.tri_lp_keycode = 0;
+      session_status.tri_lp_down_tick = 0;
+      session_status.tri_lp_fired_long = false;
+      if (!already_fired) {
+        int cnt = query_candidate_count();
+        if (cnt > 0) {
+          ULONGLONG elapsed = ::GetTickCount64() - down_tick;
+          bool is_long =
+              elapsed >= static_cast<ULONGLONG>(m_tri_config.long_press_ms);
+          _ExecuteTriDualAction(session_status, session_id, cnt, is_long);
+        }
+      }
+      _Respond(ipc_id, eat);
+      _UpdateUI(ipc_id);
+      m_active_session = ipc_id;
+      return TRUE;
+    }
+    if (session_status.tri_held_keycode != 0 &&
+        _TriKeyMatches(keyEvent.keycode, session_status.tri_held_keycode)) {
+      session_status.tri_held_keycode = 0;
+      _Respond(ipc_id, eat);
+      _UpdateUI(ipc_id);
+      m_active_session = ipc_id;
+      return TRUE;
+    }
+  }
+
   // Suppress Shift release briefly after idle Shift+letter direct uppercase
   // commit so releasing Shift does not accidentally toggle Chinese/English.
   if (is_release &&
@@ -666,8 +785,54 @@ BOOL RimeWithWeaselHandler::ProcessKeyEvent(KeyEvent keyEvent,
     }
   }
 
-  // TriFecta tri-color progressive selection & idle Shift+letter uppercase
+  // 2. KeyDown: handle long-press auto-repeat suppression, threshold firing,
+  //    fast roll-over flush, and held-key repeat suppression
   if (!is_release && !has_ctrl_or_alt) {
+    if (session_status.tri_lp_active) {
+      if (_TriKeyMatches(keyEvent.keycode, session_status.tri_lp_keycode)) {
+        // OS auto-repeat while holding primary trigger key:
+        // Never spam Action #1; fire Action #2 ONCE when threshold is reached.
+        if (!session_status.tri_lp_fired_long) {
+          ULONGLONG elapsed =
+              ::GetTickCount64() - session_status.tri_lp_down_tick;
+          if (elapsed >= static_cast<ULONGLONG>(m_tri_config.long_press_ms)) {
+            session_status.tri_lp_fired_long = true;
+            int cnt = query_candidate_count();
+            if (cnt > 0) {
+              _ExecuteTriDualAction(session_status, session_id, cnt, true);
+            }
+          }
+        }
+        _Respond(ipc_id, eat);
+        _UpdateUI(ipc_id);
+        m_active_session = ipc_id;
+        return TRUE;
+      } else {
+        // Another key pressed while primary key still down (fast roll-over):
+        // resolve pending primary key first, then handle the new key normally.
+        if (!session_status.tri_lp_fired_long) {
+          session_status.tri_lp_fired_long = true;
+          int cnt = query_candidate_count();
+          if (cnt > 0) {
+            ULONGLONG elapsed =
+                ::GetTickCount64() - session_status.tri_lp_down_tick;
+            bool is_long =
+                elapsed >= static_cast<ULONGLONG>(m_tri_config.long_press_ms);
+            _ExecuteTriDualAction(session_status, session_id, cnt, is_long);
+          }
+        }
+      }
+    }
+
+    if (session_status.tri_held_keycode != 0 &&
+        _TriKeyMatches(keyEvent.keycode, session_status.tri_held_keycode)) {
+      // Suppress OS auto-repeat while holding trigger key
+      _Respond(ipc_id, eat);
+      _UpdateUI(ipc_id);
+      m_active_session = ipc_id;
+      return TRUE;
+    }
+
     if (_HandleTriColor(keyEvent, ipc_id)) {
       _Respond(ipc_id, eat);
       _UpdateUI(ipc_id);
@@ -724,6 +889,7 @@ void RimeWithWeaselHandler::CommitComposition(WeaselSessionId ipc_id) {
   if (m_disabled)
     return;
   _FinishTriSelect(get_session_status(ipc_id));
+  _ResetTriLongPress(get_session_status(ipc_id));
   get_session_status(ipc_id).tri_slider_group_index = 0;
   rime_api->commit_composition(to_session_id(ipc_id));
   _UpdateUI(ipc_id);
@@ -735,6 +901,7 @@ void RimeWithWeaselHandler::ClearComposition(WeaselSessionId ipc_id) {
   if (m_disabled)
     return;
   _FinishTriSelect(get_session_status(ipc_id));
+  _ResetTriLongPress(get_session_status(ipc_id));
   get_session_status(ipc_id).tri_slider_group_index = 0;
   rime_api->clear_composition(to_session_id(ipc_id));
   _UpdateUI(ipc_id);
@@ -1732,11 +1899,11 @@ static void _UpdateUIStyle(RimeConfig* config, UI* ui, bool initialize) {
   // TriFecta group_colors & glass_opacity settings
   if (initialize) {
     style.tri_enabled = true;
-    style.tri_color_red = 0x9E4048F2;
-    style.tri_color_yellow = 0xA828C4F5;
-    style.tri_color_green = 0x9E58C82C;
-    style.tri_highlight_color = 0xA6F6823B;
-    style.tri_glass_opacity = 35;
+    style.tri_color_red = 0xE63138D9;
+    style.tri_color_yellow = 0xE605B7F2;
+    style.tri_color_green = 0xE64BA810;
+    style.tri_highlight_color = 0xE6D47800;
+    style.tri_glass_opacity = 80;
   }
   Bool tri_en = True;
   if (rime_api->config_get_bool(config, "group_colors/enabled", &tri_en))
