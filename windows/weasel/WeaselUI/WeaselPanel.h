@@ -7,6 +7,7 @@
 
 #pragma comment(lib, "d2d1.lib")
 #pragma comment(lib, "dwrite.lib")
+#pragma comment(lib, "dwmapi.lib")
 
 using namespace weasel;
 
@@ -36,7 +37,8 @@ class WeaselPanel
   MESSAGE_HANDLER(WM_MOUSEMOVE, OnMouseMove)
   MESSAGE_HANDLER(WM_MOUSELEAVE, OnMouseLeave)
   MESSAGE_HANDLER(WM_TIMER, OnTimerMsg)
-  CHAIN_MSG_MAP(CDoubleBufferImpl<WeaselPanel>)
+  MESSAGE_HANDLER(WM_ERASEBKGND, OnEraseBkgnd)
+  MESSAGE_HANDLER(WM_PAINT, OnPaint)
   END_MSG_MAP()
 
   LRESULT OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
@@ -58,6 +60,8 @@ class WeaselPanel
   LRESULT OnMouseMove(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
   LRESULT OnMouseLeave(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
   LRESULT OnTimerMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
+  LRESULT OnEraseBkgnd(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
+  LRESULT OnPaint(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
 
   WeaselPanel(weasel::UI& ui);
   ~WeaselPanel();
@@ -105,8 +109,21 @@ class WeaselPanel
                 IDWriteTextFormat1* const pTextFormat = NULL);
 
   void _LayerUpdate(const CRect& rc, CDCHandle dc);
+  bool _IsDarkPanel() const;
+  void _ApplyWin11AcrylicBackdrop(bool force = false);
+  void _DrawGlassPill(CDCHandle& dc,
+                      const CRect& rc,
+                      COLORREF color,
+                      int radius,
+                      bool isDarkPanel);
+  void _GetGlassPillTextColors(COLORREF pillColor,
+                               bool isDarkPanel,
+                               int& outText,
+                               int& outLabel,
+                               int& outComment) const;
 
   weasel::Layout* m_layout;
+  weasel::UIStyle m_layoutStyle;
   weasel::Context& m_ctx;
   weasel::Context& m_octx;
   weasel::Status& m_status;
@@ -154,4 +171,7 @@ class WeaselPanel
   int m_prevTriSelectedGroup = -1;
   float m_triFadeAlpha = 1.0f;
   DWORD m_triFadeStartTick = 0;
+  // Windows 11 native Acrylic frosted glass backdrop state
+  bool m_useWin11Acrylic = false;
+  int m_lastAcrylicDark = -1;
 };

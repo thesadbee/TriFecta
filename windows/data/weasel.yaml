@@ -33,14 +33,14 @@ group_colors:
   # 滑块模式步进与回退键
   slider_trigger_key: grave
   slider_back_key: tab
-  # 红/黄/绿三色与默认高亮蓝色（0xAABBGGRR，与 macOS 版 sRGB 0.68 透明度一致）
-  red: 0xAD2933F0
-  yellow: 0xAD00B8F2
-  green: 0xAD45BD24
-  highlight: 0xADF27329
+  # 红/黄/绿三色与默认高亮蓝色（0xAABBGGRR，磨砂玻璃半透明质感）
+  red: 0x9E4048F2
+  yellow: 0xA828C4F5
+  green: 0x9E58C82C
+  highlight: 0xA6F6823B
 
 style:
-  antialias_mode: cleartype
+  antialias_mode: grayscale
   ascii_tip_follow_cursor: false
   color_scheme: trifecta_light
   color_scheme_dark: trifecta_dark
@@ -65,8 +65,8 @@ style:
   vertical_text: false
   vertical_text_left_to_right: false
   vertical_text_with_wrap: false
-  # 玻璃透明度（0.0 = 高透明玻璃感, 1.0 = 完全不透明）
-  glass_opacity: 0.85
+  # 磨砂玻璃不透明度（0.0 = 通透磨砂玻璃, 1.0 = 纯色不透明）
+  glass_opacity: 0.35
   layout:
     align_type: center
     max_width: 0
@@ -93,44 +93,44 @@ preset_color_schemes:
   trifecta_light:
     name: TriFecta 浅色（默认）
     author: TriFecta
-    text_color: 0x424242
-    back_color: 0xEBFFFFFF
-    border_color: 0x40000000
-    shadow_color: 0x26000000
-    hilited_text_color: 0x1A1A1A
+    text_color: 0x3A3A40
+    back_color: 0xE8FAFAFC
+    border_color: 0x26000000
+    shadow_color: 0x22000000
+    hilited_text_color: 0x141418
     hilited_back_color: 0x00000000
     hilited_shadow_color: 0x00000000
-    hilited_candidate_text_color: 0xFFFFFF
-    hilited_candidate_label_color: 0xE6FFFFFF
-    hilited_candidate_back_color: 0xADF27329
+    hilited_candidate_text_color: 0x141418
+    hilited_candidate_label_color: 0xCC282830
+    hilited_candidate_back_color: 0xA6F6823B
     hilited_candidate_shadow_color: 0x00000000
-    candidate_text_color: 0x1F1F1F
+    candidate_text_color: 0x18181C
     candidate_back_color: 0x00000000
     candidate_shadow_color: 0x00000000
-    label_color: 0x7A7A7A
-    comment_text_color: 0x7A7A7A
-    hilited_comment_text_color: 0xE6FFFFFF
+    label_color: 0x6E6E78
+    comment_text_color: 0x6E6E78
+    hilited_comment_text_color: 0xCC383842
 
   trifecta_dark:
     name: TriFecta 深色（默认）
     author: TriFecta
-    text_color: 0xCCCCCC
-    back_color: 0xE6222224
-    border_color: 0x40FFFFFF
+    text_color: 0xD2D2D8
+    back_color: 0xD8202228
+    border_color: 0x30FFFFFF
     shadow_color: 0x44000000
     hilited_text_color: 0xFFFFFF
     hilited_back_color: 0x00000000
     hilited_shadow_color: 0x00000000
     hilited_candidate_text_color: 0xFFFFFF
-    hilited_candidate_label_color: 0xE6FFFFFF
-    hilited_candidate_back_color: 0xADF27329
+    hilited_candidate_label_color: 0xDCFFFFFF
+    hilited_candidate_back_color: 0xA6F6823B
     hilited_candidate_shadow_color: 0x00000000
-    candidate_text_color: 0xF0F0F2
+    candidate_text_color: 0xF2F2F6
     candidate_back_color: 0x00000000
     candidate_shadow_color: 0x00000000
-    label_color: 0x999999
-    comment_text_color: 0x999999
-    hilited_comment_text_color: 0xE6FFFFFF
+    label_color: 0x9E9EA8
+    comment_text_color: 0x9E9EA8
+    hilited_comment_text_color: 0xDCFFFFFF
 
   aqua:
     name: 碧水／Aqua

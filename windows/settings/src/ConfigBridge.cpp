@@ -641,12 +641,12 @@ std::string ConfigBridge::HandleGetState() {
   try { fontPoint = std::stoi(fontPointStr); } catch (...) {}
   std::string labelFormat = "%s.";
   ReadWeaselSetting("style/label_format", labelFormat);
-  std::string glassOpacityStr = "85";
+  std::string glassOpacityStr = "0.35";
   ReadWeaselSetting("style/glass_opacity", glassOpacityStr);
-  int glassOpacity = 85;
+  int glassOpacity = 35;
   try {
     double v = std::stod(glassOpacityStr);
-    glassOpacity = (v <= 1.0 && glassOpacityStr.find('.') != std::string::npos)
+    glassOpacity = (v <= 1.0 && (glassOpacityStr.find('.') != std::string::npos || v == 0.0 || v == 1.0))
                        ? static_cast<int>(v * 100.0 + 0.5)
                        : static_cast<int>(v + 0.5);
   } catch (...) {}
@@ -659,23 +659,29 @@ std::string ConfigBridge::HandleGetState() {
   ReadWeaselSetting("group_colors/yellow", yellowHex);
   ReadWeaselSetting("group_colors/green", greenHex);
   ReadWeaselSetting("group_colors/highlight", blueHex);
-  std::string redCss = AbgrHexToCssRgb(redHex, "#F03329");
-  std::string yellowCss = AbgrHexToCssRgb(yellowHex, "#F2B800");
-  std::string greenCss = AbgrHexToCssRgb(greenHex, "#24BD45");
-  std::string blueCss = AbgrHexToCssRgb(blueHex, "#2973EE");
+  std::string redCss = AbgrHexToCssRgb(redHex, "#F24840");
+  std::string yellowCss = AbgrHexToCssRgb(yellowHex, "#F5C428");
+  std::string greenCss = AbgrHexToCssRgb(greenHex, "#2CC858");
+  std::string blueCss = AbgrHexToCssRgb(blueHex, "#3B82F6");
 
-  // 3. Shortcuts (TriFecta 3-mode + Shift)
+  // 3. Shortcuts (TriFecta 3-mode + Shift — exact macOS YAML key parity)
   std::string triMode = "trigger";
   ReadWeaselSetting("group_colors/mode", triMode);
   std::string triggerKey = "grave";
   ReadWeaselSetting("group_colors/trigger_key", triggerKey);
-  std::string dwellBackKey = "grave";
-  ReadWeaselSetting("group_colors/dwell_back_key", dwellBackKey);
+  std::string dwellSecondKey = "grave";
+  ReadWeaselSetting("group_colors/dwell_second_key", dwellSecondKey);
+  std::string dwellThirdKey = "Tab";
+  ReadWeaselSetting("group_colors/dwell_third_key", dwellThirdKey);
   std::string dwellDefaultStr = "false";
   ReadWeaselSetting("group_colors/dwell_use_default_keys_in_group", dwellDefaultStr);
   bool dwellUseDefault = (dwellDefaultStr == "true" || dwellDefaultStr == "1");
-  std::string sliderKey = "grave";
-  ReadWeaselSetting("group_colors/slider_key", sliderKey);
+  std::string sliderTriggerKey = "grave";
+  if (!ReadWeaselSetting("group_colors/slider_trigger_key", sliderTriggerKey)) {
+    ReadWeaselSetting("group_colors/slider_key", sliderTriggerKey);
+  }
+  std::string sliderBackKey = "Tab";
+  ReadWeaselSetting("group_colors/slider_back_key", sliderBackKey);
 
   std::string shiftLMode = "commit_code";
   YamlLineEditor::GetScalar(defaultCustom, "patch/ascii_composer/switch_key/Shift_L",
@@ -732,9 +738,11 @@ std::string ConfigBridge::HandleGetState() {
   oss << "\"shortcuts\":{"
       << "\"triMode\":\"" << JsonEscape(triMode) << "\","
       << "\"triggerKey\":\"" << JsonEscape(triggerKey) << "\","
-      << "\"dwellBackKey\":\"" << JsonEscape(dwellBackKey) << "\","
+      << "\"dwellSecondKey\":\"" << JsonEscape(dwellSecondKey) << "\","
+      << "\"dwellThirdKey\":\"" << JsonEscape(dwellThirdKey) << "\","
       << "\"dwellUseDefault\":" << (dwellUseDefault ? "true" : "false") << ","
-      << "\"sliderKey\":\"" << JsonEscape(sliderKey) << "\","
+      << "\"sliderTriggerKey\":\"" << JsonEscape(sliderTriggerKey) << "\","
+      << "\"sliderBackKey\":\"" << JsonEscape(sliderBackKey) << "\","
       << "\"shiftLMode\":\"" << JsonEscape(shiftLMode) << "\"},";
   oss << "\"customPhraseText\":\"" << JsonEscape(customPhraseContent) << "\",";
   oss << "\"uiPrefs\":" << uiPrefsJson << ",";
@@ -819,35 +827,44 @@ std::string ConfigBridge::HandleSaveConfig(const std::string& requestJson) {
     if (ap.Has("labelFormat"))
       WriteWeaselSetting("style/label_format", YamlLineEditor::QuoteYamlString(ap.Get("labelFormat").AsStr("%s.")));
     if (ap.Has("glassOpacity")) {
-      int gop = (std::max)(0, (std::min)(100, ap.Get("glassOpacity").AsInt(85)));
-      WriteWeaselSetting("style/glass_opacity", std::to_string(gop));
+      int gop = (std::max)(0, (std::min)(100, ap.Get("glassOpacity").AsInt(35)));
+      char buf[16];
+      snprintf(buf, sizeof(buf), "%.2f", gop / 100.0);
+      WriteWeaselSetting("style/glass_opacity", buf);
     }
     if (ap.Has("triEnabled"))
       WriteWeaselSetting("group_colors/enabled", ap.Get("triEnabled").AsBool(true) ? "true" : "false");
     if (ap.Has("triRed"))
-      WriteWeaselSetting("group_colors/red", CssRgbToAbgrHex(ap.Get("triRed").AsStr("#F03329"), 0xAD));
+      WriteWeaselSetting("group_colors/red", CssRgbToAbgrHex(ap.Get("triRed").AsStr("#F24840"), 0x9E));
     if (ap.Has("triYellow"))
-      WriteWeaselSetting("group_colors/yellow", CssRgbToAbgrHex(ap.Get("triYellow").AsStr("#F2B800"), 0xAD));
+      WriteWeaselSetting("group_colors/yellow", CssRgbToAbgrHex(ap.Get("triYellow").AsStr("#F5C428"), 0xA8));
     if (ap.Has("triGreen"))
-      WriteWeaselSetting("group_colors/green", CssRgbToAbgrHex(ap.Get("triGreen").AsStr("#24BD45"), 0xAD));
+      WriteWeaselSetting("group_colors/green", CssRgbToAbgrHex(ap.Get("triGreen").AsStr("#2CC858"), 0x9E));
     if (ap.Has("triBlue"))
-      WriteWeaselSetting("group_colors/highlight", CssRgbToAbgrHex(ap.Get("triBlue").AsStr("#2973EE"), 0xAD));
+      WriteWeaselSetting("group_colors/highlight", CssRgbToAbgrHex(ap.Get("triBlue").AsStr("#3B82F6"), 0xA6));
   }
 
   // 4. Shortcuts
   if (p.Has("shortcuts") && p.Get("shortcuts").type == JsonVal::JObj) {
     const JsonVal& sc = p.Get("shortcuts");
+    std::wstring userCustom = userDir + L"\\weasel.custom.yaml";
     if (sc.Has("triMode"))
       WriteWeaselSetting("group_colors/mode", sc.Get("triMode").AsStr("trigger"));
     if (sc.Has("triggerKey"))
       WriteWeaselSetting("group_colors/trigger_key", sc.Get("triggerKey").AsStr("grave"));
-    if (sc.Has("dwellBackKey"))
-      WriteWeaselSetting("group_colors/dwell_back_key", sc.Get("dwellBackKey").AsStr("grave"));
+    if (sc.Has("dwellSecondKey"))
+      WriteWeaselSetting("group_colors/dwell_second_key", sc.Get("dwellSecondKey").AsStr("grave"));
+    if (sc.Has("dwellThirdKey"))
+      WriteWeaselSetting("group_colors/dwell_third_key", sc.Get("dwellThirdKey").AsStr("Tab"));
     if (sc.Has("dwellUseDefault"))
       WriteWeaselSetting("group_colors/dwell_use_default_keys_in_group",
                          sc.Get("dwellUseDefault").AsBool(false) ? "true" : "false");
-    if (sc.Has("sliderKey"))
-      WriteWeaselSetting("group_colors/slider_key", sc.Get("sliderKey").AsStr("grave"));
+    if (sc.Has("sliderTriggerKey")) {
+      WriteWeaselSetting("group_colors/slider_trigger_key", sc.Get("sliderTriggerKey").AsStr("grave"));
+      YamlLineEditor::RemoveKey(userCustom, "patch/group_colors/slider_key");
+    }
+    if (sc.Has("sliderBackKey"))
+      WriteWeaselSetting("group_colors/slider_back_key", sc.Get("sliderBackKey").AsStr("Tab"));
     if (sc.Has("shiftLMode")) {
       std::string sm = sc.Get("shiftLMode").AsStr("commit_code");
       YamlLineEditor::SetScalar(defaultCustom, "patch/ascii_composer/switch_key/Shift_L", sm);
