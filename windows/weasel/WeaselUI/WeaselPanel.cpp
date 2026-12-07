@@ -575,52 +575,22 @@ void WeaselPanel::_DrawMetroTile(CDCHandle& dc,
   Gdiplus::Graphics g(dc);
   g.SetSmoothingMode(radius > 0 ? Gdiplus::SmoothingModeHighQuality
                                 : Gdiplus::SmoothingModeNone);
-  g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHighQuality);
+  g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
 
   BYTE a = (BYTE)((color >> 24) & 0xFF);
   BYTE cr = GetRValue(color);
   BYTE cg = GetGValue(color);
   BYTE cb = GetBValue(color);
-
-  // Subtle vertical Metro tile shading (slightly brighter at top edge)
-  int lift = isDarkPanel ? 10 : 14;
-  BYTE tr = (BYTE)(std::min)(255, (int)cr + lift);
-  BYTE tg = (BYTE)(std::min)(255, (int)cg + lift);
-  BYTE tb = (BYTE)(std::min)(255, (int)cb + lift);
+  Gdiplus::SolidBrush tileBrush(Gdiplus::Color(a, cr, cg, cb));
 
   if (radius <= 0) {
-    // Crisp sharp-edged Microsoft Metro square tile
-    Gdiplus::Rect tileRect(rc.left, rc.top, rc.Width(), rc.Height());
-    Gdiplus::LinearGradientBrush bodyBrush(
-        Gdiplus::Point(rc.left, rc.top),
-        Gdiplus::Point(rc.left, rc.bottom),
-        Gdiplus::Color(a, tr, tg, tb),
-        Gdiplus::Color(a, cr, cg, cb));
-    g.FillRectangle(&bodyBrush, tileRect);
-
-    // Signature crisp 2px luminous top accent edge
-    int accentH = (std::min)(2, (std::max)(1, DPI_SCALE(2)));
-    BYTE topA = (BYTE)((int)(isDarkPanel ? 48 : 72) * a / 255);
-    Gdiplus::SolidBrush topEdge(Gdiplus::Color(topA, 255, 255, 255));
-    g.FillRectangle(&topEdge, rc.left, rc.top, rc.Width(), accentH);
-
-    // Subtle 1px crisp tile definition border
-    BYTE edgeA = (BYTE)((int)(isDarkPanel ? 45 : 34) * a / 255);
-    Gdiplus::Pen edgePen(
-        isDarkPanel ? Gdiplus::Color(edgeA, 255, 255, 255)
-                    : Gdiplus::Color(edgeA, 0, 0, 0),
-        1.0f);
-    g.DrawRectangle(&edgePen, rc.left, rc.top, rc.Width() - 1, rc.Height() - 1);
+    // Clean, seamless, flat Microsoft Metro flush square tile (matches Fig 1)
+    g.FillRectangle(&tileBrush, rc.left, rc.top, rc.Width(), rc.Height());
   } else {
     int maxR = (std::min)(rc.Width(), rc.Height()) / 2;
     int r = (std::min)(radius, maxR);
     GraphicsRoundRectPath tilePath(rc, r);
-    Gdiplus::LinearGradientBrush bodyBrush(
-        Gdiplus::Point(rc.left, rc.top),
-        Gdiplus::Point(rc.left, rc.bottom),
-        Gdiplus::Color(a, tr, tg, tb),
-        Gdiplus::Color(a, cr, cg, cb));
-    g.FillPath(&bodyBrush, &tilePath);
+    g.FillPath(&tileBrush, &tilePath);
   }
 }
 

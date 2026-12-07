@@ -199,6 +199,9 @@ STDMETHODIMP CCandidateList::FinalizeExactCompositionString() {
 }
 
 void CCandidateList::UpdateUI(const Context& ctx, const Status& status) {
+  // Always sync latest deserialized UIStyle (opacity, colors, fonts, layout)
+  // from WeaselServer so settings changes take effect immediately in open apps.
+  _ui->style() = _style;
   if (_ui->style().inline_preedit) {
     _ui->style().client_caps |= weasel::INLINE_PREEDIT_CAPABLE;
   } else {
