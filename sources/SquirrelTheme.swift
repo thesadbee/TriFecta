@@ -213,12 +213,12 @@ final class SquirrelTheme {
   /// 让「玻璃感变弱」时背景微微发白、保持对比度，而不是纯黑/纯透明。
   var panelBackgroundColor: NSColor {
     let base = backgroundColor
-    guard let c = base.usingColorSpace(.sRGB) else { return base }
-    let t: CGFloat = 0.15   // 朝白色拉近 15%
-    return NSColor(srgbRed: c.redComponent * (1 - t) + t,
-                   green: c.greenComponent * (1 - t) + t,
-                   blue: c.blueComponent * (1 - t) + t,
-                   alpha: c.alphaComponent)
+    guard let color = base.usingColorSpace(.sRGB) else { return base }
+    let whiteRatio: CGFloat = 0.15   // 朝白色拉近 15%
+    return NSColor(srgbRed: color.redComponent * (1 - whiteRatio) + whiteRatio,
+                   green: color.greenComponent * (1 - whiteRatio) + whiteRatio,
+                   blue: color.blueComponent * (1 - whiteRatio) + whiteRatio,
+                   alpha: color.alphaComponent)
   }
 
   func load(config: SquirrelConfig, dark: Bool) {
@@ -323,8 +323,8 @@ final class SquirrelTheme {
     // 液态玻璃程度：默认按 translucency 推导（true→0 全玻璃，false→1 不透明），
     // style/glass_opacity 提供连续无极覆盖。
     glassOpacity = translucency ? 0 : 1
-    if let v = config.getDouble("style/glass_opacity") {
-      glassOpacity = max(0, min(1, CGFloat(v)))
+    if let opacity = config.getDouble("style/glass_opacity") {
+      glassOpacity = max(0, min(1, CGFloat(opacity)))
     }
   }
 }

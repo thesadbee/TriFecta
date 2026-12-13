@@ -203,30 +203,30 @@ final class SquirrelView: NSView {
       candidateItemPaths = [nil, nil, nil]
       let count = candidateRanges.count
       let numGroups = min(3, (count + groupSize - 1) / groupSize)
-      for g in 0..<numGroups {
-        let startIdx = g * groupSize
-        let endIdx = min(groupSize * (g + 1), count)
+      for groupIndex in 0..<numGroups {
+        let startIdx = groupIndex * groupSize
+        let endIdx = min(groupSize * (groupIndex + 1), count)
         guard startIdx < endIdx else { break }
-        if let selG = selectedGroup, selG == g {
+        if let selG = selectedGroup, selG == groupIndex {
           // 选中组：每个候选画成独立胶囊，按组内位置着色
           for i in startIdx..<endIdx {
-            if let cp = drawPath(highlightedRange: candidateRanges[i], backgroundRect: backgroundRect, preeditRect: preeditRect,
+            if let path = drawPath(highlightedRange: candidateRanges[i], backgroundRect: backgroundRect, preeditRect: preeditRect,
                                  containingRect: containingRect, extraExpansion: theme.surroundingExtraExpansion),
                i - startIdx < candidateItemPaths.count {
               if candidateItemPaths[i - startIdx] == nil { candidateItemPaths[i - startIdx] = CGMutablePath() }
-              candidateItemPaths[i - startIdx]?.addPath(cp)
+              candidateItemPaths[i - startIdx]?.addPath(path)
             }
           }
         } else {
           // 未选中组：整组一条胶囊
-          let r0 = candidateRanges[startIdx]
-          let r1 = candidateRanges[endIdx - 1]
-          let groupRange = NSRange(location: r0.location, length: (r1.location + r1.length) - r0.location)
+          let firstRange = candidateRanges[startIdx]
+          let lastRange = candidateRanges[endIdx - 1]
+          let groupRange = NSRange(location: firstRange.location, length: (lastRange.location + lastRange.length) - firstRange.location)
           if groupRange.length > 0,
-             let cp = drawPath(highlightedRange: groupRange, backgroundRect: backgroundRect, preeditRect: preeditRect,
+             let path = drawPath(highlightedRange: groupRange, backgroundRect: backgroundRect, preeditRect: preeditRect,
                                containingRect: containingRect, extraExpansion: theme.surroundingExtraExpansion) {
-            if candidateGroupPaths[g] == nil { candidateGroupPaths[g] = CGMutablePath() }
-            candidateGroupPaths[g]?.addPath(cp)
+            if candidateGroupPaths[groupIndex] == nil { candidateGroupPaths[groupIndex] = CGMutablePath() }
+            candidateGroupPaths[groupIndex]?.addPath(path)
           }
         }
       }
@@ -325,17 +325,17 @@ final class SquirrelView: NSView {
       if selectedGroup != nil {
         // 选中组：其它组完全褪去（不绘制），只保留选中组内候选按位置红/黄/绿，
         // 避免变淡后的残留色造成视觉杂乱、对比度不足。
-        for (idx, ip) in candidateItemPaths.enumerated() {
-          guard let ip, idx < groupColors.count else { continue }
-          let layer = shapeFromPath(path: ip)
+        for (idx, path) in candidateItemPaths.enumerated() {
+          guard let path, idx < groupColors.count else { continue }
+          let layer = shapeFromPath(path: path)
           layer.fillColor = groupColors[idx].cgColor
           panelLayer.addSublayer(layer)
         }
       } else {
-        for (g, path) in candidateGroupPaths.enumerated() {
-          guard let path, g < groupColors.count else { continue }
+        for (groupIndex, path) in candidateGroupPaths.enumerated() {
+          guard let path, groupIndex < groupColors.count else { continue }
           let layer = shapeFromPath(path: path)
-          layer.fillColor = groupColors[g].cgColor
+          layer.fillColor = groupColors[groupIndex].cgColor
           panelLayer.addSublayer(layer)
         }
       }

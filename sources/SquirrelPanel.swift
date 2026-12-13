@@ -24,20 +24,20 @@ final class SquirrelPanel: NSPanel {
   private var caretPos: Int = 0
   private var candidates: [String] = .init()
   var candidateCount: Int { candidates.count }
-  func setGroupMode(_ on: Bool) {
+  func setGroupMode(_ enabled: Bool) {
     // 只在状态真正变化时才动画，避免每打一个字都闪
-    guard view.showsGroups != on else {
-      if !on, view.selectedGroup != nil { view.selectedGroup = nil; view.needsDisplay = true }
+    guard view.showsGroups != enabled else {
+      if !enabled, view.selectedGroup != nil { view.selectedGroup = nil; view.needsDisplay = true }
       return
     }
-    view.showsGroups = on
-    if !on { view.selectedGroup = nil }
+    view.showsGroups = enabled
+    if !enabled { view.selectedGroup = nil }
     animateColorChange()
     view.needsDisplay = true
   }
-  func setSelectedGroup(_ g: Int?) {
-    guard view.selectedGroup != g else { return }
-    view.selectedGroup = g
+  func setSelectedGroup(_ groupIndex: Int?) {
+    guard view.selectedGroup != groupIndex else { return }
+    view.selectedGroup = groupIndex
     animateColorChange()
     view.needsDisplay = true
   }
