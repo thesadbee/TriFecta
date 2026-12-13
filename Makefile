@@ -194,3 +194,7 @@ clean-deps:
 	$(MAKE) -C librime clean
 	rm -rf librime/dist > /dev/null 2>&1 || true
 	$(MAKE) clean-sparkle
+
+.PHONY: clt
+clt:
+	bash scripts/build-app.sh release
