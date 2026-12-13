@@ -37,6 +37,8 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 struct ContentView: View {
   @EnvironmentObject private var state: AppState
   @Environment(\.appTheme) private var theme
+  @StateObject private var updater = AboutUpdateModel()
+  @AppStorage("autoCheckTriFecta") private var autoCheck = true
   @State private var selection: SettingsPage = .input
 
   var body: some View {
@@ -52,7 +54,7 @@ struct ContentView: View {
         case .guiAppearance: GuiAppearancePage()
         case .shortcuts: ShortcutsPage()
         case .sync: SyncPage()
-        case .about: AboutPage()
+        case .about: AboutPage(updater: updater, autoCheck: $autoCheck)
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -61,6 +63,13 @@ struct ContentView: View {
     .preferredColorScheme(theme.isDark ? .dark : .light)
     .background(theme.canvas.ignoresSafeArea())
     .safeAreaInset(edge: .bottom) { bottomBar }
+    .task(id: autoCheck) {
+      guard autoCheck else { return }
+      while !Task.isCancelled {
+        await updater.refresh()
+        try? await Task.sleep(for: .seconds(86400))
+      }
+    }
     .onAppear {
       enlargeTrafficLights()
     }
@@ -131,6 +140,9 @@ struct ContentView: View {
           .frame(width: 18, height: 18)
         Text(page.rawValue)
           .font(.system(size: 13))
+        if page == .about && updater.hasUpdate {
+          Text("有新版").font(.caption.bold())
+        }
         Spacer(minLength: 0)
       }
       .padding(.vertical, 8)
