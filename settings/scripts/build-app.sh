@@ -32,18 +32,17 @@ STAGE="$WORK/TriFectaSettings.app"
 rm -rf "$WORK"
 mkdir -p "$WORK" "$STAGE/Contents/MacOS" "$STAGE/Contents/Resources"
 
-swift build -c "$CONFIG" --scratch-path "$SCRATCH" >/dev/null
-BIN="$(swift build -c "$CONFIG" --scratch-path "$SCRATCH" --show-bin-path)/TriFectaSettings"
+build_args=(-c "$CONFIG" --scratch-path "$SCRATCH")
+if [ "${BUILD_UNIVERSAL:-}" = 1 ]; then
+  build_args+=(--arch arm64 --arch x86_64)
+fi
+swift build "${build_args[@]}"
+BIN="$(swift build "${build_args[@]}" --show-bin-path)/TriFectaSettings"
 
 cp "$BIN" "$STAGE/Contents/MacOS/TriFectaSettings"
 cp "Sources/TriFectaSettings/Resources/Info.plist" "$STAGE/Contents/Info.plist"
 
-ICON_SRC="/Library/Input Methods/Squirrel.app/Contents/Resources/RimeIcon.icns"
-if [ -f "$ICON_SRC" ]; then
-  cp "$ICON_SRC" "$STAGE/Contents/Resources/AppIcon.icns"
-else
-  echo "警告：未找到输入法包图标（/Library/Input Methods/Squirrel.app），跳过 AppIcon"
-fi
+cp "$ROOT/../resources/RimeIcon.icns" "$STAGE/Contents/Resources/AppIcon.icns"
 
 # 在 /tmp 内完成签名（远离 iCloud 属性戳）
 xattr -cr "$STAGE" 2>/dev/null || true

@@ -3,7 +3,7 @@ set -e
 
 login_user="$(/usr/bin/stat -f%Su /dev/console)"
 login_uid="$(/usr/bin/id -u "${login_user}" 2>/dev/null || true)"
-squirrel_app_root="${DSTROOT}/Squirrel.app"
+squirrel_app_root="${DSTROOT:-/Library/Input Methods}/Squirrel.app"
 squirrel_executable="${squirrel_app_root}/Contents/MacOS/Squirrel"
 rime_shared_data_path="${squirrel_app_root}/Contents/SharedSupport"
 lsregister="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"

@@ -14,14 +14,18 @@ jobs:
 
       - name: Checkout last commit
         uses: actions/checkout@v6
-        with:
-          submodules: true
 
-      - name: Install SwiftLint
-        run: brew install swiftlint
+      - name: Install SwiftLint and Lua
+        run: brew install swiftlint lua
 
       - name: Lint
         run: swiftlint
+
+      - name: Swift unit tests
+        run: swift test --package-path settings
+
+      - name: Lua regression tests
+        run: lua tests/hyphen_priority_test.lua
 
       - name: Configure build environment
         run: |
