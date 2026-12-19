@@ -307,7 +307,7 @@ struct GlassActionGroup<Content: View>: View {
   var body: some View {
     if #available(macOS 26.0, *) {
       GlassEffectContainer(spacing: spacing) {
-        content
+        HStack(spacing: spacing) { content }
       }
     } else {
       HStack(spacing: spacing) { content }
