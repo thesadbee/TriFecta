@@ -19,6 +19,7 @@
 		6912F29DE1EB14EB6A6FD345 /* Deployer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99A378835C7E3690081941F9 /* Deployer.swift */; };
 		7AB931283743F77DD983F750 /* AppearancePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E687B5248C83B3978FB78 /* AppearancePage.swift */; };
 		936F9CB54D48658CDC4B8943 /* ConfigPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C5D8BF89FD48F21EE05FA1 /* ConfigPaths.swift */; };
+		93CC9CB54D48658CDC4B8943 /* ReleaseCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9CCD8BF89FD48F21EE05FA1 /* ReleaseCheck.swift */; };
 		D289E39EF4F76791961BC576 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7E0DD75DA31D27EF46EEFB5 /* AppState.swift */; };
 		DD34AD59122C570B1EF8E49C /* Node+Yams.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6028D46504BE23AB1DF763CD /* Node+Yams.swift */; };
 		E2DEE97BC258980E672EDBF9 /* SyncPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A98844E8DE942D3407E08630 /* SyncPage.swift */; };
@@ -53,6 +54,7 @@
 		A5762C8D3BFDA10A7C032D33 /* SettingsRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRepository.swift; sourceTree = "<group>"; };
 		A98844E8DE942D3407E08630 /* SyncPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncPage.swift; sourceTree = "<group>"; };
 		A9C5D8BF89FD48F21EE05FA1 /* ConfigPaths.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigPaths.swift; sourceTree = "<group>"; };
+		A9CCD8BF89FD48F21EE05FA1 /* ReleaseCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseCheck.swift; sourceTree = "<group>"; };
 		B388E9784AB14611D8F9297D /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		CD517A38F1A74987BDE3C162 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D954C8BF3C4AEEBA8F703A5F /* Yams */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Yams; path = Deps/Yams; sourceTree = SOURCE_ROOT; };
@@ -132,6 +134,7 @@
 			isa = PBXGroup;
 			children = (
 				A9C5D8BF89FD48F21EE05FA1 /* ConfigPaths.swift */,
+				A9CCD8BF89FD48F21EE05FA1 /* ReleaseCheck.swift */,
 				99A378835C7E3690081941F9 /* Deployer.swift */,
 				1586FD4309388EDA3EFDE77B /* EffectiveModel.swift */,
 				6028D46504BE23AB1DF763CD /* Node+Yams.swift */,
@@ -281,6 +284,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				936F9CB54D48658CDC4B8943 /* ConfigPaths.swift in Sources */,
+				93CC9CB54D48658CDC4B8943 /* ReleaseCheck.swift in Sources */,
 				6912F29DE1EB14EB6A6FD345 /* Deployer.swift in Sources */,
 				50660058F0693892344E1DED /* EffectiveModel.swift in Sources */,
 				DD34AD59122C570B1EF8E49C /* Node+Yams.swift in Sources */,
