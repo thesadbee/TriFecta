@@ -75,9 +75,9 @@ engine:
     - simplifier@zh_hans
     - simplifier@zh_hant_hk
     - simplifier@zh_hant_tw
-    - uniquifier
     - lua_filter@*emoji_filter
     - lua_filter@*rare_char_filter
+    - uniquifier
 
 speller:
   alphabet: zyxwvutsrqponmlkjihgfedcba
