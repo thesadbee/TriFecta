@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -34,27 +34,20 @@ jobs:
       - name: Lua regression tests
         run: lua tests/hyphen_priority_test.lua
 
+      - name: Python resource tests
+        run: python3 -m unittest discover -s tests
+
       - name: Build Squirrel
         run: ./action-build.sh package
 
       - name: Check Unused Code
         run: periphery scan --relative-results --skip-build --index-store-path build/Index.noindex/DataStore
 
-      - name: Prepare release package and changelog
-        id: release_log
-        run: |
-          mv package/Squirrel.pkg package/TriFecta.pkg
-          echo 'changelog<<EOF' >> $GITHUB_OUTPUT
-          ./action-changelog.sh >> $GITHUB_OUTPUT
-          echo 'EOF' >> $GITHUB_OUTPUT
-        if: startsWith(github.ref, 'refs/tags/')
-
-      - name: Create release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: ncipollo/release-action@v1
+      # 正式发布包需在本机完成 Developer ID 签名与 Apple 公证后再手动上传至 GitHub Release；
+      # 因此 CI 仅验证构建并上传未签名校验产物，不在推 tag 时自动创建未公证的 Draft Release。
+      - name: Upload unsigned verification artifact
+        uses: actions/upload-artifact@v6
         with:
-          artifacts: "package/TriFecta.pkg"
-          body: |
-            ${{ steps.release_log.outputs.changelog }}
-          draft: true
-          token: ${{ secrets.GITHUB_TOKEN }}
+          name: TriFecta-${{ github.ref_name }}-unsigned.pkg
+          path: package/Squirrel.pkg
+          retention-days: 30
