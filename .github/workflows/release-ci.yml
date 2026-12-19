@@ -3,9 +3,10 @@ on:
   push:
     tags:
       - '*'
-    branches:
-      - master
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -20,26 +21,29 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
-          submodules: true
 
-      - name: Install SwiftLint
-        run: brew install swiftlint
+      - name: Install SwiftLint, Lua and Periphery
+        run: brew install swiftlint lua periphery
 
       - name: Lint
         run: swiftlint
 
-      - name: Build Squirrel
-        run: ./action-build.sh archive
+      - name: Swift unit tests
+        run: swift test --package-path settings
 
-      - name: Install periphery
-        run: brew install peripheryapp/periphery/periphery
+      - name: Lua regression tests
+        run: lua tests/hyphen_priority_test.lua
+
+      - name: Build Squirrel
+        run: ./action-build.sh package
 
       - name: Check Unused Code
         run: periphery scan --relative-results --skip-build --index-store-path build/Index.noindex/DataStore
 
-      - name: Build changelog
+      - name: Prepare release package and changelog
         id: release_log
         run: |
+          mv package/Squirrel.pkg package/TriFecta.pkg
           echo 'changelog<<EOF' >> $GITHUB_OUTPUT
           ./action-changelog.sh >> $GITHUB_OUTPUT
           echo 'EOF' >> $GITHUB_OUTPUT
@@ -49,19 +53,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: ncipollo/release-action@v1
         with:
-          artifacts: "package/Squirrel-*.pkg"
+          artifacts: "package/TriFecta.pkg"
           body: |
             ${{ steps.release_log.outputs.changelog }}
           draft: true
           token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Create nightly release
-        if: ${{ github.repository == 'rime/squirrel' && github.ref == 'refs/heads/master' }}
-        uses: 'marvinpinto/action-automatic-releases@latest'
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          automatic_release_tag: latest
-          prerelease: true
-          title: "Nightly build"
-          files: |
-            package/Squirrel-*.pkg

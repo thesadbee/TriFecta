@@ -46,6 +46,7 @@ librime: $(RIME_DEPS)
 	$(MAKE) copy-rime-binaries
 
 copy-rime-binaries:
+	mkdir -p lib bin
 	cp -L $(RIME_LIB_DIR)/$(RIME_LIBRARY_FILE_NAME) lib/
 	cp -pR $(RIME_LIB_DIR)/rime-plugins lib/
 	cp $(RIME_BIN_DIR)/rime_deployer bin/
@@ -101,12 +102,10 @@ BUILD_SETTINGS += COMPILER_INDEX_STORE_ENABLE=YES
 
 release: $(DEPS_CHECK)
 	mkdir -p $(DERIVED_DATA_PATH)
-	bash package/add_data_files
 	xcodebuild -project Squirrel.xcodeproj -configuration Release -scheme Squirrel -derivedDataPath $(DERIVED_DATA_PATH) $(BUILD_SETTINGS) build
 
 debug: $(DEPS_CHECK)
 	mkdir -p $(DERIVED_DATA_PATH)
-	bash package/add_data_files
 	xcodebuild -project Squirrel.xcodeproj -configuration Debug -scheme Squirrel -derivedDataPath $(DERIVED_DATA_PATH)  $(BUILD_SETTINGS) build
 
 .PHONY: sparkle copy-sparkle-framework
@@ -137,11 +136,14 @@ clean-sparkle:
 
 .PHONY: package archive
 
-$(PACKAGE):
+$(PACKAGE): release
+	bash settings/scripts/build-app.sh release
+	bash scripts/prepare-package.sh "$(DERIVED_DATA_PATH)"
 ifdef DEV_ID
 	bash package/sign_app "$(DEV_ID)" "$(DERIVED_DATA_PATH)"
 endif
-	bash package/make_package "$(DERIVED_DATA_PATH)"
+	pkgbuild --component "$(DERIVED_DATA_PATH)/Build/Products/Release/Squirrel.app" \
+		--install-location "/Library/Input Methods" --scripts "$(DERIVED_DATA_PATH)/installer-scripts" "$@"
 ifdef DEV_ID
 	productsign --sign "Developer ID Installer: $(DEV_ID)" package/Squirrel.pkg package/Squirrel-signed.pkg
 	rm package/Squirrel.pkg
@@ -150,7 +152,7 @@ ifdef DEV_ID
 	xcrun stapler staple package/Squirrel.pkg
 endif
 
-package: release $(PACKAGE)
+package: $(PACKAGE)
 
 archive: package package/sign_update
 	bash package/make_archive

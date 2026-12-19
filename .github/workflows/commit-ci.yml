@@ -14,14 +14,18 @@ jobs:
 
       - name: Checkout last commit
         uses: actions/checkout@v6
-        with:
-          submodules: true
 
-      - name: Install SwiftLint
-        run: brew install swiftlint
+      - name: Install SwiftLint, Lua and Periphery
+        run: brew install swiftlint lua periphery
 
       - name: Lint
         run: swiftlint
+
+      - name: Swift unit tests
+        run: swift test --package-path settings
+
+      - name: Lua regression tests
+        run: lua tests/hyphen_priority_test.lua
 
       - name: Configure build environment
         run: |
@@ -29,9 +33,6 @@ jobs:
 
       - name: Build Squirrel
         run: ./action-build.sh package
-
-      - name: Install periphery
-        run: brew install peripheryapp/periphery/periphery
 
       - name: Check Unused Code
         run: periphery scan --relative-results --skip-build --index-store-path build/Index.noindex/DataStore

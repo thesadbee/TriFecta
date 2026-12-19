@@ -128,8 +128,8 @@ final class SquirrelInputController: IMKInputController {
       if preedit.isEmpty,
          modifiers.contains(.shift), !modifiers.contains(.control),
          !modifiers.contains(.option), !modifiers.contains(.command),
-         let ch = event.charactersIgnoringModifiers?.first, ch.isLetter {
-        let upper = String(ch).uppercased()
+         let letter = event.charactersIgnoringModifiers?.first, letter.isLetter {
+        let upper = String(letter).uppercased()
         commit(string: upper)
         shiftSupressedUntil = Date().addingTimeInterval(1.0)   // 屏蔽 Shift 切换 1 秒
         handled = true
@@ -163,166 +163,6 @@ final class SquirrelInputController: IMKInputController {
 
     return handled
   }
-
-
-  /// 三色分组递进选字（三模式）。返回 true 表示该键已被三色逻辑消费。
-  /// 命中后调用方应跳过后续 processKey，避免触发键/数字被当作字符输入。
-  private func handleTriColor(keyCode: UInt16, candidateCount: Int) -> Bool {
-    let triEnabled = NSApp.squirrelAppDelegate.config?.getBool("group_colors/enabled") ?? true
-    let triMode = NSApp.squirrelAppDelegate.config?.getString("group_colors/mode") ?? "trigger"
-    let triTriggerKey = Int(NSApp.squirrelAppDelegate.config?.getString("group_colors/trigger_key") ?? "") ?? 50
-    let dwellSecondKey = Int(NSApp.squirrelAppDelegate.config?.getString("group_colors/dwell_second_key") ?? "") ?? 50
-    let dwellThirdKey = Int(NSApp.squirrelAppDelegate.config?.getString("group_colors/dwell_third_key") ?? "") ?? 48
-    let dwellUseDefault = NSApp.squirrelAppDelegate.config?.getBool("group_colors/dwell_use_default_keys_in_group") ?? false
-    let sliderTriggerKey = Int(NSApp.squirrelAppDelegate.config?.getString("group_colors/slider_trigger_key") ?? "") ?? 50
-    let sliderBackKey = Int(NSApp.squirrelAppDelegate.config?.getString("group_colors/slider_back_key") ?? "") ?? 48
-    let groupSize = max(1, Int((Double(candidateCount) / 3.0).rounded(.up)))
-    let groupCount = min(3, (candidateCount + groupSize - 1) / groupSize)
-    let isGroupSel = [18, 19, 20].contains(keyCode)   // 1/2/3
-    let itemNum = Int(keyCode) - 17                    // 18->1, 19->2, 20->3
-
-    // 仅在有候选时处理三色（数字/触发键才与候选绑定）；无候选时放行数字等键，
-    // 避免常驻/滑块模式下无法打出 1/2/3。
-    guard triEnabled, candidateCount > 0 else { return false }
-
-    switch triMode {
-    case "dwell":
-      // ---- 常驻模式：候选出现即开一级菜单，无需触发键 ----
-      if !tildeDown {
-        tildeDown = true
-        tildeGroup = nil
-        NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
-        NSApp.squirrelAppDelegate.panel?.setSelectedGroup(nil)
-      }
-      if tildeGroup == nil {
-        // 一级菜单：前 3 个候选（第1组）用 1 / dwellSecondKey / dwellThirdKey 直接选
-        if keyCode == 18 {
-          _ = selectCandidate(0)
-          finishTriSelect()
-          return true
-        } else if keyCode == dwellSecondKey {
-          _ = selectCandidate(1)
-          finishTriSelect()
-          return true
-        } else if keyCode == dwellThirdKey {
-          _ = selectCandidate(2)
-          finishTriSelect()
-          return true
-        } else if keyCode == 19 || keyCode == 20 {
-          tildeGroup = itemNum - 1
-          NSApp.squirrelAppDelegate.panel?.setSelectedGroup(tildeGroup)
-          return true
-        }
-      } else {
-        // 已进第2/3组二级菜单
-        var consumed = false
-        if dwellUseDefault {
-          if keyCode == 18 {
-            _ = selectCandidate(tildeGroup! * groupSize + 0); consumed = true
-          } else if keyCode == dwellSecondKey {
-            _ = selectCandidate(tildeGroup! * groupSize + 1); consumed = true
-          } else if keyCode == dwellThirdKey {
-            _ = selectCandidate(tildeGroup! * groupSize + 2); consumed = true
-          } else if isGroupSel {
-            _ = selectCandidate(tildeGroup! * groupSize + (itemNum - 1)); consumed = true
-          }
-        } else {
-          if isGroupSel {
-            _ = selectCandidate(tildeGroup! * groupSize + (itemNum - 1)); consumed = true
-          }
-        }
-        if consumed {
-          finishTriSelect()
-          return true
-        }
-        return false
-      }
-      return false
-
-    case "slider":
-      // ---- 滑块模式：常驻显示某组二级菜单，触发键平移组 + 到末尾翻页 ----
-      if keyCode == sliderTriggerKey {
-        if sliderGroupIndex < groupCount - 1 {
-          sliderGroupIndex += 1
-        } else {
-          _ = page(up: false)   // 向后翻页（Rime change_page: backward=false = 下一页，= 键）
-          rimeUpdate()
-          sliderGroupIndex = 0
-        }
-        NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
-        NSApp.squirrelAppDelegate.panel?.setSelectedGroup(sliderGroupIndex)
-        return true
-      }
-      // 回退键：滑块返回上一组（到第一组则保持第一组）
-      if keyCode == sliderBackKey {
-        if sliderGroupIndex > 0 {
-          sliderGroupIndex -= 1
-        } else {
-          _ = page(up: true)   // 已在第一组：回退则向前翻一页（上一组候选）
-          rimeUpdate()
-          sliderGroupIndex = groupCount - 1
-        }
-        NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
-        NSApp.squirrelAppDelegate.panel?.setSelectedGroup(sliderGroupIndex)
-        return true
-      }
-      if !tildeDown {
-        tildeDown = true
-        NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
-        NSApp.squirrelAppDelegate.panel?.setSelectedGroup(sliderGroupIndex)
-      }
-      if isGroupSel {
-        _ = selectCandidate(sliderGroupIndex * groupSize + (itemNum - 1))
-        // 滑块模式：选字后不退出三色，保持常驻并回到第一组，便于连续选字。
-        tildeDown = true
-        sliderGroupIndex = 0
-        NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
-        NSApp.squirrelAppDelegate.panel?.setSelectedGroup(0)
-        return true
-      }
-      return false
-
-    default:
-      // ---- 触发模式：按触发键进入三色，1/2/3 选组/选字 ----
-      if keyCode == triTriggerKey {
-        if !tildeDown {
-          tildeDown = true
-          tildeGroup = nil
-          NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
-          NSApp.squirrelAppDelegate.panel?.setSelectedGroup(nil)
-        } else if tildeGroup != nil {
-          tildeGroup = nil
-          NSApp.squirrelAppDelegate.panel?.setSelectedGroup(nil)
-        } else {
-          tildeDown = false
-          NSApp.squirrelAppDelegate.panel?.setGroupMode(false)
-        }
-        return true
-      }
-      if tildeDown, isGroupSel {
-        if tildeGroup == nil {
-          tildeGroup = itemNum - 1
-          NSApp.squirrelAppDelegate.panel?.setSelectedGroup(tildeGroup)
-        } else {
-          _ = selectCandidate(tildeGroup! * groupSize + (itemNum - 1))
-          finishTriSelect()
-        }
-        return true
-      }
-      if tildeDown, tildeGroup != nil {
-        tildeGroup = nil
-      }
-      return false
-    }
-  }
-
-  /// 选中候选后：清组、退出三色、回到蓝色。
-  private func finishTriSelect() {
-    tildeGroup = nil
-    tildeDown = false
-    NSApp.squirrelAppDelegate.panel?.setGroupMode(false)
-  }
-
 
   func selectCandidate(_ index: Int) -> Bool {
     let success = rimeAPI.select_candidate_on_current_page(session, index)
@@ -563,6 +403,142 @@ final class SquirrelInputController: IMKInputController {
 
   deinit {
     destroySession()
+  }
+}
+
+private extension SquirrelInputController {
+  /// 三色分组递进选字（三模式）。返回 true 表示该键已被三色逻辑消费。
+  /// 命中后调用方应跳过后续 processKey，避免触发键/数字被当作字符输入。
+  func handleTriColor(keyCode: UInt16, candidateCount: Int) -> Bool {
+    let config = NSApp.squirrelAppDelegate.config
+    guard candidateCount > 0, config?.getBool("group_colors/enabled") ?? true else { return false }
+    let groupSize = (candidateCount + 2) / 3
+    let item = (18...20).contains(keyCode) ? Int(keyCode) - 18 : nil  // 数字键 1/2/3
+    switch config?.getString("group_colors/mode") {
+    case "dwell":
+      return handleDwell(keyCode, item: item, groupSize: groupSize)
+    case "slider":
+      let groupCount = min(3, (candidateCount + groupSize - 1) / groupSize)
+      return handleSlider(keyCode, item: item, groupSize: groupSize, groupCount: groupCount)
+    default:
+      return handleTrigger(keyCode, item: item, groupSize: groupSize)
+    }
+  }
+
+  func handleDwell(_ keyCode: UInt16, item: Int?, groupSize: Int) -> Bool {
+    let dwellSecondKey = Int(NSApp.squirrelAppDelegate.config?.getString("group_colors/dwell_second_key") ?? "") ?? 50
+    let dwellThirdKey = Int(NSApp.squirrelAppDelegate.config?.getString("group_colors/dwell_third_key") ?? "") ?? 48
+    let dwellUseDefault = NSApp.squirrelAppDelegate.config?.getBool("group_colors/dwell_use_default_keys_in_group") ?? false
+    if !tildeDown {
+      tildeDown = true
+      tildeGroup = nil
+      NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
+      NSApp.squirrelAppDelegate.panel?.setSelectedGroup(nil)
+    }
+    // 一级菜单和启用默认键的二级菜单都优先匹配自定义选字键。
+    let directKeys = [18, dwellSecondKey, dwellThirdKey]
+    if tildeGroup == nil || dwellUseDefault, let index = directKeys.firstIndex(of: Int(keyCode)) {
+      _ = selectCandidate((tildeGroup ?? 0) * groupSize + index)
+      finishTriSelect()
+      return true
+    }
+    guard let item else { return false }
+    if let group = tildeGroup {
+      _ = selectCandidate(group * groupSize + item)
+      finishTriSelect()
+    } else {
+      tildeGroup = item
+      NSApp.squirrelAppDelegate.panel?.setSelectedGroup(item)
+    }
+    return true
+  }
+
+  func handleSlider(_ keyCode: UInt16, item: Int?, groupSize: Int, groupCount: Int) -> Bool {
+    let sliderTriggerKey = Int(NSApp.squirrelAppDelegate.config?.getString("group_colors/slider_trigger_key") ?? "") ?? 50
+    let sliderBackKey = Int(NSApp.squirrelAppDelegate.config?.getString("group_colors/slider_back_key") ?? "") ?? 48
+    // ---- 滑块模式：常驻显示某组二级菜单，触发键平移组 + 到末尾翻页 ----
+    if keyCode == sliderTriggerKey {
+      if sliderGroupIndex < groupCount - 1 {
+        sliderGroupIndex += 1
+      } else {
+        _ = page(up: false)   // 向后翻页（Rime change_page: backward=false = 下一页，= 键）
+        rimeUpdate()
+        sliderGroupIndex = 0
+      }
+      NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
+      NSApp.squirrelAppDelegate.panel?.setSelectedGroup(sliderGroupIndex)
+      return true
+    }
+    // 回退键：滑块返回上一组（到第一组则保持第一组）
+    if keyCode == sliderBackKey {
+      if sliderGroupIndex > 0 {
+        sliderGroupIndex -= 1
+      } else {
+        _ = page(up: true)   // 已在第一组：回退则向前翻一页（上一组候选）
+        rimeUpdate()
+        sliderGroupIndex = groupCount - 1
+      }
+      NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
+      NSApp.squirrelAppDelegate.panel?.setSelectedGroup(sliderGroupIndex)
+      return true
+    }
+    if !tildeDown {
+      tildeDown = true
+      NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
+      NSApp.squirrelAppDelegate.panel?.setSelectedGroup(sliderGroupIndex)
+    }
+    if let item {
+      _ = selectCandidate(sliderGroupIndex * groupSize + item)
+      // 滑块模式：选字后不退出三色，保持常驻并回到第一组，便于连续选字。
+      tildeDown = true
+      sliderGroupIndex = 0
+      NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
+      NSApp.squirrelAppDelegate.panel?.setSelectedGroup(0)
+      return true
+    }
+    return false
+
+  }
+
+  func handleTrigger(_ keyCode: UInt16, item: Int?, groupSize: Int) -> Bool {
+    let triTriggerKey = Int(NSApp.squirrelAppDelegate.config?.getString("group_colors/trigger_key") ?? "") ?? 50
+    // ---- 触发模式：按触发键进入三色，1/2/3 选组/选字 ----
+    if keyCode == triTriggerKey {
+      if !tildeDown {
+        tildeDown = true
+        tildeGroup = nil
+        NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
+        NSApp.squirrelAppDelegate.panel?.setSelectedGroup(nil)
+      } else if tildeGroup != nil {
+        tildeGroup = nil
+        NSApp.squirrelAppDelegate.panel?.setSelectedGroup(nil)
+      } else {
+        tildeDown = false
+        NSApp.squirrelAppDelegate.panel?.setGroupMode(false)
+      }
+      return true
+    }
+    if tildeDown, let item {
+      if tildeGroup == nil {
+        tildeGroup = item
+        NSApp.squirrelAppDelegate.panel?.setSelectedGroup(tildeGroup)
+      } else {
+        _ = selectCandidate(tildeGroup! * groupSize + item)
+        finishTriSelect()
+      }
+      return true
+    }
+    if tildeDown, tildeGroup != nil {
+      tildeGroup = nil
+    }
+    return false
+  }
+
+  /// 选中候选后：清组、退出三色、回到蓝色。
+  func finishTriSelect() {
+    tildeGroup = nil
+    tildeDown = false
+    NSApp.squirrelAppDelegate.panel?.setGroupMode(false)
   }
 }
 
