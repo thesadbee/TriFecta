@@ -13,24 +13,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if ! xcodebuild -version >/dev/null 2>&1; then
-  if [ -d "/Applications/Xcode-beta.app/Contents/Developer" ]; then
-    echo "==> 当前 xcode-select 未指向完整 Xcode，使用 Xcode-beta 工具链"
-    export DEVELOPER_DIR="/Applications/Xcode-beta.app/Contents/Developer"
-  else
-    echo "未找到可用的 Xcode 工具链（需要完整 Xcode 或 Xcode-beta）" >&2
-    exit 1
-  fi
+if ! xcodebuild -version >/dev/null 2>&1 && [ -d "/Applications/Xcode-beta.app/Contents/Developer" ] && [ -z "${DEVELOPER_DIR:-}" ]; then
+  export DEVELOPER_DIR="/Applications/Xcode-beta.app/Contents/Developer"
 fi
 
 CONFIG="${1:-release}"
 ROOT="$(pwd)"
 SCRATCH="${SCT_SCRATCH:-/tmp/trifecta-settings-build-$(id -u)}"
-WORK="/tmp/TriFectaSettings-build-$(id -u)"
+WORK="$(mktemp -d /tmp/TriFectaSettings-build.XXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
 STAGE="$WORK/TriFectaSettings.app"
 
-rm -rf "$WORK"
-mkdir -p "$WORK" "$STAGE/Contents/MacOS" "$STAGE/Contents/Resources"
+mkdir -p "$STAGE/Contents/MacOS" "$STAGE/Contents/Resources"
 
 build_args=(-c "$CONFIG" --scratch-path "$SCRATCH")
 if [ "${BUILD_UNIVERSAL:-}" = 1 ]; then

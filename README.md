@@ -121,6 +121,32 @@ killall TextInputMenuAgent TextInputSwitcher SystemUIServer 2>/dev/null || true
 
 ## 从源码构建
 
+### 可选的本地构建（CLT）
+
+使用带 Swift 6 的 Command Line Tools 和 Python 3 即可构建当前架构的应用，无需完整 Xcode。保留 Swift 5 语言模式和原有 SwiftPM 清单。在全新克隆的仓库根目录准备依赖（已有依赖时跳过），沿用仓库中的方案和 OpenCC 数据：
+
+```bash
+git clone --depth 1 --branch 1.17.0 https://github.com/rime/librime.git librime
+mkdir -p bin lib Frameworks download
+curl -fL https://github.com/rime/librime/releases/download/1.17.0/rime-33e7814-macOS-universal.tar.bz2 -o download/rime.tar.bz2
+tar -xjf download/rime.tar.bz2 -C librime
+make copy-rime-binaries
+curl -fL https://github.com/sparkle-project/Sparkle/releases/download/2.6.2/Sparkle-2.6.2.tar.xz -o download/sparkle.tar.xz
+tar -xJf download/sparkle.tar.xz -C Frameworks Sparkle.framework
+curl -fL https://raw.githubusercontent.com/rime/plum/b1be1969f914cc005add4090631b855db00c2591/rime-install -o bin/rime-install
+chmod +x bin/rime-install
+```
+
+```bash
+make clt
+python3 -m unittest discover -s tests
+bash scripts/check-app.sh  # 校验签名，在临时目录部署方案并测试输入
+```
+
+产物 `dist/Squirrel.app` 包含设置应用，使用本地 ad-hoc 签名。构建和验证不会安装输入法或修改 `~/Library/Rime`。发布通用安装包仍走下方 Xcode 流程。
+
+### Xcode 构建
+
 TriFecta 基于 [rime/squirrel](https://github.com/rime/squirrel)（GPL-3.0）定制。
 
 - 环境：**Xcode**（14+，macOS 26 beta 亦可）、**cmake**（`brew install cmake`，若手动编译 librime）、**Rime / Squirrel 源码与依赖**
