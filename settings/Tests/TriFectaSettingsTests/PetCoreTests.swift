@@ -12,6 +12,7 @@ final class PetCoreTests: XCTestCase {
     XCTAssertTrue(cfg.enabled)
     XCTAssertEqual(cfg.skinId, "b3b_pixel")
     XCTAssertEqual(cfg.scale, 1.0, accuracy: 0.001)
+    XCTAssertEqual(cfg.cursorOffset, 18.0, accuracy: 0.001)
     XCTAssertTrue(cfg.imeLinkEnabled)
     XCTAssertTrue(cfg.idleEnabled)
     XCTAssertEqual(cfg.idleThresholdSec, 5.0, accuracy: 0.001)
@@ -27,6 +28,7 @@ final class PetCoreTests: XCTestCase {
       enabled: false,
       skinId: "a1b_smooth",
       scale: 9.9,
+      cursorOffset: 120.0,
       imeLinkEnabled: false,
       idleEnabled: true,
       idleThresholdSec: 15,
@@ -38,6 +40,7 @@ final class PetCoreTests: XCTestCase {
     XCTAssertFalse(loaded.enabled)
     XCTAssertEqual(loaded.skinId, "a1b_smooth")
     XCTAssertEqual(loaded.scale, PetConfig.maxScale, accuracy: 0.001)
+    XCTAssertEqual(loaded.cursorOffset, PetConfig.maxCursorOffset, accuracy: 0.001)
     XCTAssertFalse(loaded.imeLinkEnabled)
     XCTAssertEqual(loaded.idleThresholdSec, 15, accuracy: 0.001)
     XCTAssertTrue(loaded.staticMode)
@@ -172,6 +175,10 @@ final class PetCoreTests: XCTestCase {
     XCTAssertEqual(skins[0].interpolation, .nearest)
     XCTAssertEqual(skins[0].clips.count, 28)
     XCTAssertEqual(skins[0].idlePool.count, 16)
+    XCTAssertEqual(skins[0].clips["pop_red"]?.fps, 24)
+    XCTAssertEqual(skins[0].clips["pop_red"]?.frameCount, 10)
+    XCTAssertEqual(skins[0].clips["slider_next"]?.fps, 24)
+    XCTAssertEqual(skins[0].clips["slider_next"]?.frameCount, 8)
 
     XCTAssertEqual(skins[1].id, "a1b_smooth")
     XCTAssertEqual(skins[1].groupLabel, "A 组")

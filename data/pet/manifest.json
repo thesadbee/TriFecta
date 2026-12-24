@@ -26,7 +26,7 @@
   },
   "defaultSkinId" : "b3b_pixel",
   "exporter" : "pet-rig\/export_pet_assets.mjs -> pet-rig\/pack_pet_assets.swift",
-  "generatedAt" : "2026-12-24T04:45:26Z",
+  "generatedAt" : "2026-12-24T06:52:56Z",
   "idleScheduler" : {
     "defaultIdleThresholdSec" : 5,
     "pool" : [
@@ -325,38 +325,38 @@
         "pop_green" : {
           "animatedFile" : "skins\/a1b_smooth\/clips\/pop_green.heics",
           "category" : "keyboard",
-          "durationSec" : 1.25,
+          "durationSec" : 0.41999999999999998,
           "fallback" : "normal",
           "format" : "heics",
-          "fps" : 15,
-          "frameCount" : 19,
+          "fps" : 24,
+          "frameCount" : 10,
           "loop" : false,
           "sourcePixelHeight" : 216,
-          "trigger" : "ime.groupSelect(green) — boomerang + foreground paw-bat"
+          "trigger" : "ime.candidateSelect(green) — crisp boomerang + paw-bat"
         },
         "pop_red" : {
           "animatedFile" : "skins\/a1b_smooth\/clips\/pop_red.heics",
           "category" : "keyboard",
-          "durationSec" : 1.25,
+          "durationSec" : 0.41999999999999998,
           "fallback" : "normal",
           "format" : "heics",
-          "fps" : 15,
-          "frameCount" : 19,
+          "fps" : 24,
+          "frameCount" : 10,
           "loop" : false,
           "sourcePixelHeight" : 216,
-          "trigger" : "ime.groupSelect(red) — rocket launch + steam"
+          "trigger" : "ime.candidateSelect(red) — crisp rocket launch + steam"
         },
         "pop_yellow" : {
           "animatedFile" : "skins\/a1b_smooth\/clips\/pop_yellow.heics",
           "category" : "keyboard",
-          "durationSec" : 1.25,
+          "durationSec" : 0.41999999999999998,
           "fallback" : "normal",
           "format" : "heics",
-          "fps" : 15,
-          "frameCount" : 19,
+          "fps" : 24,
+          "frameCount" : 10,
           "loop" : false,
           "sourcePixelHeight" : 216,
-          "trigger" : "ime.groupSelect(yellow) — 360 flip double-hop"
+          "trigger" : "ime.candidateSelect(yellow) — crisp 360 flip hop"
         },
         "rightDown" : {
           "animatedFile" : "skins\/a1b_smooth\/clips\/rightDown.heics",
@@ -373,26 +373,26 @@
         "slider_next" : {
           "animatedFile" : "skins\/a1b_smooth\/clips\/slider_next.heics",
           "category" : "keyboard",
-          "durationSec" : 0.62,
+          "durationSec" : 0.33000000000000002,
           "fallback" : "normal",
           "format" : "heics",
-          "fps" : 15,
-          "frameCount" : 10,
+          "fps" : 24,
+          "frameCount" : 8,
           "loop" : false,
           "sourcePixelHeight" : 216,
-          "trigger" : "ime.sliderForward (~) — hop + wink"
+          "trigger" : "ime.sliderForward (~) — snappy hop + wink"
         },
         "slider_prev" : {
           "animatedFile" : "skins\/a1b_smooth\/clips\/slider_prev.heics",
           "category" : "keyboard",
-          "durationSec" : 0.62,
+          "durationSec" : 0.33000000000000002,
           "fallback" : "normal",
           "format" : "heics",
-          "fps" : 15,
-          "frameCount" : 10,
+          "fps" : 24,
+          "frameCount" : 8,
           "loop" : false,
           "sourcePixelHeight" : 216,
-          "trigger" : "ime.sliderBackward (Tab) — wheelie + rewind"
+          "trigger" : "ime.sliderBackward (Tab) — snappy wheelie + rewind"
         }
       },
       "displayName" : "流畅线条 · 吐司猫 (A1-b)",
@@ -678,38 +678,38 @@
         "pop_green" : {
           "animatedFile" : "skins\/b3b_pixel\/clips\/pop_green.png",
           "category" : "keyboard",
-          "durationSec" : 1.25,
+          "durationSec" : 0.41999999999999998,
           "fallback" : "normal",
           "format" : "apng",
-          "fps" : 15,
-          "frameCount" : 19,
+          "fps" : 24,
+          "frameCount" : 10,
           "loop" : false,
           "sourcePixelHeight" : 215,
-          "trigger" : "ime.groupSelect(green) — boomerang + foreground paw-bat"
+          "trigger" : "ime.candidateSelect(green) — crisp boomerang + paw-bat"
         },
         "pop_red" : {
           "animatedFile" : "skins\/b3b_pixel\/clips\/pop_red.png",
           "category" : "keyboard",
-          "durationSec" : 1.25,
+          "durationSec" : 0.41999999999999998,
           "fallback" : "normal",
           "format" : "apng",
-          "fps" : 15,
-          "frameCount" : 19,
+          "fps" : 24,
+          "frameCount" : 10,
           "loop" : false,
           "sourcePixelHeight" : 215,
-          "trigger" : "ime.groupSelect(red) — rocket launch + steam"
+          "trigger" : "ime.candidateSelect(red) — crisp rocket launch + steam"
         },
         "pop_yellow" : {
           "animatedFile" : "skins\/b3b_pixel\/clips\/pop_yellow.png",
           "category" : "keyboard",
-          "durationSec" : 1.25,
+          "durationSec" : 0.41999999999999998,
           "fallback" : "normal",
           "format" : "apng",
-          "fps" : 15,
-          "frameCount" : 19,
+          "fps" : 24,
+          "frameCount" : 10,
           "loop" : false,
           "sourcePixelHeight" : 215,
-          "trigger" : "ime.groupSelect(yellow) — 360 flip double-hop"
+          "trigger" : "ime.candidateSelect(yellow) — crisp 360 flip hop"
         },
         "rightDown" : {
           "animatedFile" : "skins\/b3b_pixel\/clips\/rightDown.png",
@@ -726,26 +726,26 @@
         "slider_next" : {
           "animatedFile" : "skins\/b3b_pixel\/clips\/slider_next.png",
           "category" : "keyboard",
-          "durationSec" : 0.62,
+          "durationSec" : 0.33000000000000002,
           "fallback" : "normal",
           "format" : "apng",
-          "fps" : 15,
-          "frameCount" : 10,
+          "fps" : 24,
+          "frameCount" : 8,
           "loop" : false,
           "sourcePixelHeight" : 215,
-          "trigger" : "ime.sliderForward (~) — hop + wink"
+          "trigger" : "ime.sliderForward (~) — snappy hop + wink"
         },
         "slider_prev" : {
           "animatedFile" : "skins\/b3b_pixel\/clips\/slider_prev.png",
           "category" : "keyboard",
-          "durationSec" : 0.62,
+          "durationSec" : 0.33000000000000002,
           "fallback" : "normal",
           "format" : "apng",
-          "fps" : 15,
-          "frameCount" : 10,
+          "fps" : 24,
+          "frameCount" : 8,
           "loop" : false,
           "sourcePixelHeight" : 215,
-          "trigger" : "ime.sliderBackward (Tab) — wheelie + rewind"
+          "trigger" : "ime.sliderBackward (Tab) — snappy wheelie + rewind"
         }
       },
       "displayName" : "彩线像素 · 吐司猫 (B3-b)",

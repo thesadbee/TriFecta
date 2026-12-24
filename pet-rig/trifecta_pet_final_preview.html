@@ -1042,68 +1042,71 @@
       }
     }
 
-    // ---- Slider & Toast Pop-Ups ----
-    if (sim.sliderAnim.t < 0.62) {
-      const p = sim.sliderAnim.t / 0.62;
+    // ---- Slider & Toast Pop-Ups (Snappy fast-typing curves) ----
+    if (sim.sliderAnim.t < 0.33) {
+      const p = sim.sliderAnim.t / 0.33;
       if (sim.sliderAnim.dir > 0) {
-        const hop = Math.sin(Math.min(1, p * 1.35) * Math.PI);
-        m.bodyY -= 15 * hop; m.bodyX += 11 * Math.sin(p * Math.PI); m.bodyRot += 12 * hop;
-        m.headRot += 10 * hop; m.earSpread = -12 * hop; m.leverY = 14 * Math.sin(Math.min(1, p * 1.8) * Math.PI);
-        m.eyeMode = p < 0.72 ? 'wink' : m.eyeMode; m.mouthMode = 'smile';
-        m.shadowScale *= (1 - 0.32 * hop); m.fxSliderFwd = p;
-        m.toast[sim.sliderGroup].y -= 10 * Math.sin(Math.min(1, p * 1.5) * Math.PI);
+        const hop = Math.sin(Math.min(1, p * 1.15) * Math.PI);
+        m.bodyY -= 16 * hop; m.bodyX += 11 * Math.sin(p * Math.PI); m.bodyRot += 13 * hop;
+        m.headRot += 10 * hop; m.earSpread = -12 * hop; m.leverY = 14 * Math.sin(Math.min(1, p * 1.4) * Math.PI);
+        m.eyeMode = p < 0.78 ? 'wink' : m.eyeMode; m.mouthMode = 'smile';
+        m.shadowScale *= (1 - 0.34 * hop); m.fxSliderFwd = p;
+        m.toast[sim.sliderGroup].y -= 12 * Math.sin(Math.min(1, p * 1.2) * Math.PI);
       } else {
-        const hop = Math.sin(Math.min(1, p * 1.3) * Math.PI);
-        m.bodyY -= 13 * hop; m.bodyX -= 10 * Math.sin(p * Math.PI); m.bodyRot -= 18 * hop;
+        const hop = Math.sin(Math.min(1, p * 1.15) * Math.PI);
+        m.bodyY -= 14 * hop; m.bodyX -= 10 * Math.sin(p * Math.PI); m.bodyRot -= 18 * hop;
         m.headRot -= 14 * hop; m.earSpread = 15 * hop; m.tailRot = 32 * hop; m.tailPuff = 1 + 0.28 * hop;
-        m.leverY = -8 * hop; m.eyeMode = p < 0.72 ? 'curious' : m.eyeMode; m.mouthMode = 'o';
-        m.pawMode = 'kick'; m.pawPhase = p * Math.PI * 6;
+        m.leverY = -8 * hop; m.eyeMode = p < 0.78 ? 'curious' : m.eyeMode; m.mouthMode = 'o';
+        m.pawMode = 'kick'; m.pawPhase = p * Math.PI * 5;
         m.shadowScale *= (1 - 0.3 * hop); m.fxSliderBack = p;
-        m.toast[sim.sliderGroup].y -= 11 * Math.sin(Math.min(1, p * 1.5) * Math.PI);
+        m.toast[sim.sliderGroup].y -= 12 * Math.sin(Math.min(1, p * 1.2) * Math.PI);
         m.toast[sim.sliderGroup].rot = -12 * Math.sin(p * Math.PI * 2) * (1 - p);
       }
     }
 
     const pt = sim.popAnim.t;
-    if (sim.popAnim.color && pt < 1.25) {
-      const p = pt / 1.25;
+    if (sim.popAnim.color && pt < 0.42) {
+      const p = pt / 0.42;
       if (sim.popAnim.color === 'red') {
-        if (p < 0.16) {
-          const s = Math.sin((p / 0.16) * Math.PI);
-          m.bodyY += 6 * s; m.bodySX = 1 + 0.12 * s; m.bodySY = 1 - 0.12 * s;
-          m.leverY = 14 * s; m.toast[0].y += 6 * s; m.eyeMode = 'squint';
+        // 极短 1 帧蓄力 → 干脆火箭冲顶 → 利落回弹，零拖尾
+        if (p < 0.08) {
+          const s = Math.sin((p / 0.08) * Math.PI);
+          m.bodyY += 5 * s; m.bodySX = 1 + 0.14 * s; m.bodySY = 1 - 0.14 * s;
+          m.leverY = 14 * s; m.toast[0].y += 4 * s; m.eyeMode = 'squint';
         } else {
-          const k = (p - 0.16) / 0.84;
-          const launch = Math.sin(Math.min(1, k * 1.35) * Math.PI) * Math.exp(-k * 1.1);
-          m.toast[0].y -= 42 * launch;
-          if (k < 0.55) { const st = Math.sin((k / 0.55) * Math.PI); m.toast[0].sx = 1 - 0.12 * st; m.toast[0].sy = 1 + 0.18 * st; }
-          m.bodyY -= 5 * Math.exp(-k * 5.5) * Math.cos(k * 20);
-          m.headRot = -12 * Math.exp(-k * 2.5); m.earSpread = -14 * Math.exp(-k * 2.5);
-          if (k < 0.62) { m.eyeMode = 'star'; m.mouthMode = 'o'; }
-          m.toast[0].fx = k < 0.85 ? k / 0.85 : 0;
+          const k = (p - 0.08) / 0.92;
+          const launch = Math.pow(Math.sin(Math.min(1, k / 0.94) * Math.PI), 0.72);
+          m.toast[0].y -= 48 * launch;
+          if (k < 0.45) { const st = Math.sin((k / 0.45) * Math.PI); m.toast[0].sx = 1 - 0.14 * st; m.toast[0].sy = 1 + 0.22 * st; }
+          m.bodyY -= 6 * Math.exp(-k * 5.0) * Math.cos(k * 16);
+          m.headRot = -13 * Math.exp(-k * 2.8); m.earSpread = -15 * Math.exp(-k * 2.8);
+          if (k < 0.75) { m.eyeMode = 'star'; m.mouthMode = 'o'; }
+          m.toast[0].fx = k < 0.90 ? k / 0.90 : 0;
         }
       } else if (sim.popAnim.color === 'yellow') {
-        const hop1 = p < 0.52 ? Math.sin((p / 0.52) * Math.PI) : 0;
-        const hop2 = (p >= 0.48 && p < 0.88) ? Math.sin(((p - 0.48) / 0.40) * Math.PI) : 0;
-        m.toast[1].y -= (36 * hop1 + 16 * hop2);
-        m.toast[1].rot = p < 0.52 ? (p / 0.52) * 360 : Math.sin((p - 0.52) * Math.PI * 8) * 10 * (1 - p);
-        m.bodyRot += Math.sin(p * Math.PI * 4) * 6 * (1 - p);
-        m.bodyY += Math.sin(p * Math.PI * 4) * 2.5 * (1 - p);
-        if (p < 0.72) { m.eyeMode = 'happy'; m.mouthMode = 'smile'; }
-        m.tailRot = Math.sin(p * Math.PI * 6) * 22;
-        m.toast[1].fx = p > 0.05 && p < 0.92 ? (p - 0.05) / 0.87 : 0;
+        // 干脆主弹跳 + 360° 疾速翻转 + 极短清脆小回弹
+        const hop1 = p < 0.68 ? Math.pow(Math.sin((p / 0.68) * Math.PI), 0.78) : 0;
+        const hop2 = (p >= 0.68 && p < 0.96) ? Math.sin(((p - 0.68) / 0.28) * Math.PI) : 0;
+        m.toast[1].y -= (44 * hop1 + 12 * hop2);
+        m.toast[1].rot = p < 0.68 ? (p / 0.68) * 360 : Math.sin((p - 0.68) * Math.PI * 6) * 8 * (1 - p);
+        m.bodyRot += Math.sin(p * Math.PI * 3) * 7 * (1 - p);
+        m.bodyY -= 4 * Math.sin(Math.min(1, p * 1.4) * Math.PI);
+        if (p < 0.80) { m.eyeMode = 'happy'; m.mouthMode = 'smile'; }
+        m.tailRot = Math.sin(p * Math.PI * 4) * 24;
+        m.toast[1].fx = p > 0.04 && p < 0.94 ? (p - 0.04) / 0.90 : 0;
       } else if (sim.popAnim.color === 'green') {
-        const arc = Math.sin(Math.min(1, p * 1.25) * Math.PI);
-        m.toast[2].y -= 35 * arc;
-        m.toast[2].x += 12 * Math.sin(p * Math.PI * 1.2) * (1 - p * 0.4);
-        m.toast[2].rot = -32 * arc + Math.sin(p * Math.PI * 5) * 7 * (1 - p);
-        if (p < 0.72) {
-          const bk = Math.sin((p / 0.72) * Math.PI);
-          m.headRot = -14 * bk; m.headX = -3 * bk; m.bodyRot = 5 * bk;
-          m.pawMode = 'bat'; m.pawPhase = p * Math.PI * 6;
+        // 闪电弧线弹出 + 前景右爪干脆一拍接住回弹，无死尾
+        const arc = Math.pow(Math.sin(Math.min(1, p / 0.94) * Math.PI), 0.76);
+        m.toast[2].y -= 42 * arc;
+        m.toast[2].x += 14 * Math.sin(Math.min(1, p / 0.94) * Math.PI) * (1 - p * 0.3);
+        m.toast[2].rot = -34 * arc + Math.sin(p * Math.PI * 4) * 7 * (1 - p);
+        if (p < 0.82) {
+          const bk = Math.sin((p / 0.82) * Math.PI);
+          m.headRot = -15 * bk; m.headX = -3.5 * bk; m.bodyRot = 6 * bk;
+          m.pawMode = 'bat'; m.pawPhase = p * Math.PI * 5;
           m.eyeMode = 'wide'; m.mouthMode = 'smile';
         }
-        m.toast[2].fx = p > 0.06 && p < 0.88 ? (p - 0.06) / 0.82 : 0;
+        m.toast[2].fx = p > 0.04 && p < 0.92 ? (p - 0.04) / 0.88 : 0;
       }
     }
     return m;
@@ -2648,11 +2651,11 @@
       }
     } else if (action === 'red' || action === 'yellow' || action === 'green') {
       sim.sliderGroup = action === 'red' ? 0 : action === 'yellow' ? 1 : 2;
-      sim.popAnim = { color: action, t: 1.25 * progress };
-      computedTime = timeSec !== null ? timeSec : 1.25 * progress;
+      sim.popAnim = { color: action, t: 0.42 * progress };
+      computedTime = timeSec !== null ? timeSec : 0.42 * progress;
     } else if (action === 'sliderNext' || action === 'sliderPrev') {
-      sim.sliderAnim = { dir: action === 'sliderNext' ? 1 : -1, t: 0.62 * progress };
-      computedTime = timeSec !== null ? timeSec : 0.62 * progress;
+      sim.sliderAnim = { dir: action === 'sliderNext' ? 1 : -1, t: 0.33 * progress };
+      computedTime = timeSec !== null ? timeSec : 0.33 * progress;
     } else if (state === 'leftHold') {
       computedStress = stressElapsed !== null ? stressElapsed : 1.65 * progress;
       computedTime = timeSec !== null ? timeSec : 1.65 * progress;
@@ -2735,7 +2738,7 @@
       if (sim.sliderAnim.t < 2) sim.sliderAnim.t += dt;
       if (sim.popAnim.t < 2) sim.popAnim.t += dt;
 
-      const busy = sim.mouseState !== 'normal' || sim.sliderAnim.t < 0.65 || sim.popAnim.t < 1.3;
+      const busy = sim.mouseState !== 'normal' || sim.sliderAnim.t < 0.35 || sim.popAnim.t < 0.45;
       if (sim.idleRoutine.type) {
         sim.idleRoutine.t += dt;
         if (sim.idleRoutine.t >= IDLE_DURATION[sim.idleRoutine.type]) {

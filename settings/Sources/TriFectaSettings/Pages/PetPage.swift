@@ -91,7 +91,7 @@ struct PetPage: View {
         .padding(14)
       }
 
-      // 3. 尺寸缩放
+      // 3. 尺寸缩放与光标距离
       SettingCard {
         SettingRow(
           "尺寸缩放",
@@ -101,8 +101,7 @@ struct PetPage: View {
             PetGeometry.baseWindowSize.width * config.scale,
             PetGeometry.baseWindowSize.height * config.scale
           ),
-          icon: "arrow.up.left.and.arrow.down.right",
-          divider: false
+          icon: "arrow.up.left.and.arrow.down.right"
         ) {
           HStack(spacing: 10) {
             Slider(
@@ -121,13 +120,46 @@ struct PetPage: View {
 
             Text(String(format: "%.1f×", config.scale))
               .font(.system(size: 12, design: .monospaced))
-              .frame(width: 38, alignment: .trailing)
+              .frame(width: 42, alignment: .trailing)
 
             Button("恢复默认") {
               config.scale = 1.0
               applyConfigChange()
             }
             .disabled(abs(config.scale - 1.0) < 0.01)
+          }
+        }
+
+        SettingRow(
+          "与光标距离",
+          subtitle: "桌宠相对鼠标右下方的间距（当前 \(Int(config.cursorOffset.rounded())) pt，靠近右/下边缘仍自动规避）",
+          icon: "arrow.left.and.right",
+          divider: false
+        ) {
+          HStack(spacing: 10) {
+            Slider(
+              value: Binding(
+                get: { config.cursorOffset },
+                set: { newVal in
+                  let snapped = (newVal / 2.0).rounded() * 2.0
+                  config.cursorOffset = PetConfig.clampCursorOffset(snapped)
+                  applyConfigChange()
+                }
+              ),
+              in: PetConfig.minCursorOffset...PetConfig.maxCursorOffset,
+              step: 2.0
+            )
+            .frame(width: 150)
+
+            Text("\(Int(config.cursorOffset.rounded())) pt")
+              .font(.system(size: 12, design: .monospaced))
+              .frame(width: 42, alignment: .trailing)
+
+            Button("恢复默认") {
+              config.cursorOffset = PetConfig.defaultCursorOffset
+              applyConfigChange()
+            }
+            .disabled(abs(config.cursorOffset - PetConfig.defaultCursorOffset) < 0.5)
           }
         }
       }

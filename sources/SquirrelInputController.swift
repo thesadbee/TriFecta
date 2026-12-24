@@ -439,16 +439,19 @@ private extension SquirrelInputController {
     let directKeys = [18, dwellSecondKey, dwellThirdKey]
     if tildeGroup == nil || dwellUseDefault, let index = directKeys.firstIndex(of: Int(keyCode)) {
       let selectedGroup = tildeGroup ?? 0
+      // 一级菜单第 1 组整体呈红色胶囊；进入二级菜单后组内按位置红/黄/绿（0/1/2）
+      let toastColor = (tildeGroup == nil) ? 0 : index
       _ = selectCandidate(selectedGroup * groupSize + index)
       finishTriSelect()
-      postPetPop(for: selectedGroup)
+      postPetPop(forColorIndex: toastColor)
       return true
     }
     guard let item else { return false }
     if let group = tildeGroup {
       _ = selectCandidate(group * groupSize + item)
       finishTriSelect()
-      postPetPop(for: group)
+      // 二级菜单内候选按位置红(0)/黄(1)/绿(2)
+      postPetPop(forColorIndex: item)
     } else {
       tildeGroup = item
       NSApp.squirrelAppDelegate.panel?.setSelectedGroup(item)
@@ -501,7 +504,8 @@ private extension SquirrelInputController {
       sliderGroupIndex = 0
       NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
       NSApp.squirrelAppDelegate.panel?.setSelectedGroup(0)
-      postPetPop(for: selectedGroup)
+      // 滑块模式等同直接处于二级菜单：每组内按下 1/2/3 分别对应红(0)/黄(1)/绿(2)
+      postPetPop(forColorIndex: item)
       return true
     }
     return false
@@ -535,7 +539,8 @@ private extension SquirrelInputController {
         let selectedGroup = tildeGroup!
         _ = selectCandidate(selectedGroup * groupSize + item)
         finishTriSelect()
-        postPetPop(for: selectedGroup)
+        // 二级菜单选字：按组内位置红(0)/黄(1)/绿(2)弹出对应吐司
+        postPetPop(forColorIndex: item)
       }
       return true
     }
@@ -545,10 +550,10 @@ private extension SquirrelInputController {
     return false
   }
 
-  /// 向桌宠推送红/黄/绿吐司弹出事件（不阻塞选字主路径）。
-  func postPetPop(for group: Int) {
+  /// 按候选词最终选中时的视觉颜色索引（0=红、1=黄、2=绿）推送吐司弹出事件。
+  func postPetPop(forColorIndex colorIndex: Int) {
     let eventName: String
-    switch group {
+    switch colorIndex {
     case 1: eventName = "pop_yellow"
     case 2: eventName = "pop_green"
     default: eventName = "pop_red"

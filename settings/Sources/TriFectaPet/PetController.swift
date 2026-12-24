@@ -116,7 +116,7 @@ final class PetController {
     if skinChanged {
       loadActiveSkin()
     }
-    if abs(old.scale - latest.scale) > 0.001 {
+    if abs(old.scale - latest.scale) > 0.001 || abs(old.cursorOffset - latest.cursorOffset) > 0.01 {
       window.updateSize(PetGeometry.windowSize(scale: latest.scale))
       reposition(for: NSEvent.mouseLocation, force: true)
     }
@@ -256,10 +256,12 @@ final class PetController {
   private func reposition(for cursor: CGPoint, force: Bool) {
     let screens = NSScreen.screens.map(\.frame)
     let size = PetGeometry.windowSize(scale: config.scale)
+    let offset = CGSize(width: config.cursorOffset, height: config.cursorOffset)
     let result = PetGeometry.placement(
       cursor: cursor,
       windowSize: size,
       screenFrames: screens,
+      offset: offset,
       previousFlippedX: flippedX,
       previousFlippedY: flippedY
     )

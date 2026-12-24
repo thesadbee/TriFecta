@@ -92,30 +92,30 @@ const CLIPS = [
     sample: (i, n) => ({ state: 'drag', sliderGroup: 0, timeSec: (i / n) * 1.0, progress: i / n }),
   },
 
-  // ---- TriFecta Keyboard & Slider Linkage ----
+  // ---- TriFecta Keyboard & Slider Linkage (Snappy 24fps fast-typing timing) ----
   {
-    id: 'pop_red', category: 'keyboard', trigger: 'ime.groupSelect(red) — rocket launch + steam',
-    loop: false, fps: 15, durationSec: 1.25, frameCount: 19, staticIndex: 6,
+    id: 'pop_red', category: 'keyboard', trigger: 'ime.candidateSelect(red) — crisp rocket launch + steam',
+    loop: false, fps: 24, durationSec: 0.42, frameCount: 10, staticIndex: 3,
     sample: (i, n) => ({ state: 'normal', action: 'red', sliderGroup: 0, progress: i / (n - 1) }),
   },
   {
-    id: 'pop_yellow', category: 'keyboard', trigger: 'ime.groupSelect(yellow) — 360 flip double-hop',
-    loop: false, fps: 15, durationSec: 1.25, frameCount: 19, staticIndex: 7,
+    id: 'pop_yellow', category: 'keyboard', trigger: 'ime.candidateSelect(yellow) — crisp 360 flip hop',
+    loop: false, fps: 24, durationSec: 0.42, frameCount: 10, staticIndex: 3,
     sample: (i, n) => ({ state: 'normal', action: 'yellow', sliderGroup: 1, progress: i / (n - 1) }),
   },
   {
-    id: 'pop_green', category: 'keyboard', trigger: 'ime.groupSelect(green) — boomerang + foreground paw-bat',
-    loop: false, fps: 15, durationSec: 1.25, frameCount: 19, staticIndex: 8,
+    id: 'pop_green', category: 'keyboard', trigger: 'ime.candidateSelect(green) — crisp boomerang + paw-bat',
+    loop: false, fps: 24, durationSec: 0.42, frameCount: 10, staticIndex: 4,
     sample: (i, n) => ({ state: 'normal', action: 'green', sliderGroup: 2, progress: i / (n - 1) }),
   },
   {
-    id: 'slider_next', category: 'keyboard', trigger: 'ime.sliderForward (~) — hop + wink',
-    loop: false, fps: 15, durationSec: 0.62, frameCount: 10, staticIndex: 4,
+    id: 'slider_next', category: 'keyboard', trigger: 'ime.sliderForward (~) — snappy hop + wink',
+    loop: false, fps: 24, durationSec: 0.33, frameCount: 8, staticIndex: 3,
     sample: (i, n) => ({ state: 'normal', action: 'sliderNext', sliderGroup: 1, progress: i / (n - 1) }),
   },
   {
-    id: 'slider_prev', category: 'keyboard', trigger: 'ime.sliderBackward (Tab) — wheelie + rewind',
-    loop: false, fps: 15, durationSec: 0.62, frameCount: 10, staticIndex: 4,
+    id: 'slider_prev', category: 'keyboard', trigger: 'ime.sliderBackward (Tab) — snappy wheelie + rewind',
+    loop: false, fps: 24, durationSec: 0.33, frameCount: 8, staticIndex: 3,
     sample: (i, n) => ({ state: 'normal', action: 'sliderPrev', sliderGroup: 0, progress: i / (n - 1) }),
   },
 

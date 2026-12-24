@@ -9,6 +9,9 @@ public struct PetConfig: Codable, Equatable, Sendable {
   public static let smoothSkinId = "a1b_smooth"
   public static let minScale: Double = 0.6
   public static let maxScale: Double = 2.0
+  public static let minCursorOffset: Double = 4.0
+  public static let maxCursorOffset: Double = 80.0
+  public static let defaultCursorOffset: Double = 18.0
 
   /// 是否启用桌面小宠物（默认开启）
   public var enabled: Bool
@@ -16,6 +19,8 @@ public struct PetConfig: Codable, Equatable, Sendable {
   public var skinId: String
   /// 窗口缩放倍数（0.6 ~ 2.0，默认 1.0 对应 145 × 107.5 pt）
   public var scale: Double
+  /// 桌宠相对鼠标光标的间距（4 ~ 80 pt，默认 18 pt）
+  public var cursorOffset: Double
   /// 是否联动输入法红/黄/绿三色选字与滑块前进/回退动作
   public var imeLinkEnabled: Bool
   /// 是否启用闲置随机待机动作池
@@ -31,6 +36,7 @@ public struct PetConfig: Codable, Equatable, Sendable {
     enabled: Bool = true,
     skinId: String = PetConfig.defaultSkinId,
     scale: Double = 1.0,
+    cursorOffset: Double = PetConfig.defaultCursorOffset,
     imeLinkEnabled: Bool = true,
     idleEnabled: Bool = true,
     idleThresholdSec: Double = 5.0,
@@ -40,6 +46,7 @@ public struct PetConfig: Codable, Equatable, Sendable {
     self.enabled = enabled
     self.skinId = skinId.isEmpty ? PetConfig.defaultSkinId : skinId
     self.scale = Self.clampScale(scale)
+    self.cursorOffset = Self.clampCursorOffset(cursorOffset)
     self.imeLinkEnabled = imeLinkEnabled
     self.idleEnabled = idleEnabled
     self.idleThresholdSec = max(2.0, idleThresholdSec)
@@ -53,11 +60,16 @@ public struct PetConfig: Codable, Equatable, Sendable {
     min(maxScale, max(minScale, value))
   }
 
+  public static func clampCursorOffset(_ value: Double) -> Double {
+    min(maxCursorOffset, max(minCursorOffset, value))
+  }
+
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     let enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
     let skinId = try c.decodeIfPresent(String.self, forKey: .skinId) ?? Self.defaultSkinId
     let scale = try c.decodeIfPresent(Double.self, forKey: .scale) ?? 1.0
+    let cursorOffset = try c.decodeIfPresent(Double.self, forKey: .cursorOffset) ?? Self.defaultCursorOffset
     let imeLinkEnabled = try c.decodeIfPresent(Bool.self, forKey: .imeLinkEnabled) ?? true
     let idleEnabled = try c.decodeIfPresent(Bool.self, forKey: .idleEnabled) ?? true
     let idleThresholdSec = try c.decodeIfPresent(Double.self, forKey: .idleThresholdSec) ?? 5.0
@@ -67,6 +79,7 @@ public struct PetConfig: Codable, Equatable, Sendable {
       enabled: enabled,
       skinId: skinId,
       scale: scale,
+      cursorOffset: cursorOffset,
       imeLinkEnabled: imeLinkEnabled,
       idleEnabled: idleEnabled,
       idleThresholdSec: idleThresholdSec,
@@ -126,6 +139,7 @@ public enum PetConfigStore {
     }
     var normalized = config
     normalized.scale = PetConfig.clampScale(config.scale)
+    normalized.cursorOffset = PetConfig.clampCursorOffset(config.cursorOffset)
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
     let data = try encoder.encode(normalized)
