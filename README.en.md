@@ -27,6 +27,20 @@
 
 ---
 
+## ✨ New in v1.1.9: Toast Cat Desktop Pet
+
+TriFecta now ships with a built-in **Toast Cat cursor-following desktop pet** tightly linked to the IME:
+
+- **Tri-color & slider linkage**: pops matching red / yellow / green toast on candidate selection and reacts cleanly to slider group switches;
+- **All 28 animations**: includes mouse reactions (click, hold, right-click, drag) plus 16 playful idle & AI crossover animations, with automatic screen-edge avoidance;
+- **Dual styles & custom skins**: ships with **Group B Pixel Art** (default) and **Group A Smooth**, resizable with adjustable cursor distance, plus custom ZIP skin import (Group C, D…).
+
+<div align="center">
+  <img src="./docs/TriFecta_v1.1.9_Pet_All28_Actions.gif" width="680" alt="TriFecta v1.1.9 Toast Cat Desktop Pet — All 28 Actions" />
+</div>
+
+---
+
 **TriFecta** is a Chinese input method for macOS built on top of **Rime (Squirrel)**. It solves the pain point of native IMEs where candidate indices (7/8/9) sit far to the right — you have to squint at the numbers and reach for the number keys. With tri-color grouping and the `～` key, your fingers never leave `～ 1 2 3`, so you can locate a candidate by color alone.
 
 The project is a customized fork of [rime/squirrel](https://github.com/rime/squirrel) (GPL-3.0), shipped as a signed and notarized `.pkg` that automatically registers the input source after installation.
