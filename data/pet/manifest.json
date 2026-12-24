@@ -1,0 +1,826 @@
+{
+  "brandColors" : {
+    "green" : "#24BD45",
+    "red" : "#F03329",
+    "yellow" : "#F2B800"
+  },
+  "canvas" : {
+    "cursorOffsetRecommendedPt" : {
+      "x" : 18,
+      "y" : 18
+    },
+    "exportScale" : 1,
+    "groundAnchorLogical" : {
+      "x" : 106,
+      "y" : 192
+    },
+    "logicalHeight" : 215,
+    "logicalWidth" : 290,
+    "pixelHeight" : 215,
+    "pixelWidth" : 290,
+    "recommendedWindowSizePt" : {
+      "height" : 107.5,
+      "width" : 145
+    },
+    "transparentBackground" : true
+  },
+  "defaultSkinId" : "b3b_pixel",
+  "exporter" : "pet-rig\/export_pet_assets.mjs -> pet-rig\/pack_pet_assets.swift",
+  "generatedAt" : "2026-12-24T06:52:56Z",
+  "idleScheduler" : {
+    "defaultIdleThresholdSec" : 5,
+    "pool" : [
+      "idle_yawn",
+      "idle_groom",
+      "idle_shake",
+      "idle_nap",
+      "idle_mirror",
+      "idle_standStretch",
+      "idle_toastTruck",
+      "idle_gojoDomain",
+      "idle_mcGolem",
+      "idle_zeldaCup",
+      "idle_roleSwap",
+      "idle_collabClawd",
+      "idle_collabGemini",
+      "idle_collabDragon",
+      "idle_collabWhale",
+      "idle_collabMinis"
+    ],
+    "preventImmediateRepeat" : true
+  },
+  "project" : "TriFecta Desktop Pet",
+  "schemaVersion" : "1.1.0",
+  "skinOrder" : [
+    "b3b_pixel",
+    "a1b_smooth"
+  ],
+  "skins" : {
+    "a1b_smooth" : {
+      "clips" : {
+        "drag" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/drag.heics",
+          "category" : "core",
+          "durationSec" : 1,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 12,
+          "loop" : true,
+          "sourcePixelHeight" : 216,
+          "trigger" : "mouse.leftDragged (dangling paw kick + sweat)"
+        },
+        "idle_collabClawd" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_collabClawd.heics",
+          "category" : "idle_collab",
+          "durationSec" : 4,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 48,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_collabDragon" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_collabDragon.heics",
+          "category" : "idle_collab",
+          "durationSec" : 4.2000000000000002,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 50,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_collabGemini" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_collabGemini.heics",
+          "category" : "idle_collab",
+          "durationSec" : 4,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 48,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_collabMinis" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_collabMinis.heics",
+          "category" : "idle_collab",
+          "durationSec" : 4.4000000000000004,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 53,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_collabWhale" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_collabWhale.heics",
+          "category" : "idle_collab",
+          "durationSec" : 4.2000000000000002,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 50,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_gojoDomain" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_gojoDomain.heics",
+          "category" : "idle_skit",
+          "durationSec" : 4.7999999999999998,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 58,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_groom" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_groom.heics",
+          "category" : "idle_basic",
+          "durationSec" : 2.3999999999999999,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 29,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_mcGolem" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_mcGolem.heics",
+          "category" : "idle_skit",
+          "durationSec" : 5.4000000000000004,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 65,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_mirror" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_mirror.heics",
+          "category" : "idle_basic",
+          "durationSec" : 4.5,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 54,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_nap" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_nap.heics",
+          "category" : "idle_basic",
+          "durationSec" : 3.1000000000000001,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 37,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_roleSwap" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_roleSwap.heics",
+          "category" : "idle_skit",
+          "durationSec" : 4,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 48,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_shake" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_shake.heics",
+          "category" : "idle_basic",
+          "durationSec" : 1.8999999999999999,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 23,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_standStretch" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_standStretch.heics",
+          "category" : "idle_skit",
+          "durationSec" : 3.6000000000000001,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 43,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_toastTruck" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_toastTruck.heics",
+          "category" : "idle_skit",
+          "durationSec" : 4.5999999999999996,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 55,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_yawn" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_yawn.heics",
+          "category" : "idle_basic",
+          "durationSec" : 2.2999999999999998,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 28,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "idle_zeldaCup" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/idle_zeldaCup.heics",
+          "category" : "idle_skit",
+          "durationSec" : 5.4000000000000004,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 65,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "idle.random"
+        },
+        "leftDown" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/leftDown.heics",
+          "category" : "core",
+          "durationSec" : 0.53300000000000003,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 15,
+          "frameCount" : 8,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "mouse.leftDown (quick click slam)"
+        },
+        "leftHold" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/leftHold.heics",
+          "category" : "core",
+          "durationSec" : 1.6499999999999999,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 20,
+          "loop" : true,
+          "sourcePixelHeight" : 216,
+          "trigger" : "mouse.leftHold >= 0.35s (arched-back stress + bold bubbles)"
+        },
+        "normal" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/normal.heics",
+          "category" : "core",
+          "durationSec" : 1,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 12,
+          "loop" : true,
+          "sourcePixelHeight" : 216,
+          "trigger" : "default \/ sliderGroup=0 (Red preheat)"
+        },
+        "normal_green" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/normal_green.heics",
+          "category" : "core",
+          "durationSec" : 1,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 12,
+          "loop" : true,
+          "sourcePixelHeight" : 216,
+          "trigger" : "default \/ sliderGroup=2 (Green preheat)"
+        },
+        "normal_yellow" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/normal_yellow.heics",
+          "category" : "core",
+          "durationSec" : 1,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 12,
+          "loop" : true,
+          "sourcePixelHeight" : 216,
+          "trigger" : "default \/ sliderGroup=1 (Yellow preheat)"
+        },
+        "pop_green" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/pop_green.heics",
+          "category" : "keyboard",
+          "durationSec" : 0.41999999999999998,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 24,
+          "frameCount" : 10,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "ime.candidateSelect(green) — crisp boomerang + paw-bat"
+        },
+        "pop_red" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/pop_red.heics",
+          "category" : "keyboard",
+          "durationSec" : 0.41999999999999998,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 24,
+          "frameCount" : 10,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "ime.candidateSelect(red) — crisp rocket launch + steam"
+        },
+        "pop_yellow" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/pop_yellow.heics",
+          "category" : "keyboard",
+          "durationSec" : 0.41999999999999998,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 24,
+          "frameCount" : 10,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "ime.candidateSelect(yellow) — crisp 360 flip hop"
+        },
+        "rightDown" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/rightDown.heics",
+          "category" : "core",
+          "durationSec" : 1,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 12,
+          "frameCount" : 12,
+          "loop" : true,
+          "sourcePixelHeight" : 216,
+          "trigger" : "mouse.rightDown (green lightning heal + deadpan gum chew)"
+        },
+        "slider_next" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/slider_next.heics",
+          "category" : "keyboard",
+          "durationSec" : 0.33000000000000002,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 24,
+          "frameCount" : 8,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "ime.sliderForward (~) — snappy hop + wink"
+        },
+        "slider_prev" : {
+          "animatedFile" : "skins\/a1b_smooth\/clips\/slider_prev.heics",
+          "category" : "keyboard",
+          "durationSec" : 0.33000000000000002,
+          "fallback" : "normal",
+          "format" : "heics",
+          "fps" : 24,
+          "frameCount" : 8,
+          "loop" : false,
+          "sourcePixelHeight" : 216,
+          "trigger" : "ime.sliderBackward (Tab) — snappy wheelie + rewind"
+        }
+      },
+      "displayName" : "流畅线条 · 吐司猫 (A1-b)",
+      "groupBadge" : "A 组",
+      "id" : "a1b_smooth",
+      "interpolation" : "linear",
+      "note" : "Smooth vector tabby cat & toaster; Minecraft & Obsidian Prism crossover elements intentionally retain crisp pixel styling.",
+      "staticShortcuts" : {
+        "drag" : "skins\/a1b_smooth\/static\/drag.png",
+        "leftDown" : "skins\/a1b_smooth\/static\/leftDown.png",
+        "leftHold" : "skins\/a1b_smooth\/static\/leftHold.png",
+        "normal" : "skins\/a1b_smooth\/static\/normal.png",
+        "rightDown" : "skins\/a1b_smooth\/static\/rightDown.png"
+      },
+      "style" : "vector_smooth"
+    },
+    "b3b_pixel" : {
+      "clips" : {
+        "drag" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/drag.png",
+          "category" : "core",
+          "durationSec" : 1,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 12,
+          "loop" : true,
+          "sourcePixelHeight" : 215,
+          "trigger" : "mouse.leftDragged (dangling paw kick + sweat)"
+        },
+        "idle_collabClawd" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_collabClawd.png",
+          "category" : "idle_collab",
+          "durationSec" : 4,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 48,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_collabDragon" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_collabDragon.png",
+          "category" : "idle_collab",
+          "durationSec" : 4.2000000000000002,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 50,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_collabGemini" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_collabGemini.png",
+          "category" : "idle_collab",
+          "durationSec" : 4,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 48,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_collabMinis" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_collabMinis.png",
+          "category" : "idle_collab",
+          "durationSec" : 4.4000000000000004,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 53,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_collabWhale" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_collabWhale.png",
+          "category" : "idle_collab",
+          "durationSec" : 4.2000000000000002,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 50,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_gojoDomain" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_gojoDomain.png",
+          "category" : "idle_skit",
+          "durationSec" : 4.7999999999999998,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 58,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_groom" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_groom.png",
+          "category" : "idle_basic",
+          "durationSec" : 2.3999999999999999,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 29,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_mcGolem" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_mcGolem.png",
+          "category" : "idle_skit",
+          "durationSec" : 5.4000000000000004,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 65,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_mirror" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_mirror.png",
+          "category" : "idle_basic",
+          "durationSec" : 4.5,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 54,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_nap" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_nap.png",
+          "category" : "idle_basic",
+          "durationSec" : 3.1000000000000001,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 37,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_roleSwap" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_roleSwap.png",
+          "category" : "idle_skit",
+          "durationSec" : 4,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 48,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_shake" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_shake.png",
+          "category" : "idle_basic",
+          "durationSec" : 1.8999999999999999,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 23,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_standStretch" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_standStretch.png",
+          "category" : "idle_skit",
+          "durationSec" : 3.6000000000000001,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 43,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_toastTruck" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_toastTruck.png",
+          "category" : "idle_skit",
+          "durationSec" : 4.5999999999999996,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 55,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_yawn" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_yawn.png",
+          "category" : "idle_basic",
+          "durationSec" : 2.2999999999999998,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 28,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "idle_zeldaCup" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/idle_zeldaCup.png",
+          "category" : "idle_skit",
+          "durationSec" : 5.4000000000000004,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 65,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "idle.random"
+        },
+        "leftDown" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/leftDown.png",
+          "category" : "core",
+          "durationSec" : 0.53300000000000003,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 15,
+          "frameCount" : 8,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "mouse.leftDown (quick click slam)"
+        },
+        "leftHold" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/leftHold.png",
+          "category" : "core",
+          "durationSec" : 1.6499999999999999,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 20,
+          "loop" : true,
+          "sourcePixelHeight" : 215,
+          "trigger" : "mouse.leftHold >= 0.35s (arched-back stress + bold bubbles)"
+        },
+        "normal" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/normal.png",
+          "category" : "core",
+          "durationSec" : 1,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 12,
+          "loop" : true,
+          "sourcePixelHeight" : 215,
+          "trigger" : "default \/ sliderGroup=0 (Red preheat)"
+        },
+        "normal_green" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/normal_green.png",
+          "category" : "core",
+          "durationSec" : 1,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 12,
+          "loop" : true,
+          "sourcePixelHeight" : 215,
+          "trigger" : "default \/ sliderGroup=2 (Green preheat)"
+        },
+        "normal_yellow" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/normal_yellow.png",
+          "category" : "core",
+          "durationSec" : 1,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 12,
+          "loop" : true,
+          "sourcePixelHeight" : 215,
+          "trigger" : "default \/ sliderGroup=1 (Yellow preheat)"
+        },
+        "pop_green" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/pop_green.png",
+          "category" : "keyboard",
+          "durationSec" : 0.41999999999999998,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 24,
+          "frameCount" : 10,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "ime.candidateSelect(green) — crisp boomerang + paw-bat"
+        },
+        "pop_red" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/pop_red.png",
+          "category" : "keyboard",
+          "durationSec" : 0.41999999999999998,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 24,
+          "frameCount" : 10,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "ime.candidateSelect(red) — crisp rocket launch + steam"
+        },
+        "pop_yellow" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/pop_yellow.png",
+          "category" : "keyboard",
+          "durationSec" : 0.41999999999999998,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 24,
+          "frameCount" : 10,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "ime.candidateSelect(yellow) — crisp 360 flip hop"
+        },
+        "rightDown" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/rightDown.png",
+          "category" : "core",
+          "durationSec" : 1,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 12,
+          "frameCount" : 12,
+          "loop" : true,
+          "sourcePixelHeight" : 215,
+          "trigger" : "mouse.rightDown (green lightning heal + deadpan gum chew)"
+        },
+        "slider_next" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/slider_next.png",
+          "category" : "keyboard",
+          "durationSec" : 0.33000000000000002,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 24,
+          "frameCount" : 8,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "ime.sliderForward (~) — snappy hop + wink"
+        },
+        "slider_prev" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/slider_prev.png",
+          "category" : "keyboard",
+          "durationSec" : 0.33000000000000002,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 24,
+          "frameCount" : 8,
+          "loop" : false,
+          "sourcePixelHeight" : 215,
+          "trigger" : "ime.sliderBackward (Tab) — snappy wheelie + rewind"
+        }
+      },
+      "displayName" : "彩线像素 · 吐司猫 (B3-b)",
+      "groupBadge" : "B 组",
+      "id" : "b3b_pixel",
+      "interpolation" : "nearest",
+      "note" : "Integer nearest-neighbor upscaled colored-outline pixel art; render with nearest\/pixelated filtering in macOS CALayer\/NSImageView.",
+      "staticShortcuts" : {
+        "drag" : "skins\/b3b_pixel\/static\/drag.png",
+        "leftDown" : "skins\/b3b_pixel\/static\/leftDown.png",
+        "leftHold" : "skins\/b3b_pixel\/static\/leftHold.png",
+        "normal" : "skins\/b3b_pixel\/static\/normal.png",
+        "rightDown" : "skins\/b3b_pixel\/static\/rightDown.png"
+      },
+      "style" : "pixel_colored_outline"
+    }
+  },
+  "sourceRig" : "pet-rig\/trifecta_pet_final_preview.html",
+  "thirdPartyAttributions" : [
+    {
+      "author" : "RMvdesi",
+      "license" : "GPL-3.0-only",
+      "name" : "Obsidian Prism",
+      "repository" : "https:\/\/github.com\/RMvdesi\/obsidian-prism",
+      "upstreamCreditsToPreserve" : [
+        {
+          "author" : "0DNANCY",
+          "license" : "MIT",
+          "note" : "Pixel mascot rig & animation architecture foundation",
+          "project" : "agy-claude-style"
+        },
+        {
+          "author" : "wp3171216237",
+          "license" : "MIT",
+          "note" : "Deepy DeepSeek whale silhouette & water-spout reference",
+          "project" : "dsh-TUI"
+        }
+      ],
+      "usedAssets" : [
+        "CLAWD_PARTS (Claude Clawd crab)",
+        "CAT_PARTS (Gemini lavender cat)",
+        "DRAGON_PARTS + dragonFlame1 (GPT silver-white dragon)",
+        "WHALE_PARTS + whale_spout (DeepSeek cobalt whale Deepy)",
+        "MINI_SPRITES (mini_cowboy, mini_shades, mini_wizard)"
+      ],
+      "usedFiles" : [
+        "dual-mascot-rig.js"
+      ],
+      "usedInClips" : [
+        "idle_collabClawd",
+        "idle_collabGemini",
+        "idle_collabDragon",
+        "idle_collabWhale",
+        "idle_collabMinis"
+      ]
+    }
+  ],
+  "unimplementedOptionalSlots" : {
+    "note" : "Per 鼠标跟随小宠物-AGY设计需求.md, missing optional slots MUST gracefully fall back to normal without crashing.",
+    "screenEdgeDirections" : [
+      "top",
+      "bottom",
+      "left",
+      "right",
+      "leftTop",
+      "leftBottom",
+      "rightTop",
+      "rightBottom"
+    ],
+    "timeOfDaySlots" : [
+      "time0601",
+      "time0901",
+      "time1201",
+      "time1401",
+      "time1901"
+    ]
+  }
+}

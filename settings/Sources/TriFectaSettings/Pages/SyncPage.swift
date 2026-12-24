@@ -141,6 +141,16 @@ struct SyncPage: View {
           if let gui = result.profile?.guiAppearance {
             themeManager.applySnapshot(gui)
           }
+          if let pet = result.profile?.pet {
+            try? PetConfigStore.save(pet, paths: paths, notify: true)
+            if pet.enabled {
+              _ = PetConfigStore.launchPetIfNeeded(paths: paths)
+            } else {
+              PetConfigStore.terminatePetIfRunning()
+            }
+          } else {
+            PetIPC.postConfigChanged()
+          }
           state.reload()
           // 若系统在此期间已自动拉起 Squirrel，通知其立刻重新加载内存里的 squirrel 配置
           Deployer.notifyReloadIfRunning()

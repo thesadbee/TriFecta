@@ -90,6 +90,7 @@ public enum UninstallError: LocalizedError, Equatable {
 public enum Uninstaller {
   public static let imeBundleID = Deployer.imeBundleID
   public static let settingsBundleID = "im.rime.inputmethod.Squirrel.settings"
+  public static let petBundleID = PetIPC.petBundleID
   public static let lsregisterPath =
     "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
@@ -108,7 +109,7 @@ public enum Uninstaller {
   /// 解析 `lsregister -dump` 输出中匹配指定 Bundle ID 的所有登记路径（自动剥离尾部 `(0x...)`）。
   public static func parseRegisteredBundlePaths(
     fromDump dump: String,
-    bundleIdentifiers: Set<String> = [imeBundleID, settingsBundleID]
+    bundleIdentifiers: Set<String> = [imeBundleID, settingsBundleID, petBundleID]
   ) -> [String] {
     var result: [String] = []
     var seen = Set<String>()
@@ -272,6 +273,7 @@ public enum Uninstaller {
     let lsreg = shellSingleQuote(lsregisterPath)
     let imeID = shellSingleQuote(imeBundleID)
     let settingsID = shellSingleQuote(settingsBundleID)
+    let petID = shellSingleQuote(petBundleID)
     let pidValue = options.settingsPID.map(String.init) ?? ""
     let removeDataFlag = options.removeUserData ? "1" : "0"
     let showDialogFlag = options.showCompletionDialog ? "1" : "0"
@@ -295,6 +297,7 @@ public enum Uninstaller {
     LSREG=\(lsreg)
     IME_BUNDLE_ID=\(imeID)
     SETTINGS_BUNDLE_ID=\(settingsID)
+    PET_BUNDLE_ID=\(petID)
 
     cleanup_self() {
       /bin/rm -rf "$WORK_DIR" >/dev/null 2>&1 || true
@@ -343,13 +346,15 @@ public enum Uninstaller {
     \(hitoolboxJXA)
     JXA
 
-    # 4. 精准终止 Squirrel 与 TriFectaSettings 进程
-    echo "Stopping Squirrel and TriFectaSettings processes"
+    # 4. 精准终止 Squirrel、TriFectaSettings 与 TriFectaPet 进程
+    echo "Stopping Squirrel, TriFectaSettings and TriFectaPet processes"
     /usr/bin/pkill -x Squirrel >/dev/null 2>&1 || true
     /usr/bin/pkill -x TriFectaSettings >/dev/null 2>&1 || true
+    /usr/bin/pkill -x TriFectaPet >/dev/null 2>&1 || true
     /bin/sleep 0.5
     /usr/bin/pkill -9 -x Squirrel >/dev/null 2>&1 || true
     /usr/bin/pkill -9 -x TriFectaSettings >/dev/null 2>&1 || true
+    /usr/bin/pkill -9 -x TriFectaPet >/dev/null 2>&1 || true
 
     # 5. 删除主程序（系统级 + 可能存在的用户级）与 pkg 安装收据
     echo "Removing app bundles"
@@ -366,17 +371,19 @@ public enum Uninstaller {
       echo "Unregistering LaunchServices entries"
       run_as_user "$LSREG" -u "$SYSTEM_APP" >/dev/null 2>&1 || true
       run_as_user "$LSREG" -u "$SYSTEM_APP/Contents/MacOS/TriFectaSettings.app" >/dev/null 2>&1 || true
+      run_as_user "$LSREG" -u "$SYSTEM_APP/Contents/MacOS/TriFectaPet.app" >/dev/null 2>&1 || true
       run_as_user "$LSREG" -u "$USER_APP" >/dev/null 2>&1 || true
       run_as_user "$LSREG" -u "$USER_APP/Contents/MacOS/TriFectaSettings.app" >/dev/null 2>&1 || true
+      run_as_user "$LSREG" -u "$USER_APP/Contents/MacOS/TriFectaPet.app" >/dev/null 2>&1 || true
 
       while IFS= read -r reg_path; do
         if [ -n "$reg_path" ]; then
           echo "  lsregister -u $reg_path"
           run_as_user "$LSREG" -u "$reg_path" >/dev/null 2>&1 || true
         fi
-      done < <(run_as_user "$LSREG" -dump 2>/dev/null | /usr/bin/awk -v id1="$IME_BUNDLE_ID" -v id2="$SETTINGS_BUNDLE_ID" '
+      done < <(run_as_user "$LSREG" -dump 2>/dev/null | /usr/bin/awk -v id1="$IME_BUNDLE_ID" -v id2="$SETTINGS_BUNDLE_ID" -v id3="$PET_BUNDLE_ID" '
         /^-{20,}/ {
-          if ((id == id1 || id == id2) && path != "") print path
+          if ((id == id1 || id == id2 || id == id3) && path != "") print path
           id = ""; path = ""
           next
         }
@@ -393,7 +400,7 @@ public enum Uninstaller {
           id = i
         }
         END {
-          if ((id == id1 || id == id2) && path != "") print path
+          if ((id == id1 || id == id2 || id == id3) && path != "") print path
         }
       ')
     fi
@@ -402,6 +409,7 @@ public enum Uninstaller {
     echo "Cleaning preferences and caches"
     /bin/rm -f "$USER_HOME/Library/Preferences/${IME_BUNDLE_ID}.plist" >/dev/null 2>&1 || true
     /bin/rm -f "$USER_HOME/Library/Preferences/${SETTINGS_BUNDLE_ID}.plist" >/dev/null 2>&1 || true
+    /bin/rm -f "$USER_HOME/Library/Preferences/${PET_BUNDLE_ID}.plist" >/dev/null 2>&1 || true
     /bin/rm -rf "$USER_HOME/Library/Caches/${IME_BUNDLE_ID}"* >/dev/null 2>&1 || true
     /bin/rm -rf "/tmp/rime.squirrel" >/dev/null 2>&1 || true
 

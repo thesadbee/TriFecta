@@ -167,4 +167,6 @@ TriFecta grows with community feedback. If you find a bug or have a feature idea
 
 Special thanks to: [rime/librime](https://github.com/rime/librime) ([佛振](https://github.com/lotem) et al.), [rime/squirrel](https://github.com/rime/squirrel) ([Leo Liu](https://github.com/Lekensteyn) et al.), [rime/plum](https://github.com/rime/plum), [sparkle-project/Sparkle](https://github.com/sparkle-project/Sparkle), and the Rime schema data projects: rime-prelude, rime-luna-pinyin, rime-essay, rime-bopomofo, rime-cangjie, rime-stroke, rime-terra-pinyin, rime-quick, rime-double-pinyin and others.
 
+The Desktop Pet (Toast Cat) AI crossover idle animations (`idle_collabClawd`, `idle_collabGemini`, `idle_collabDragon`, `idle_collabWhale`, `idle_collabMinis`) incorporate pixel-art sprite data from **[Obsidian Prism](https://github.com/RMvdesi/obsidian-prism)** (Copyright © 2026 RMvdesi, GPL-3.0-only), preserving its upstream MIT credits to [0DNANCY/agy-claude-style](https://github.com/0DNANCY/agy-claude-style) and [wp3171216237/dsh-TUI](https://github.com/wp3171216237/dsh-TUI). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full details.
+
 TriFecta's tri-color grouping + `～` precise selection + three modes + settings panel were designed and implemented with the help of **DeepSeek Harness** (an AI coding agent).

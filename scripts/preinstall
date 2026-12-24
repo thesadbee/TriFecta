@@ -9,14 +9,17 @@ set -u
 login_user="$(/usr/bin/stat -f%Su /dev/console 2>/dev/null || true)"
 
 if [ -n "${login_user}" ] && [ "${login_user}" != "root" ]; then
+    /usr/bin/sudo -u "${login_user}" /usr/bin/pkill -x TriFectaPet >/dev/null 2>&1 || true
     /usr/bin/sudo -u "${login_user}" /usr/bin/pkill -x TriFectaSettings >/dev/null 2>&1 || true
     /usr/bin/sudo -u "${login_user}" /usr/bin/pkill -x Squirrel >/dev/null 2>&1 || true
 else
+    /usr/bin/pkill -x TriFectaPet >/dev/null 2>&1 || true
     /usr/bin/pkill -x TriFectaSettings >/dev/null 2>&1 || true
     /usr/bin/pkill -x Squirrel >/dev/null 2>&1 || true
 fi
 
 /bin/sleep 0.5
+/usr/bin/pkill -9 -x TriFectaPet >/dev/null 2>&1 || true
 /usr/bin/pkill -9 -x TriFectaSettings >/dev/null 2>&1 || true
 /usr/bin/pkill -9 -x Squirrel >/dev/null 2>&1 || true
 

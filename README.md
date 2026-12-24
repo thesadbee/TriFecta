@@ -193,4 +193,6 @@ TriFecta 的进步离不开社区的反馈与贡献。如果遇到 Bug 或有新
 
 特别感谢：[rime/librime](https://github.com/rime/librime)（[佛振](https://github.com/lotem) 等）、[rime/squirrel](https://github.com/rime/squirrel)（[Leo Liu](https://github.com/Lekensteyn) 等）、[rime/plum](https://github.com/rime/plum)、[sparkle-project/Sparkle](https://github.com/sparkle-project/Sparkle) 及 rime-prelude / rime-luna-pinyin / rime-essay / rime-bopomofo / rime-cangjie / rime-stroke / rime-terra-pinyin / rime-quick / rime-double-pinyin 等方案数据。
 
+桌面小宠物（吐司猫）AI 联动像素待机动作（`idle_collabClawd`、`idle_collabGemini`、`idle_collabDragon`、`idle_collabWhale`、`idle_collabMinis`）引用了 **[Obsidian Prism（黑曜棱镜）](https://github.com/RMvdesi/obsidian-prism)**（Copyright © 2026 RMvdesi，GPL-3.0-only）的像素形象数据，并保留其上游 MIT 致谢：[0DNANCY/agy-claude-style](https://github.com/0DNANCY/agy-claude-style) 与 [wp3171216237/dsh-TUI](https://github.com/wp3171216237/dsh-TUI)。完整第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
 TriFecta 的三色分组 + `～` 精准选字 + 三模式 + 设置面板等功能由 **DeepSeek Harness**（AI 编程代理）协助设计与实现。

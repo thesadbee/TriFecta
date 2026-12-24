@@ -50,6 +50,7 @@ public struct TriFectaProfileSnapshot: Codable, Equatable {
   /// schemaID -> ("switchIndex" -> resetValue)
   public var switchResets: [String: [String: Int]]?
   public var guiAppearance: GuiAppearanceSnapshot?
+  public var pet: PetConfig?
   public var includedConfigFiles: [String]
 
   public init(
@@ -61,6 +62,7 @@ public struct TriFectaProfileSnapshot: Codable, Equatable {
     schemaListCustomized: Bool? = nil,
     switchResets: [String: [String: Int]]? = nil,
     guiAppearance: GuiAppearanceSnapshot? = nil,
+    pet: PetConfig? = nil,
     includedConfigFiles: [String] = []
   ) {
     self.formatVersion = formatVersion
@@ -71,6 +73,7 @@ public struct TriFectaProfileSnapshot: Codable, Equatable {
     self.schemaListCustomized = schemaListCustomized
     self.switchResets = switchResets
     self.guiAppearance = guiAppearance
+    self.pet = pet
     self.includedConfigFiles = includedConfigFiles
   }
 }
@@ -155,7 +158,10 @@ public enum InputStateBackup {
   }
 
   public static func isManagedConfigFile(_ fileName: String) -> Bool {
-    if fileName == "squirrel.yaml" || fileName == "squirrel.custom.yaml" || fileName == "default.custom.yaml" {
+    if fileName == "squirrel.yaml"
+        || fileName == "squirrel.custom.yaml"
+        || fileName == "default.custom.yaml"
+        || fileName == PetConfigStore.fileName {
       return true
     }
     return fileName.hasSuffix(".custom.yaml") && !fileName.hasPrefix(".")
@@ -227,6 +233,12 @@ public enum InputStateBackup {
         return out
       }
 
+      let petSnapshot: PetConfig? = {
+        let petURL = effectiveUserDir.appendingPathComponent(PetConfigStore.fileName)
+        guard fm.fileExists(atPath: petURL.path) else { return nil }
+        return PetConfigStore.load(from: petURL)
+      }()
+
       let profile = TriFectaProfileSnapshot(
         style: model?.style,
         groupColors: model?.groupColors,
@@ -234,6 +246,7 @@ public enum InputStateBackup {
         schemaListCustomized: model?.schemaListCustomized,
         switchResets: encodedResets,
         guiAppearance: guiAppearance,
+        pet: petSnapshot,
         includedConfigFiles: configFiles
       )
       let encoder = JSONEncoder()

@@ -46,7 +46,38 @@ public struct ConfigPaths: Equatable, Sendable {
       .appendingPathComponent("Info.plist")
   }
 
+  /// 桌宠助手应用路径（内嵌于输入法包 Contents/MacOS/TriFectaPet.app）
+  public var petAppURL: URL {
+    imeAppURL.appendingPathComponent("Contents", isDirectory: true)
+      .appendingPathComponent("MacOS", isDirectory: true)
+      .appendingPathComponent("TriFectaPet.app", isDirectory: true)
+  }
+
+  /// 内置桌宠素材目录（优先输入法包内 TriFectaPet.app，其次主包 Resources/pet，开发态兜底）
+  public var petBuiltInAssetsDir: URL {
+    let fm = FileManager.default
+    let candidates: [URL] = [
+      petAppURL.appendingPathComponent("Contents/Resources/pet", isDirectory: true),
+      imeAppURL.appendingPathComponent("Contents/Resources/pet", isDirectory: true),
+      Bundle.main.resourceURL?.appendingPathComponent("pet", isDirectory: true),
+    ].compactMap { $0 }
+    for url in candidates {
+      if fm.fileExists(atPath: url.appendingPathComponent("manifest.json").path) {
+        return url
+      }
+    }
+    return candidates[0]
+  }
+
   // MARK: 用户配置文件
+
+  public var petConfigFile: URL {
+    userDir.appendingPathComponent(PetConfigStore.fileName)
+  }
+
+  public var petCustomSkinsDir: URL {
+    userDir.appendingPathComponent("pet_skins", isDirectory: true)
+  }
 
   public var userSquirrelYaml: URL {
     userDir.appendingPathComponent("squirrel.yaml")
