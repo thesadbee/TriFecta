@@ -438,17 +438,21 @@ private extension SquirrelInputController {
     // 一级菜单和启用默认键的二级菜单都优先匹配自定义选字键。
     let directKeys = [18, dwellSecondKey, dwellThirdKey]
     if tildeGroup == nil || dwellUseDefault, let index = directKeys.firstIndex(of: Int(keyCode)) {
-      _ = selectCandidate((tildeGroup ?? 0) * groupSize + index)
+      let selectedGroup = tildeGroup ?? 0
+      _ = selectCandidate(selectedGroup * groupSize + index)
       finishTriSelect()
+      postPetPop(for: selectedGroup)
       return true
     }
     guard let item else { return false }
     if let group = tildeGroup {
       _ = selectCandidate(group * groupSize + item)
       finishTriSelect()
+      postPetPop(for: group)
     } else {
       tildeGroup = item
       NSApp.squirrelAppDelegate.panel?.setSelectedGroup(item)
+      NSApp.squirrelAppDelegate.postPetIMEEvent("preheat", group: item)
     }
     return true
   }
@@ -467,6 +471,7 @@ private extension SquirrelInputController {
       }
       NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
       NSApp.squirrelAppDelegate.panel?.setSelectedGroup(sliderGroupIndex)
+      NSApp.squirrelAppDelegate.postPetIMEEvent("slider_next", group: sliderGroupIndex)
       return true
     }
     // 回退键：滑块返回上一组（到第一组则保持第一组）
@@ -480,6 +485,7 @@ private extension SquirrelInputController {
       }
       NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
       NSApp.squirrelAppDelegate.panel?.setSelectedGroup(sliderGroupIndex)
+      NSApp.squirrelAppDelegate.postPetIMEEvent("slider_prev", group: sliderGroupIndex)
       return true
     }
     if !tildeDown {
@@ -488,12 +494,14 @@ private extension SquirrelInputController {
       NSApp.squirrelAppDelegate.panel?.setSelectedGroup(sliderGroupIndex)
     }
     if let item {
-      _ = selectCandidate(sliderGroupIndex * groupSize + item)
+      let selectedGroup = sliderGroupIndex
+      _ = selectCandidate(selectedGroup * groupSize + item)
       // 滑块模式：选字后不退出三色，保持常驻并回到第一组，便于连续选字。
       tildeDown = true
       sliderGroupIndex = 0
       NSApp.squirrelAppDelegate.panel?.setGroupMode(true)
       NSApp.squirrelAppDelegate.panel?.setSelectedGroup(0)
+      postPetPop(for: selectedGroup)
       return true
     }
     return false
@@ -522,9 +530,12 @@ private extension SquirrelInputController {
       if tildeGroup == nil {
         tildeGroup = item
         NSApp.squirrelAppDelegate.panel?.setSelectedGroup(tildeGroup)
+        NSApp.squirrelAppDelegate.postPetIMEEvent("preheat", group: item)
       } else {
-        _ = selectCandidate(tildeGroup! * groupSize + item)
+        let selectedGroup = tildeGroup!
+        _ = selectCandidate(selectedGroup * groupSize + item)
         finishTriSelect()
+        postPetPop(for: selectedGroup)
       }
       return true
     }
@@ -532,6 +543,17 @@ private extension SquirrelInputController {
       tildeGroup = nil
     }
     return false
+  }
+
+  /// 向桌宠推送红/黄/绿吐司弹出事件（不阻塞选字主路径）。
+  func postPetPop(for group: Int) {
+    let eventName: String
+    switch group {
+    case 1: eventName = "pop_yellow"
+    case 2: eventName = "pop_green"
+    default: eventName = "pop_red"
+    }
+    NSApp.squirrelAppDelegate.postPetIMEEvent(eventName, group: 0)
   }
 
   /// 选中候选后：清组、退出三色、回到蓝色。

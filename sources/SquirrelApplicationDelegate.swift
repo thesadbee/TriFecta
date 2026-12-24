@@ -21,6 +21,8 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
   var enableNotifications = false
   var showStatusIcon: Bool = true
   var statusItem: NSStatusItem?
+  private var petEnabled: Bool = true
+  private var petLinkEnabled: Bool = true
   let updateController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
   var supportsGentleScheduledUpdateReminders: Bool {
     true
@@ -59,6 +61,7 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
     panel = SquirrelPanel(position: .zero)
     refreshStatusItem()
     addObservers()
+    refreshPetConfigAndLifecycle()
   }
 
   func applicationWillTerminate(_ notification: Notification) {
@@ -242,6 +245,9 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
     // the next activation. Deliver immediately instead.
     notifCenter.addObserver(self, selector: #selector(inputSourceChanged(_:)),
                             name: .init(kTISNotifySelectedKeyboardInputSourceChanged as String),
+                            object: nil, suspensionBehavior: .deliverImmediately)
+    notifCenter.addObserver(self, selector: #selector(petConfigChanged(_:)),
+                            name: .init("com.trifecta.pet.configChanged"),
                             object: nil, suspensionBehavior: .deliverImmediately)
   }
 
@@ -445,6 +451,50 @@ private extension SquirrelApplicationDelegate {
         print("Error creating user data directory: \(path.path())")
       }
     }
+  }
+
+  @objc func petConfigChanged(_: Notification) {
+    DispatchQueue.main.async { [weak self] in
+      self?.refreshPetConfigAndLifecycle()
+    }
+  }
+
+  func refreshPetConfigAndLifecycle() {
+    let configURL = SquirrelApp.userDir.appendingPathComponent("trifecta_pet.json")
+    var enabled = true
+    var linkEnabled = true
+    if let data = try? Data(contentsOf: configURL),
+       let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+      if let val = obj["enabled"] as? Bool { enabled = val }
+      if let link = obj["imeLinkEnabled"] as? Bool { linkEnabled = link }
+    }
+    petEnabled = enabled
+    petLinkEnabled = linkEnabled
+    guard enabled else { return }
+
+    let petBundleID = "im.rime.inputmethod.Squirrel.pet"
+    if !NSRunningApplication.runningApplications(withBundleIdentifier: petBundleID).isEmpty {
+      return
+    }
+    let petAppURL = Bundle.main.bundleURL
+      .appendingPathComponent("Contents/MacOS/TriFectaPet.app", isDirectory: true)
+    guard FileManager.default.fileExists(atPath: petAppURL.path) else { return }
+    let openConfig = NSWorkspace.OpenConfiguration()
+    openConfig.activates = false
+    openConfig.addsToRecentItems = false
+    NSWorkspace.shared.openApplication(at: petAppURL, configuration: openConfig, completionHandler: nil)
+  }
+}
+
+extension SquirrelApplicationDelegate {
+  func postPetIMEEvent(_ eventName: String, group: Int) {
+    guard petEnabled && petLinkEnabled else { return }
+    DistributedNotificationCenter.default().postNotificationName(
+      .init("com.trifecta.pet.imeEvent"),
+      object: nil,
+      userInfo: ["event": eventName, "group": group],
+      deliverImmediately: true
+    )
   }
 }
 

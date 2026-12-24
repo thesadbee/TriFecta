@@ -22,18 +22,20 @@ run_as_user() {
 
 run_as_user /usr/bin/pkill -x Squirrel >/dev/null 2>&1 || true
 run_as_user /usr/bin/pkill -x TriFectaSettings >/dev/null 2>&1 || true
+run_as_user /usr/bin/pkill -x TriFectaPet >/dev/null 2>&1 || true
 
 # 清理指向非安装目录的幽灵 LaunchServices 记录，并确保当前安装目录完成登记
 if [ -x "${lsregister}" ]; then
     while IFS= read -r reg_path; do
         if [ -n "${reg_path}" ] \
             && [ "${reg_path}" != "${squirrel_app_root}" ] \
-            && [ "${reg_path}" != "${squirrel_app_root}/Contents/MacOS/TriFectaSettings.app" ]; then
+            && [ "${reg_path}" != "${squirrel_app_root}/Contents/MacOS/TriFectaSettings.app" ] \
+            && [ "${reg_path}" != "${squirrel_app_root}/Contents/MacOS/TriFectaPet.app" ]; then
             run_as_user "${lsregister}" -u "${reg_path}" >/dev/null 2>&1 || true
         fi
     done < <(run_as_user "${lsregister}" -dump 2>/dev/null | /usr/bin/awk '
         /^-{20,}/ {
-            if ((id == "im.rime.inputmethod.Squirrel" || id == "im.rime.inputmethod.Squirrel.settings") && path != "") print path
+            if ((id == "im.rime.inputmethod.Squirrel" || id == "im.rime.inputmethod.Squirrel.settings" || id == "im.rime.inputmethod.Squirrel.pet") && path != "") print path
             id = ""; path = ""
             next
         }
@@ -50,7 +52,7 @@ if [ -x "${lsregister}" ]; then
             id = i
         }
         END {
-            if ((id == "im.rime.inputmethod.Squirrel" || id == "im.rime.inputmethod.Squirrel.settings") && path != "") print path
+            if ((id == "im.rime.inputmethod.Squirrel" || id == "im.rime.inputmethod.Squirrel.settings" || id == "im.rime.inputmethod.Squirrel.pet") && path != "") print path
         }
     ')
     run_as_user "${lsregister}" -f "${squirrel_app_root}" >/dev/null 2>&1 || true

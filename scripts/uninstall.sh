@@ -48,6 +48,7 @@ USER_DATA="$USER_HOME/Library/Rime"
 LSREG="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 IME_BUNDLE_ID="im.rime.inputmethod.Squirrel"
 SETTINGS_BUNDLE_ID="im.rime.inputmethod.Squirrel.settings"
+PET_BUNDLE_ID="im.rime.inputmethod.Squirrel.pet"
 
 run_as_user() {
     if [ -n "$LOGIN_UID" ] && /bin/launchctl asuser "$LOGIN_UID" /usr/bin/true >/dev/null 2>&1; then
@@ -132,12 +133,14 @@ if (current && !current.isNil()) {
 }
 JXA
 
-echo ">>> 3. 结束 Squirrel 与 TriFectaSettings 进程"
+echo ">>> 3. 结束 Squirrel、TriFectaSettings 与 TriFectaPet 进程"
 /usr/bin/pkill -x Squirrel >/dev/null 2>&1 || true
 /usr/bin/pkill -x TriFectaSettings >/dev/null 2>&1 || true
+/usr/bin/pkill -x TriFectaPet >/dev/null 2>&1 || true
 /bin/sleep 0.5
 /usr/bin/pkill -9 -x Squirrel >/dev/null 2>&1 || true
 /usr/bin/pkill -9 -x TriFectaSettings >/dev/null 2>&1 || true
+/usr/bin/pkill -9 -x TriFectaPet >/dev/null 2>&1 || true
 
 echo ">>> 4. 删除输入法本体与 pkg 收据"
 /bin/rm -rf "$SYSTEM_APP" "$USER_APP"
@@ -147,16 +150,18 @@ echo ">>> 5. 清理 LaunchServices 注册记录（消除系统设置幽灵项）
 if [ -x "$LSREG" ]; then
     run_as_user "$LSREG" -u "$SYSTEM_APP" >/dev/null 2>&1 || true
     run_as_user "$LSREG" -u "$SYSTEM_APP/Contents/MacOS/TriFectaSettings.app" >/dev/null 2>&1 || true
+    run_as_user "$LSREG" -u "$SYSTEM_APP/Contents/MacOS/TriFectaPet.app" >/dev/null 2>&1 || true
     run_as_user "$LSREG" -u "$USER_APP" >/dev/null 2>&1 || true
     run_as_user "$LSREG" -u "$USER_APP/Contents/MacOS/TriFectaSettings.app" >/dev/null 2>&1 || true
+    run_as_user "$LSREG" -u "$USER_APP/Contents/MacOS/TriFectaPet.app" >/dev/null 2>&1 || true
     while IFS= read -r reg_path; do
         if [ -n "$reg_path" ]; then
             echo "  注销: $reg_path"
             run_as_user "$LSREG" -u "$reg_path" >/dev/null 2>&1 || true
         fi
-    done < <(run_as_user "$LSREG" -dump 2>/dev/null | /usr/bin/awk -v id1="$IME_BUNDLE_ID" -v id2="$SETTINGS_BUNDLE_ID" '
+    done < <(run_as_user "$LSREG" -dump 2>/dev/null | /usr/bin/awk -v id1="$IME_BUNDLE_ID" -v id2="$SETTINGS_BUNDLE_ID" -v id3="$PET_BUNDLE_ID" '
         /^-{20,}/ {
-            if ((id == id1 || id == id2) && path != "") print path
+            if ((id == id1 || id == id2 || id == id3) && path != "") print path
             id = ""; path = ""
             next
         }
@@ -173,14 +178,15 @@ if [ -x "$LSREG" ]; then
             id = i
         }
         END {
-            if ((id == id1 || id == id2) && path != "") print path
+            if ((id == id1 || id == id2 || id == id3) && path != "") print path
         }
     ')
 fi
 
 echo ">>> 6. 清理偏好设置与缓存"
 /bin/rm -f "$USER_HOME/Library/Preferences/${IME_BUNDLE_ID}.plist" \
-           "$USER_HOME/Library/Preferences/${SETTINGS_BUNDLE_ID}.plist"
+           "$USER_HOME/Library/Preferences/${SETTINGS_BUNDLE_ID}.plist" \
+           "$USER_HOME/Library/Preferences/${PET_BUNDLE_ID}.plist"
 /bin/rm -rf "$USER_HOME/Library/Caches/${IME_BUNDLE_ID}"* "/tmp/rime.squirrel"
 
 if [ "$REMOVE_USER_DATA" -eq 1 ]; then

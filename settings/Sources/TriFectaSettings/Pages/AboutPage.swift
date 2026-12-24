@@ -14,6 +14,7 @@ struct AboutPage: View {
   @ObservedObject var updater: AboutUpdateModel
   @Binding var autoCheck: Bool
   @State private var showingUninstallSheet = false
+  @State private var showingAcknowledgmentsSheet = false
   @State private var removeUserData = false
   @State private var uninstalling = false
   @State private var uninstallError: String?
@@ -114,8 +115,16 @@ struct AboutPage: View {
         SettingRow("GitHub 仓库", icon: "arrow.up.right.square") {
           Button("打开") { open(Links.repo) }
         }
-        SettingRow("Rime Wiki（上游文档）", icon: "book", divider: false) {
+        SettingRow("Rime Wiki（上游文档）", icon: "book") {
           Button("打开") { open("https://github.com/rime/home/wiki") }
+        }
+        SettingRow(
+          "开源协议与第三方致谢",
+          subtitle: "含 Rime / Squirrel / Sparkle 与桌宠联动素材 Obsidian Prism（黑曜棱镜 · GPL-3.0）及上游 MIT 致谢",
+          icon: "heart.text.square",
+          divider: false
+        ) {
+          Button("查看致谢") { showingAcknowledgmentsSheet = true }
         }
       }
 
@@ -151,6 +160,12 @@ struct AboutPage: View {
       }
     }
     .task { await updater.checkSquirrel() }
+    .sheet(isPresented: $showingAcknowledgmentsSheet) {
+      AcknowledgmentsSheet(
+        onOpenURL: { open($0) },
+        onClose: { showingAcknowledgmentsSheet = false }
+      )
+    }
     .sheet(isPresented: $showingUninstallSheet) {
       UninstallConfirmSheet(
         removeUserData: $removeUserData,
@@ -192,6 +207,99 @@ struct AboutPage: View {
         }
       }
     }
+  }
+}
+
+private struct AcknowledgmentsSheet: View {
+  let onOpenURL: (String) -> Void
+  let onClose: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      HStack {
+        Text("开源协议与第三方致谢")
+          .font(.system(size: 15, weight: .semibold))
+        Spacer()
+        Button("关闭") { onClose() }
+      }
+
+      ScrollView {
+        VStack(alignment: .leading, spacing: 14) {
+          sectionBox(
+            title: "桌面小宠物（吐司猫）AI 联动像素形象 — Obsidian Prism",
+            badge: "GPL-3.0-only",
+            body: """
+            Copyright © 2026 RMvdesi（github.com/RMvdesi/obsidian-prism）
+            以下 5 组桌宠 AI 联动待机动作引用了 Obsidian Prism（黑曜棱镜，dual-mascot-rig.js）的像素造型数据，与 TriFecta（GPL-3.0）协议完全兼容：
+            • CLAWD_PARTS（Claude 蟹 Clawd）→ idle_collabClawd
+            • CAT_PARTS（Gemini 紫猫）→ idle_collabGemini
+            • DRAGON_PARTS & dragonFlame1（GPT 白龙）→ idle_collabDragon
+            • WHALE_PARTS & whale_spout（DeepSeek 蓝鲸 Deepy）→ idle_collabWhale
+            • MINI_SPRITES（牛仔 / 墨镜 / 法师三小只）→ idle_collabMinis
+            """,
+            linkLabel: "打开 Obsidian Prism 仓库",
+            linkURL: "https://github.com/RMvdesi/obsidian-prism"
+          )
+
+          sectionBox(
+            title: "Obsidian Prism 上游致谢保留",
+            badge: "MIT License",
+            body: """
+            • 0DNANCY/agy-claude-style（MIT）：像素桌宠骨架与动画架构基础。
+            • wp3171216237/dsh-TUI（MIT）：DeepSeek 蓝鲸 Deepy 剪影与喷水造型参考。
+            """,
+            linkLabel: "打开 agy-claude-style",
+            linkURL: "https://github.com/0DNANCY/agy-claude-style"
+          )
+
+          sectionBox(
+            title: "核心输入法引擎与框架",
+            badge: "GPL-3.0 / BSD / MIT",
+            body: """
+            • Rime / librime（BSD-3-Clause）与 Squirrel 鼠鬚管（GPL-3.0）
+            • Plum（東風破）及各开源拼音/字形方案词库
+            • Sparkle（MIT）、Yams（MIT）
+            """,
+            linkLabel: "打开 rime/squirrel",
+            linkURL: "https://github.com/rime/squirrel"
+          )
+        }
+      }
+    }
+    .padding(18)
+    .frame(width: 580, height: 460)
+  }
+
+  private func sectionBox(
+    title: String,
+    badge: String,
+    body: String,
+    linkLabel: String,
+    linkURL: String
+  ) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      HStack {
+        Text(title)
+          .font(.system(size: 13, weight: .semibold))
+        Spacer()
+        Text(badge)
+          .font(.system(size: 10, weight: .medium, design: .monospaced))
+          .padding(.horizontal, 6)
+          .padding(.vertical, 2)
+          .background(Capsule().fill(Color.primary.opacity(0.08)))
+      }
+      Text(body)
+        .font(.system(size: 11.5))
+        .foregroundColor(.secondary)
+        .textSelection(.enabled)
+      Button(linkLabel) { onOpenURL(linkURL) }
+        .font(.system(size: 11.5))
+    }
+    .padding(12)
+    .background(
+      RoundedRectangle(cornerRadius: 8, style: .continuous)
+        .fill(Color.primary.opacity(0.04))
+    )
   }
 }
 

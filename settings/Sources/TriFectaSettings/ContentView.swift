@@ -15,6 +15,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
   case customPhrase = "自定义短语"   // custom_phrase.txt 编辑
   case appearance = "外观"          // 输入法候选框外观
   case guiAppearance = "界面"        // 设置窗口外观
+  case pet = "桌宠"                  // 鼠标跟随小宠物（吐司猫）
   case shortcuts = "快捷键"
   case sync = "同步"
   case about = "关于"
@@ -27,6 +28,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     case .customPhrase: return "text.badge.plus"
     case .appearance: return "paintbrush"
     case .guiAppearance: return "circle.lefthalf.filled"
+    case .pet: return "pawprint"
     case .shortcuts: return "command"
     case .sync: return "arrow.triangle.2.circlepath"
     case .about: return "info.circle"
@@ -52,6 +54,7 @@ struct ContentView: View {
         case .customPhrase: CustomPhrasePage()
         case .appearance: AppearancePage()
         case .guiAppearance: GuiAppearancePage()
+        case .pet: PetPage()
         case .shortcuts: ShortcutsPage()
         case .sync: SyncPage()
         case .about: AboutPage(updater: updater, autoCheck: $autoCheck)

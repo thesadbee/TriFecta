@@ -1,0 +1,2777 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TriFecta 小宠物 · 双画风完整互动与 16 种待机动画预览</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    .stage-light { background: radial-gradient(circle at 50% 48%, #ffffff 0%, #eaf0f7 100%); }
+    .stage-dark  { background: radial-gradient(circle at 50% 48%, #282e3b 0%, #13161e 100%); }
+    .stage-checker {
+      background-color: #e5e7eb;
+      background-image:
+        linear-gradient(45deg, #d1d5db 25%, transparent 25%),
+        linear-gradient(-45deg, #d1d5db 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #d1d5db 75%),
+        linear-gradient(-45deg, transparent 75%, #d1d5db 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+    canvas.pixel-art { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .ctrl-btn { transition: transform 100ms ease, background-color 120ms ease, border-color 120ms ease; }
+    .ctrl-btn:active { transform: scale(0.95); }
+    .ctrl-btn.active { box-shadow: 0 0 0 2px var(--primary); border-color: var(--primary); }
+    .svg-stage svg { overflow: visible; }
+    .hold-pad { user-select: none; -webkit-user-select: none; cursor: pointer; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-4 py-4 space-y-4">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-lg font-bold tracking-tight">TriFecta 吉祥物 · 双画风完整动画工坊（A1-b & B3-b）</h1>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">16 种待机 · 含 5 组黑曜棱镜 AI 联动</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          双画风（流畅线条 <strong>A1-b</strong> + 彩线像素 <strong>B3-b</strong>）同步实现全部鼠标态、TriFecta 三色键盘联动、11 种单人脑洞待机（含站立伸懒腰/房车卖吐司/五条悟无量空处/MC垫三格打铁傀儡/塞尔达倒放推杯/身份互换）与 5 组黑曜棱镜 AI 桌宠联动。
+        </p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap text-xs">
+        <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5">
+          <button id="scale-large" class="px-2.5 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">放大检视</button>
+          <button id="scale-real" class="px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]">1× 实际桌宠</button>
+        </div>
+        <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5">
+          <button data-bg="stage-light" class="bg-btn px-2 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">浅底</button>
+          <button data-bg="stage-dark" class="bg-btn px-2 py-1 rounded-md font-medium text-[var(--muted-foreground)]">深底</button>
+          <button data-bg="stage-checker" class="bg-btn px-2 py-1 rounded-md font-medium text-[var(--muted-foreground)]">透明格</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side-by-Side Stage FIRST (so stages stay prominently visible above/beside controls!) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden flex flex-col">
+        <div class="stage-box stage-light relative h-72 flex items-center justify-center p-2 select-none">
+          <div class="pet-wrapper transition-transform duration-200 flex items-center justify-center">
+            <div id="pet-a1b" class="svg-stage"></div>
+          </div>
+          <span class="absolute top-2.5 left-2.5 text-xs font-bold px-2 py-0.5 rounded-md bg-black/65 text-white">皮肤 A · A1-b（流畅线条 + 像素联动元素）</span>
+          <span class="real-cursor hidden absolute top-1/2 left-1/2 -translate-x-14 -translate-y-12 pointer-events-none text-base drop-shadow">↖</span>
+        </div>
+      </div>
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden flex flex-col">
+        <div class="stage-box stage-light relative h-72 flex items-center justify-center p-2 select-none">
+          <div class="pet-wrapper transition-transform duration-200 flex items-center justify-center">
+            <canvas id="pet-b3b" width="290" height="215" class="pixel-art"></canvas>
+          </div>
+          <span class="absolute top-2.5 left-2.5 text-xs font-bold px-2 py-0.5 rounded-md bg-black/65 text-white">皮肤 B · B3-b（彩线像素）</span>
+          <span class="real-cursor hidden absolute top-1/2 left-1/2 -translate-x-14 -translate-y-12 pointer-events-none text-base drop-shadow">↖</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Control Studio -->
+    <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3 shadow-sm space-y-2.5 text-xs">
+      <!-- Row 1: Mouse + Keyboard -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="font-semibold text-[var(--muted-foreground)] mr-1">鼠标 & 键盘：</span>
+        <button data-state="normal" class="state-btn ctrl-btn active px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">默认</button>
+        <button data-state="leftClick" class="state-btn ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">左键猛拍💥</button>
+        <button data-state="leftHold" class="state-btn ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">🔥左键长按</button>
+        <button id="live-hold-btn" class="hold-pad ctrl-btn px-2 py-1 rounded-lg border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">👆按住实测</button>
+        <button data-state="rightDown" class="state-btn ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">💚右键回血嚼嚼</button>
+        <button data-state="drag" class="state-btn ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">拖拽💦</button>
+        <span class="w-px h-4 bg-[var(--border)] mx-0.5"></span>
+        <button data-action="red" class="ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">🔴红弹</button>
+        <button data-action="yellow" class="ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">🟡黄翻</button>
+        <button data-action="green" class="ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">🟢绿跃</button>
+        <button data-action="sliderNext" class="ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]"><code>~</code>前进</button>
+        <button data-action="sliderPrev" class="ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]"><code>Tab</code>后退</button>
+      </div>
+
+      <!-- Row 2: Original 5 + New 6 Solo Idle Skits -->
+      <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--border)]">
+        <span class="font-semibold text-[var(--muted-foreground)] mr-1">基础待机 (5)：</span>
+        <button data-idle="yawn" class="idle-btn ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">① 打哈欠</button>
+        <button data-idle="groom" class="idle-btn ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">② 洗脸</button>
+        <button data-idle="shake" class="idle-btn ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">③ 抖头晃吐司</button>
+        <button data-idle="nap" class="idle-btn ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">④ 打盹Zzz</button>
+        <button data-idle="mirror" class="idle-btn ctrl-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">⑤ 天降镜子</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--border)]">
+        <span class="font-semibold text-[var(--muted-foreground)] mr-1">新增脑洞待机 (6)：</span>
+        <button data-idle="standStretch" class="idle-btn ctrl-btn px-2.5 py-1 rounded-lg border border-amber-500/60 bg-[var(--background)] font-medium">🧍 ⑥ 钻出站立伸懒腰</button>
+        <button data-idle="toastTruck" class="idle-btn ctrl-btn px-2.5 py-1 rounded-lg border border-amber-500/60 bg-[var(--background)] font-medium">🚐 ⑦ 变房车卖吐司</button>
+        <button data-idle="gojoDomain" class="idle-btn ctrl-btn px-2.5 py-1 rounded-lg border border-sky-500/60 bg-[var(--background)] font-medium">🤞 ⑧ 五条悟·无量空处</button>
+        <button data-idle="mcGolem" class="idle-btn ctrl-btn px-2.5 py-1 rounded-lg border border-emerald-500/60 bg-[var(--background)] font-medium">🧱 ⑨ MC垫三格打铁傀儡</button>
+        <button data-idle="zeldaCup" class="idle-btn ctrl-btn px-2.5 py-1 rounded-lg border border-yellow-500/60 bg-[var(--background)] font-medium">🔺 ⑩ 推杯+塞尔达倒放</button>
+        <button data-idle="roleSwap" class="idle-btn ctrl-btn px-2.5 py-1 rounded-lg border border-purple-500/60 bg-[var(--background)] font-medium">🔄 ⑪ 吐司机与猫互换</button>
+      </div>
+
+      <!-- Row 3: 5 Obsidian Prism AI Mascot Collabs -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="font-semibold text-[var(--muted-foreground)] mr-1">黑曜棱镜 AI 联动 (5)：</span>
+          <button data-idle="collabClawd" class="idle-btn ctrl-btn px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium">🦀 ⑫ Claude 蟹协烤</button>
+          <button data-idle="collabGemini" class="idle-btn ctrl-btn px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium">🟣 ⑬ Gemini 紫猫贴贴</button>
+          <button data-idle="collabDragon" class="idle-btn ctrl-btn px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium">🐉 ⑭ GPT 白龙吐火烤</button>
+          <button data-idle="collabWhale" class="idle-btn ctrl-btn px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium">🐳 ⑮ DeepSeek 蓝鲸救火</button>
+          <button data-idle="collabMinis" class="idle-btn ctrl-btn px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium">🤠 ⑯ 迷你三小只游行</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="flex items-center gap-1 text-[var(--muted-foreground)] cursor-pointer select-none">
+            <input id="auto-idle" type="checkbox" checked class="accent-[var(--primary)]" />
+            4s 随机待机
+          </label>
+          <span id="fps-pill" class="font-mono px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-emerald-600 dark:text-emerald-400">60 fps</span>
+          <span id="status-pill" class="font-mono px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">normal</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attribution note preview -->
+    <div class="text-xs text-[var(--muted-foreground)] px-1">
+      注：⑫～⑯ 联动角色直接采用开源项目 <strong>Obsidian Prism</strong>（<code>RMvdesi/obsidian-prism</code>，GPL-3.0；上游 MIT 致谢 <code>0DNANCY/agy-claude-style</code> 与 <code>wp3171216237/dsh-TUI</code>）的 5 组原版像素桌宠点阵，后续将写入交接文档与项目致谢名单。
+    </div>
+  </div>
+
+<script>
+(() => {
+  const COLORS = {
+    red:    { main: '#F03329', light: '#FF7B72', crust: '#C67432' },
+    yellow: { main: '#F2B800', light: '#FFE473', crust: '#C67432' },
+    green:  { main: '#24BD45', light: '#72EB8B', crust: '#C67432' },
+  };
+  const FIGHT_PHRASES = ['老吴！老吴！', '内个！', '内个内个！', '哦~内个内个！', '老吴！'];
+
+  // =========================================================
+  // AUTHENTIC PIXEL SPRITE LIBRARY:
+  // 1) Minecraft Grass Block & Iron Golem (Pixel Style for BOTH A & B!)
+  // 2) Obsidian Prism 5 AI Mascots (Exact grids & palettes from dual-mascot-rig.js!)
+  // =========================================================
+  const PIXEL_ART = {
+    mcBlock: {
+      pal: { G: '#5D9B3A', L: '#79BE4D', D: '#457828', B: '#8B5E3C', C: '#6E482C', E: '#A1714B', S: '#7A7A7A', K: '#3B281B' },
+      rows: [
+        'KLLLLGGGGK',
+        'KGGLLGDDGK',
+        'KGDDGGBGGK',
+        'KGBBGBBBGK',
+        'KBEBBCBCBK',
+        'KBBBBSBBBK',
+        'KBCBBBBECK',
+        'KBBBEBBCBK',
+        'KCCCCCCCCK',
+        'KKKKKKKKKK',
+      ],
+    },
+    mcDirt: {
+      pal: { B: '#8B5E3C', C: '#6E482C', E: '#A1714B', S: '#7A7A7A', K: '#3B281B' },
+      rows: [
+        'KKKKKKKKKK',
+        'KBBBEBBCBK',
+        'KBCCBBBBBK',
+        'KBEBBBSBCK',
+        'KBBBCCBBBK',
+        'KCCBBBBECK',
+        'KBBBSBBCBK',
+        'KBEBBCCBBK',
+        'KCCCCCCCCK',
+        'KKKKKKKKKK',
+      ],
+    },
+    mcSword: {
+      pal: { K: '#3B281B', W: '#C69454', L: '#E6B87A', D: '#8B5E3C', H: '#5C3A21' },
+      rows: [
+        '......KK',
+        '.....KLK',
+        '....KLWK',
+        '...KLWK.',
+        '.KKLWK..',
+        '.KDDK...',
+        'KHKK....',
+        'KK......',
+      ],
+    },
+    mcGolem: {
+      pal: { W: '#E3E5E8', L: '#C8CDD3', D: '#9DA4AE', K: '#4A5058', V: '#4F8C36', v: '#3A6B26', R: '#E11D48', N: '#B8BFC8' },
+      rows: [
+        '..............',
+        '..............',
+        '..............',
+        '....KKKKKK....',
+        '....KWWWWK....',
+        '....KWvWWK....',
+        '....KRWWRK....',
+        '....KWNNWK....',
+        '.KKKKKNNKKKKK.',
+        'KWWWLWWWWLWWWK',
+        'KWWvLWWVvLWWWK',
+        'KWWWLWVVWLWWWK',
+        'KLLLKLLLLKLLLK',
+        'KLLLKDDDDKLLLK',
+        'KLLLKvWWWKLLLK',
+        'KDDDKLLLLKDDDK',
+        'KDDDK.KK.KDDDK',
+        '.KKK.KLLK.KKK.',
+        '.....KLLK.....',
+        '....KLLKLLK...',
+        '....KDDKDDK...',
+        '....KKKKKKK...',
+      ],
+    },
+    mcGolemAngry: {
+      pal: { W: '#E3E5E8', L: '#C8CDD3', D: '#9DA4AE', K: '#4A5058', V: '#4F8C36', v: '#3A6B26', R: '#FF1744', N: '#B8BFC8' },
+      rows: [
+        '.KKK......KKK.',
+        'KWWWK....KWWWK',
+        'KWWWK....KWWWK',
+        'KLLLK.KK.KLLLK',
+        'KLLLKWWWWKLLLK',
+        'KLLWKWvWWKWLLK',
+        'KDDWKRRRRKWDDK',
+        'KDDWKWNNWKWDDK',
+        '.KKKKKNNKKKKK.',
+        '..KKWWWWWWKK..',
+        '...KWWVvWWK...',
+        '...KWVVVWWK...',
+        '...KLLLLLLK...',
+        '...KDDDDDDK...',
+        '...KvWWWWWK...',
+        '...KLLLLLLK...',
+        '....KLLLLK....',
+        '....KLLLLK....',
+        '....KLLLLK....',
+        '....KLLKLLK...',
+        '....KDDKDDK...',
+        '....KKKKKKK...',
+      ],
+    },
+    mcGolemHit: {
+      pal: { W: '#FCA5A5', L: '#F87171', D: '#EF4444', K: '#7F1D1D', V: '#F87171', v: '#DC2626', R: '#FEF08A', N: '#FCA5A5' },
+    },
+    // Obsidian Prism exact pixel sprites (from RMvdesi/obsidian-prism dual-mascot-rig.js)
+    clawd_stand: {
+      pal: { '#': '#d97757', s: '#bf684c', o: '#141413' },
+      rows: [
+        '..############..',
+        '..############..',
+        '..##o######o##..',
+        '..##o######o##..',
+        '..############..',
+        '################',
+        '################',
+        '..############..',
+        '...#.#....#.#...',
+        '...#.#....#.#...',
+      ],
+    },
+    clawd_cheer: {
+      pal: { '#': '#d97757', s: '#bf684c', o: '#141413' },
+      rows: [
+        '##............##',
+        '##............##',
+        '#.############.#',
+        '..############..',
+        '..##o######o##..',
+        '..#o#o####o#o#..',
+        '..############..',
+        '..############..',
+        '..############..',
+        '..############..',
+        '...#.#....#.#...',
+        '...#.#....#.#...',
+      ],
+    },
+    cat_stand: {
+      pal: { '#': '#947fd6', s: '#735eb5', o: '#141413' },
+      rows: [
+        '..#..........#..',
+        '..##........##..',
+        '..############..',
+        '..############..',
+        '..##o######o##.s',
+        '..##o######o##.#',
+        '..############.#',
+        '..##############',
+        '..############..',
+        '...#.#....#.#...',
+        '...#.#....#.#...',
+      ],
+    },
+    cat_happy: {
+      pal: { '#': '#947fd6', s: '#735eb5', o: '#141413' },
+      rows: [
+        '..#..........#..',
+        '..##........##..',
+        '..############..',
+        '..############..',
+        '..##o######o##.#',
+        '..#o#o####o#o#.#',
+        '..############s#',
+        '..#############.',
+        '..############..',
+        '...#.#....#.#...',
+        '...#.#....#.#...',
+      ],
+    },
+    dragon_stand: {
+      pal: { '#': '#d7dfef', s: '#95a1c2', o: '#1e1936', q: '#bfbde6', U: '#edf1fc', T: '#a3a5d6', X: '#818ab2' },
+      rows: [
+        '..T............T..',
+        '...XT........TX...',
+        '..############....',
+        'X.############.X..',
+        'Xq##o######o##qX..',
+        '.X##o######o##X..T',
+        '..###UUUUUU###..XT',
+        '..###qqqqqq###.##.',
+        '..###UUUUUU#####s.',
+        '...##......##.....',
+        '...##......##.....',
+      ],
+    },
+    dragon_flame: {
+      pal: { '#': '#d7dfef', s: '#95a1c2', o: '#1e1936', q: '#bfbde6', U: '#edf1fc', T: '#a3a5d6', X: '#818ab2' },
+      rows: [
+        '.T..............T.',
+        'X.XT..........TX..',
+        'Xq############qX..',
+        '.X############X...',
+        '..##o######o##...T',
+        '..#o#o####o#o#..#T',
+        '..###UUUUUU###.##.',
+        '..###qqqqqq#####s.',
+        '..###UUUUUU###....',
+        '...##......##.....',
+        '...##......##.....',
+      ],
+    },
+    dragonFlame: {
+      pal: { F: '#B91C1C', f: '#F97316', Y: '#FACC15', V: '#FFFBEB' },
+      rows: [
+        '....FFf.......',
+        '..FFffYYff....',
+        '.FffYYYVVYYff.',
+        'FffYYVVVVVVYYf',
+        '.FffYYYVVYYff.',
+        '...FFffYYff...',
+      ],
+    },
+    geminiStar: {
+      pal: { p: '#A78BFA', w: '#FFFFFF', b: '#DDD6FE' },
+      rows: [
+        '..p..',
+        '..b..',
+        'pbwbp',
+        '..b..',
+        '..p..',
+      ],
+    },
+    whale_stand: {
+      pal: { '#': '#4e6fff', s: '#3450cf', o: '#141413', U: '#e5f0ff', T: '#a8cbff' },
+      rows: [
+        '...##########..#..#',
+        '..############.####',
+        '..##o######o##..##.',
+        '..##o######o##.###.',
+        '..###############..',
+        '.s##UUUUUUUU###s...',
+        'ss#UUUUUUUUUU#.....',
+        '...#UUUUUUUU#......',
+        '....TTTTTTTT.......',
+      ],
+    },
+    whale_spout: {
+      pal: { '#': '#4e6fff', s: '#3450cf', o: '#141413', U: '#e5f0ff', T: '#a8cbff', A: '#3d8bff', B: '#93c5fd' },
+      rows: [
+        '.....B....B........',
+        '....B.A..A.B.......',
+        '......AB.BA........',
+        '.......AA..........',
+        '.......BA..........',
+        '.......AA......#..#',
+        '...##########..####',
+        '..############.###.',
+        '..##o######o#####..',
+        'ss#o#o####o#o#ss...',
+        '.s############ss...',
+        '..##UUUUUUUU##.....',
+        '..#UUUUUUUUUU#.....',
+        '...#UUUUUUUU#......',
+        '....TTTTTTTT.......',
+      ],
+    },
+    mini_cowboy: {
+      pal: { '#': '#d97757', o: '#141413', H: '#8b5e3c', R: '#a6744e' },
+      rows: [
+        '.....HHHHHH.....',
+        '...HHHHHHHHHH...',
+        '..RRRRRRRRRRRR..',
+        '..############..',
+        '..##o######o##..',
+        '################',
+        '..############..',
+        '...#.#....#.#...',
+      ],
+    },
+    mini_shades: {
+      pal: { '#': '#e0896b', o: '#141413', G: '#141413', g: '#6d778a', w: '#ffffff' },
+      rows: [
+        '..############..',
+        '..GwGGw##GwGGw..',
+        '..GGGGGGGGGGGG..',
+        '################',
+        '..############..',
+        '...#.#....#.#...',
+      ],
+    },
+    mini_wizard: {
+      pal: { '#': '#8a74cf', o: '#141413', M: '#5c4b9e', y: '#e8b64a' },
+      rows: [
+        '.......MM.......',
+        '......MyMM......',
+        '.....MMMMMM.....',
+        '..MMMMMMMMMMMM..',
+        '..############..',
+        '..##o######o##..',
+        '################',
+        '..############..',
+        '...#.#....#.#...',
+      ],
+    },
+    pixelHeart: {
+      pal: { r: '#ff4d6d', w: '#ffb3c1' },
+      rows: ['.r.r.', 'rwrwr', '.rrr.', '..r..'],
+    },
+  };
+
+  function gridToSvg(rows, pal, ox, oy, ps) {
+    let out = '';
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      for (let c = 0; c < row.length; c++) {
+        const ch = row[c];
+        if (ch === '.' || ch === ' ' || !pal[ch]) continue;
+        let run = 1;
+        while (c + run < row.length && row[c + run] === ch) run++;
+        out += `<rect x="${ox + c * ps}" y="${oy + r * ps}" width="${run * ps}" height="${ps}" fill="${pal[ch]}"/>`;
+        c += run - 1;
+      }
+    }
+    return out;
+  }
+
+  function drawGridCanvas(ctx, rows, pal, oxPx, oyPx, ps) {
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      const y0 = Math.round(oyPx + r * ps);
+      const y1 = Math.round(oyPx + (r + 1) * ps);
+      const rh = Math.max(1, y1 - y0);
+      for (let c = 0; c < row.length; c++) {
+        const ch = row[c];
+        if (ch === '.' || ch === ' ' || !pal[ch]) continue;
+        let run = 1;
+        while (c + run < row.length && row[c + run] === ch) run++;
+        const x0 = Math.round(oxPx + c * ps);
+        const x1 = Math.round(oxPx + (c + run) * ps);
+        ctx.fillStyle = pal[ch];
+        ctx.fillRect(x0, y0, Math.max(1, x1 - x0), rh);
+        c += run - 1;
+      }
+    }
+  }
+
+  // =========================================================
+  // State Machine & 16 Idle Routines
+  // =========================================================
+  const IDLE_MODES = [
+    'yawn', 'groom', 'shake', 'nap', 'mirror',
+    'standStretch', 'toastTruck', 'gojoDomain', 'mcGolem', 'zeldaCup', 'roleSwap',
+    'collabClawd', 'collabGemini', 'collabDragon', 'collabWhale', 'collabMinis',
+  ];
+  const IDLE_DURATION = {
+    yawn: 2.3, groom: 2.4, shake: 1.9, nap: 3.1, mirror: 4.5,
+    standStretch: 3.6, toastTruck: 4.6, gojoDomain: 4.8, mcGolem: 5.4, zeldaCup: 5.4, roleSwap: 4.0,
+    collabClawd: 4.0, collabGemini: 4.0, collabDragon: 4.2, collabWhale: 4.2, collabMinis: 4.4,
+  };
+  const IDLE_LABEL = {
+    yawn: '①打哈欠', groom: '②洗脸', shake: '③抖头晃吐司', nap: '④打盹Zzz', mirror: '⑤天降镜子',
+    standStretch: '⑥站立伸懒腰', toastTruck: '⑦房车卖吐司', gojoDomain: '⑧无量空处', mcGolem: '⑨MC打铁傀儡',
+    zeldaCup: '⑩塞尔达倒放', roleSwap: '⑪身份互换',
+    collabClawd: '⑫Claude蟹', collabGemini: '⑬Gemini紫猫', collabDragon: '⑭GPT白龙', collabWhale: '⑮DeepSeek鲸', collabMinis: '⑯迷你三小只',
+  };
+
+  const sim = {
+    mouseState: 'normal',
+    holdStart: null,
+    stressElapsed: 0,
+    sliderGroup: 0,
+    sliderAnim: { dir: 0, t: 99 },
+    popAnim: { color: null, t: 99 },
+    idleRoutine: { type: null, t: 99 },
+    idleElapsed: 0,
+    autoIdle: true,
+    lastIdleIdx: -1,
+    blinkTimer: 2.4,
+    blinkProg: 0,
+    time: 0,
+    manualLock: false,
+  };
+
+  function resetIdleClock() {
+    sim.idleElapsed = 0;
+    sim.idleRoutine = { type: null, t: 99 };
+    document.querySelectorAll('.idle-btn').forEach(b => b.classList.remove('active'));
+  }
+
+  function setMouseState(st) {
+    resetIdleClock();
+    sim.mouseState = st;
+    if (st === 'leftHold') sim.stressElapsed = 0;
+    document.querySelectorAll('[data-state]').forEach(b => b.classList.toggle('active', b.dataset.state === st));
+  }
+
+  function triggerIdle(type) {
+    setMouseState('normal');
+    sim.popAnim.t = 99;
+    sim.sliderAnim.t = 99;
+    sim.stressElapsed = 0;
+    sim.idleRoutine = { type, t: 0 };
+    document.querySelectorAll('.idle-btn').forEach(b => b.classList.toggle('active', b.dataset.idle === type));
+  }
+
+  // UI Bindings
+  const liveHoldBtn = document.getElementById('live-hold-btn');
+  liveHoldBtn.addEventListener('pointerdown', e => { e.preventDefault(); sim.holdStart = performance.now(); setMouseState('leftClick'); });
+  function endLiveHold() { if (sim.holdStart !== null) { sim.holdStart = null; setMouseState('normal'); } }
+  window.addEventListener('pointerup', endLiveHold);
+  window.addEventListener('pointercancel', endLiveHold);
+
+  document.querySelectorAll('[data-state]').forEach(btn => btn.addEventListener('click', () => { sim.holdStart = null; setMouseState(btn.dataset.state); }));
+  document.querySelectorAll('[data-action]').forEach(btn => btn.addEventListener('click', () => {
+    resetIdleClock();
+    const act = btn.dataset.action;
+    if (act === 'red' || act === 'yellow' || act === 'green') {
+      sim.popAnim = { color: act, t: 0 };
+      sim.sliderGroup = act === 'red' ? 0 : act === 'yellow' ? 1 : 2;
+    } else if (act === 'sliderNext') {
+      sim.sliderGroup = (sim.sliderGroup + 1) % 3; sim.sliderAnim = { dir: 1, t: 0 };
+    } else if (act === 'sliderPrev') {
+      sim.sliderGroup = (sim.sliderGroup + 2) % 3; sim.sliderAnim = { dir: -1, t: 0 };
+    }
+  }));
+  document.querySelectorAll('[data-idle]').forEach(btn => btn.addEventListener('click', () => triggerIdle(btn.dataset.idle)));
+  document.getElementById('auto-idle').addEventListener('change', e => { sim.autoIdle = e.target.checked; if (!sim.autoIdle) resetIdleClock(); });
+
+  const scaleLarge = document.getElementById('scale-large');
+  const scaleReal = document.getElementById('scale-real');
+  function setScale(isReal) {
+    document.querySelectorAll('.pet-wrapper').forEach(el => { el.style.transform = isReal ? 'scale(0.38)' : 'scale(1)'; });
+    document.querySelectorAll('.real-cursor').forEach(el => el.classList.toggle('hidden', !isReal));
+    scaleLarge.className = isReal ? 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]' : 'px-2.5 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)]';
+    scaleReal.className  = isReal ? 'px-2.5 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)]' : 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]';
+  }
+  scaleLarge.addEventListener('click', () => setScale(false));
+  scaleReal.addEventListener('click', () => setScale(true));
+
+  document.querySelectorAll('.bg-btn').forEach(btn => btn.addEventListener('click', () => {
+    const cls = btn.dataset.bg;
+    document.querySelectorAll('.stage-box').forEach(box => { box.classList.remove('stage-light', 'stage-dark', 'stage-checker'); box.classList.add(cls); });
+    document.querySelectorAll('.bg-btn').forEach(b => { b.className = 'bg-btn px-2 py-1 rounded-md font-medium text-[var(--muted-foreground)]'; });
+    btn.className = 'bg-btn px-2 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)]';
+  }));
+
+  function applyStressPose(m, t) {
+    const tremble = Math.sin(t * 42) * 1.1;
+    const shoutBeat = Math.max(0, Math.sin(t * 6.8));
+    m.puffedMode = true;
+    m.bodyX = tremble; m.bodyY = -12 + Math.sin(t * 10) * 1.2;
+    m.bodyRot = -4 + Math.sin(t * 9) * 1.5; m.bodySX = 0.94; m.bodySY = 1.09;
+    m.headX = -4 + tremble * 0.5; m.headY = 7 + shoutBeat * 1.8; m.headRot = -9 + shoutBeat * 4;
+    m.earSpread = 20; m.tailRot = 6 + Math.sin(t * 22) * 6;
+    m.eyeMode = 'angry'; m.mouthMode = 'grumpy'; m.pawMode = 'arch';
+    m.shadowScale = 0.92; m.fxFightBubbles = true;
+    m.toast[0].y -= Math.abs(Math.sin(t * 24)) * 2.5;
+    m.toast[1].y -= Math.abs(Math.cos(t * 26)) * 2.5;
+    m.toast[2].y -= Math.abs(Math.sin(t * 22)) * 2.5;
+  }
+
+  // =========================================================
+  // Master Choreography Engine
+  // =========================================================
+  function computeMotion() {
+    const t = sim.time;
+    const breath = Math.sin(t * 2.5);
+    const m = {
+      hideMainPet: false,
+      hideCatFromToaster: false, // for standStretch (cat exits toaster!)
+      bodyX: 0, bodyY: breath * 1.1, bodyRot: 0, bodySX: 1, bodySY: 1,
+      headX: 0, headY: breath * 1.3, headRot: Math.sin(t * 1.7) * 1.4,
+      earSpread: 0, tailRot: Math.sin(t * 3.1) * 8, tailPuff: 1,
+      puffedMode: false, healAura: 0, chewPhase: 0, leverY: 0, shadowScale: 1,
+      eyeMode: sim.blinkProg > 0 ? 'blink' : 'normal',
+      mouthMode: 'normal', pawMode: 'normal', pawPhase: 0,
+      fxLeftSlam: 0, fxFightBubbles: false, fxDragSweat: 0,
+      fxSliderFwd: 0, fxSliderBack: 0, fxIdleSteam: 0, fxIdleZzz: 0, fxIdleShake: 0,
+      overheatSmoke: 0,
+      // Special Scene Props
+      mirror:       { visible: false, y: -120, opacity: 0, dust: 0, angryRef: false, qMark: 0 },
+      standCat:     { visible: false, x: 0, stretch: 0, opacity: 0 },
+      truck:        { visible: false, scale: 1, rot: 0, x: 0, wave: 0, signOp: 0, opacity: 0 },
+      gojo:         { visible: false, wigOp: 0, blindfoldOp: 0, blindfoldDrop: 0, signOp: 0, domainScale: 0, domainOp: 0, bubbleOp: 0, sixEyes: false },
+      mc:           { visible: false, blocks: 0, catFeetY: 192, catSneak: 0, catSword: 0, golemX: 70, golemOp: 0, golemHit: 0, golemAngry: 0, armSwing: 0, shiftBadge: 0, bonkSpark: 0 },
+      zelda:        { visible: false, tableOp: 0, cupX: 0, cupY: 0, cupRot: 0, splash: 0, triforceOp: 0, triforceGlow: 0, rewindOp: 0, qMark: 0 },
+      swap:         { visible: false, active: false, flash: 0, popY: 0, wig: 0 },
+      collab:       { kind: null, x: 90, y: 0, opacity: 0, action: 0, heartOp: 0, flameOp: 0, spoutOp: 0, miniStep: 0 },
+      toast: [
+        { x: 0, y: 0, rot: 0, sx: 1, sy: 1, fx: 0 },
+        { x: 0, y: 0, rot: 0, sx: 1, sy: 1, fx: 0 },
+        { x: 0, y: 0, rot: 0, sx: 1, sy: 1, fx: 0 },
+      ],
+    };
+
+    m.toast[sim.sliderGroup].y -= (7.5 + Math.sin(t * 5.2) * 0.9);
+
+    if (sim.mouseState === 'leftClick') {
+      m.bodyY = 8; m.bodySX = 1.15; m.bodySY = 0.81;
+      m.headX = 5; m.headY = 5; m.headRot = 9;
+      m.earSpread = 28; m.tailRot = -22;
+      m.eyeMode = 'squint'; m.pawMode = 'slam';
+      m.shadowScale = 1.16; m.fxLeftSlam = 0.7 + 0.3 * Math.sin(t * 18);
+    } else if (sim.mouseState === 'leftHold') {
+      applyStressPose(m, t);
+    } else if (sim.mouseState === 'rightDown') {
+      const chew = (Math.sin(t * 21.5) + 1) * 0.5;
+      m.healAura = 1; m.chewPhase = chew;
+      m.bodyY = 2.5 + chew * 0.9; m.bodySX = 1.025 - chew * 0.012; m.bodySY = 0.975 + chew * 0.012;
+      m.headX = 1; m.headY = 3.2 + chew * 1.6; m.headRot = 3.5 + (chew - 0.5) * 4.2;
+      m.earSpread = 10; m.tailRot = -6 + Math.sin(t * 3.5) * 6;
+      m.eyeMode = 'intense'; m.mouthMode = 'chew'; m.shadowScale = 1.06;
+    } else if (sim.mouseState === 'drag') {
+      m.bodyY = -14 + Math.sin(t * 8.5) * 3.2; m.bodyRot = Math.sin(t * 6.2) * 9;
+      m.bodySX = 0.94; m.bodySY = 1.07; m.headRot = -8 + Math.sin(t * 7.5) * 7;
+      m.earSpread = 12; m.tailRot = Math.sin(t * 16) * 26;
+      m.eyeMode = 'wide'; m.mouthMode = 'o'; m.pawMode = 'kick'; m.pawPhase = t * 18;
+      m.shadowScale = 0.52; m.fxDragSweat = 1;
+    }
+
+    // ---- All 16 Idle Routines ----
+    if (sim.idleRoutine.type && sim.mouseState === 'normal') {
+      const type = sim.idleRoutine.type;
+      const p = Math.min(1, sim.idleRoutine.t / IDLE_DURATION[type]);
+
+      if (type === 'yawn') {
+        const env = Math.sin(p * Math.PI);
+        m.bodySX = 1 + 0.09 * env; m.bodySY = 1 - 0.08 * env; m.bodyY += 3 * env;
+        m.headRot = -18 * env; m.headX = 4 * env; m.headY = -2 * env;
+        m.earSpread = 16 * env; m.tailRot = -22 * env; m.pawMode = 'stretch'; m.pawPhase = env;
+        if (p > 0.18 && p < 0.82) { m.eyeMode = 'happy'; m.mouthMode = 'yawn'; }
+        m.fxIdleSteam = env;
+      } else if (type === 'groom') {
+        const env = Math.sin(p * Math.PI);
+        m.bodyRot = -5 * env; m.headRot = 12 * env + Math.sin(p * Math.PI * 6) * 5 * env; m.headY = 2 * env;
+        m.pawMode = 'groom'; m.pawPhase = p * Math.PI * 6;
+        m.eyeMode = p > 0.12 && p < 0.88 ? 'happy' : m.eyeMode; m.mouthMode = 'smile';
+        m.tailRot = Math.sin(p * Math.PI * 4) * 14;
+      } else if (type === 'shake') {
+        if (p < 0.28) { const k = Math.sin((p / 0.28) * Math.PI); m.headRot = -14 * k; m.headX = -3 * k; m.eyeMode = 'curious'; }
+        else if (p < 0.56) { const k = Math.sin(((p - 0.28) / 0.28) * Math.PI); m.headRot = 14 * k; m.headX = 4 * k; m.eyeMode = 'curious'; }
+        else {
+          const k = (p - 0.56) / 0.44; const vib = Math.sin(k * Math.PI * 10) * (1 - k);
+          m.headRot = vib * 19; m.bodyX = vib * 4.5; m.earSpread = 20 * (1 - k);
+          m.eyeMode = 'squint'; m.fxIdleShake = Math.sin(k * Math.PI);
+          m.toast[0].y -= Math.abs(vib) * 5; m.toast[1].y -= Math.abs(Math.cos(k * Math.PI * 10)) * 6 * (1 - k); m.toast[2].y -= Math.abs(vib) * 5;
+        }
+      } else if (type === 'nap') {
+        if (p < 0.78) {
+          const droop = Math.min(1, p / 0.25); const nod = Math.sin(p * Math.PI * 4) * 5;
+          m.bodyY += 4 * droop; m.bodySX = 1 + 0.06 * droop; m.bodySY = 1 - 0.06 * droop;
+          m.headRot = (16 + nod) * droop; m.headY = 5 * droop;
+          m.eyeMode = 'sleepy'; m.tailRot = -18 * droop; m.fxIdleZzz = p / 0.78;
+        } else {
+          const k = (p - 0.78) / 0.22; const hop = Math.sin(k * Math.PI);
+          m.bodyY -= 12 * hop; m.headRot = -12 * hop; m.earSpread = -14 * hop;
+          m.eyeMode = 'wide'; m.mouthMode = 'o'; m.tailPuff = 1 + 0.25 * hop;
+        }
+      } else if (type === 'mirror') {
+        m.mirror.visible = true;
+        if (p < 0.14) {
+          const k = p / 0.14;
+          const fall = k < 0.65 ? (1 - Math.pow(1 - k / 0.65, 2)) : 1;
+          const bounce = k >= 0.65 ? -10 * Math.sin(((k - 0.65) / 0.35) * Math.PI) : 0;
+          m.mirror.y = -115 * (1 - fall) + bounce; m.mirror.opacity = Math.min(1, k * 2.8);
+          m.mirror.dust = k >= 0.58 ? Math.sin(((k - 0.58) / 0.42) * Math.PI) : 0;
+          if (k > 0.55) { const st = Math.sin(((k - 0.55) / 0.45) * Math.PI); m.bodyY -= 7 * st; m.eyeMode = 'wide'; m.mouthMode = 'o'; }
+        } else if (p < 0.32) {
+          const k = (p - 0.14) / 0.18; const lean = Math.sin(Math.min(1, k * 1.4) * (Math.PI / 2));
+          m.mirror.y = 0; m.mirror.opacity = 1; m.mirror.qMark = Math.sin(k * Math.PI);
+          m.bodyX = 5 * lean; m.headX = 7 * lean; m.headRot = 7 * lean; m.eyeMode = 'curious';
+        } else if (p < 0.87) {
+          m.mirror.y = 0; m.mirror.opacity = 1; m.mirror.angryRef = true;
+          applyStressPose(m, t); m.bodyX -= 7;
+        } else {
+          const k = (p - 0.87) / 0.13;
+          m.mirror.y = -95 * (k * k); m.mirror.opacity = Math.max(0, 1 - k * 1.2);
+          m.bodyY = -5 * (1 - k); m.eyeMode = 'blink';
+        }
+      }
+
+      // ===== NEW IDLE ⑥: Cat crawls out of toaster & stands upright like a human stretching! =====
+      else if (type === 'standStretch') {
+        m.hideCatFromToaster = p > 0.12 && p < 0.88;
+        m.standCat.visible = m.hideCatFromToaster;
+        if (p <= 0.12) {
+          const k = p / 0.12; m.headX = 12 * k; m.bodySX = 1.05;
+        } else if (p < 0.28) {
+          const k = (p - 0.12) / 0.16;
+          m.standCat.opacity = Math.min(1, k * 2.5);
+          m.standCat.x = 18 * k;
+          m.standCat.stretch = k * 0.4;
+          m.bodyX = -10 * k; // Empty toaster nudges gently left
+        } else if (p < 0.74) {
+          const k = (p - 0.28) / 0.46;
+          m.standCat.opacity = 1;
+          m.standCat.x = 18;
+          m.standCat.stretch = 0.4 + 0.6 * Math.sin(k * Math.PI); // Big sky-high bipedal stretch!
+          m.bodyX = -10;
+        } else if (p < 0.88) {
+          const k = (p - 0.74) / 0.14;
+          m.standCat.opacity = 1 - k * 0.4;
+          m.standCat.x = 18 * (1 - k);
+          m.standCat.stretch = 0.3 * (1 - k);
+          m.bodyX = -10 * (1 - k);
+        } else {
+          const k = (p - 0.88) / 0.12;
+          m.bodySY = 1 - 0.08 * Math.sin(k * Math.PI);
+          m.bodySX = 1 + 0.08 * Math.sin(k * Math.PI);
+        }
+      }
+
+      // ===== NEW IDLE ⑦: Toaster inflates into a Food-Truck RV (2 lively side-to-side wiggles!) & sells toast! =====
+      else if (type === 'toastTruck') {
+        if (p < 0.10) {
+          const k = p / 0.10;
+          m.bodySX = 1 + 0.18 * k; m.bodySY = 1 - 0.12 * k; m.bodyY = 4 * k;
+        } else if (p < 0.88) {
+          m.hideMainPet = true;
+          m.truck.visible = true;
+          m.truck.opacity = 1;
+          const k = (p - 0.10) / 0.78;
+          if (k < 0.26) {
+            // Elastic pop-in + EXACTLY TWO lively left-right wiggles on suspension!
+            const w = k / 0.26;
+            m.truck.scale = 0.65 + 0.35 * Math.min(1, w * 2.4) + 0.09 * Math.sin(w * Math.PI * 2) * (1 - w);
+            m.truck.rot = Math.sin(w * Math.PI * 4) * 6.5 * (1 - w * 0.65); // 2 full left-right rocks!
+            m.truck.x = Math.sin(w * Math.PI * 4) * 5.5 * (1 - w * 0.65);
+            m.truck.signOp = Math.min(1, w * 2);
+          } else {
+            m.truck.scale = 1;
+            m.truck.rot = Math.sin(t * 4.2) * 0.9;
+            m.truck.x = 0;
+            m.truck.signOp = 1;
+            m.truck.wave = Math.sin(t * 10);
+          }
+        } else {
+          const k = (p - 0.88) / 0.12;
+          m.bodySX = 1 + 0.14 * (1 - k); m.bodySY = 1 - 0.1 * (1 - k);
+        }
+      }
+
+      // ===== NEW IDLE ⑧: Gojo Satoru Domain Expansion "领域展开 · 无量空处" =====
+      else if (type === 'gojoDomain') {
+        m.gojo.visible = true;
+        if (p < 0.16) {
+          // Put on white spiky wig & black blindfold
+          const k = p / 0.16;
+          m.gojo.wigOp = Math.min(1, k * 1.5);
+          m.gojo.blindfoldOp = Math.min(1, k * 1.5);
+          m.bodyY = -4 * Math.sin(k * Math.PI);
+        } else if (p < 0.42) {
+          // Raise right paw in crossed-finger sign & shout "领域展开 · 无量空处！"
+          const k = (p - 0.16) / 0.26;
+          m.gojo.wigOp = 1; m.gojo.blindfoldOp = 1;
+          m.gojo.signOp = Math.min(1, k * 2.5);
+          m.gojo.bubbleOp = Math.min(1, k * 2.5);
+          m.headRot = -6 * Math.sin(k * Math.PI * 0.5);
+          m.mouthMode = k > 0.2 ? 'o' : 'smile';
+          m.pawMode = 'gojoSign';
+        } else if (p < 0.88) {
+          // Black hole & cosmic ring expand + blindfold slips down revealing glowing blue Six Eyes!
+          const k = (p - 0.42) / 0.46;
+          m.gojo.wigOp = 1;
+          m.gojo.signOp = 1;
+          m.gojo.bubbleOp = k < 0.55 ? 1 : Math.max(0, 1 - (k - 0.55) / 0.25);
+          m.gojo.domainScale = Math.min(1, k * 2.6);
+          m.gojo.domainOp = 1;
+          const slip = Math.min(1, k * 2.2);
+          m.gojo.blindfoldDrop = slip * 11;
+          m.gojo.blindfoldOp = Math.max(0.25, 1 - slip * 0.75);
+          m.gojo.sixEyes = slip > 0.35;
+          m.eyeMode = m.gojo.sixEyes ? 'sixEyes' : 'normal';
+          m.bodyY = -5 + Math.sin(t * 5) * 2; // Levitating slightly in Infinite Void!
+          m.pawMode = 'gojoSign';
+          m.mouthMode = 'smile';
+        } else {
+          const k = (p - 0.88) / 0.12;
+          m.gojo.wigOp = 1 - k; m.gojo.domainOp = 1 - k; m.gojo.domainScale = 1 - k * 0.5;
+          m.gojo.sixEyes = k < 0.5; m.eyeMode = m.gojo.sixEyes ? 'sixEyes' : 'normal';
+        }
+      }
+
+      // ===== NEW IDLE ⑨: Minecraft 3-Block Pillar + Standing Cat Hits Iron Golem + Rapid Shift Sneak Taunt! =====
+      else if (type === 'mcGolem') {
+        m.mc.visible = true;
+        m.hideMainPet = p > 0.04 && p < 0.94;
+        if (p < 0.26) {
+          // Cat stands up & stacks 3 MC blocks (Dirt -> Dirt -> Grass!) right beneath its hind feet!
+          const step = p / 0.26;
+          const bCount = step < 0.33 ? 1 : step < 0.66 ? 2 : 3;
+          const sub = (step * 3) % 1;
+          m.mc.blocks = bCount;
+          m.mc.catFeetY = 192 - bCount * 26 - Math.sin(sub * Math.PI) * 14;
+        } else if (p < 0.38) {
+          // Iron Golem marches right up beside the 3-block pillar!
+          const k = (p - 0.26) / 0.12;
+          m.mc.blocks = 3; m.mc.catFeetY = 114;
+          m.mc.golemOp = Math.min(1, k * 2.2);
+          m.mc.golemX = 64 * (1 - k);
+        } else if (p < 0.50) {
+          // Standing cat swings MC pixel sword downward & BONKS Iron Golem on the head!
+          const k = (p - 0.38) / 0.12;
+          m.mc.blocks = 3; m.mc.catFeetY = 114;
+          m.mc.golemOp = 1; m.mc.golemX = 0;
+          m.mc.catSword = Math.sin(k * Math.PI);
+          if (k > 0.32) {
+            m.mc.golemHit = Math.sin(((k - 0.32) / 0.68) * Math.PI);
+            m.mc.bonkSpark = m.mc.golemHit;
+          }
+        } else if (p < 0.88) {
+          // Iron Golem rages with attached arms raised high (still 1 block too short!) while cat spams Shift Sneak taunt!
+          const k = (p - 0.50) / 0.38;
+          m.mc.blocks = 3; m.mc.catFeetY = 114;
+          m.mc.golemOp = 1; m.mc.golemX = 0;
+          m.mc.golemAngry = 1;
+          m.mc.armSwing = Math.sin(k * Math.PI * 10);
+          // 5 crisp MC Shift-sneak squats!
+          const sneak = Math.sin(k * Math.PI * 10) > 0 ? 1 : 0;
+          m.mc.catSneak = sneak;
+          m.mc.shiftBadge = sneak ? 1 : 0.45;
+        } else {
+          const k = (p - 0.88) / 0.12;
+          m.mc.blocks = k < 0.5 ? Math.max(0, 3 - Math.floor(k * 6)) : 0;
+          m.mc.catFeetY = 114 + 78 * k;
+          m.mc.golemOp = Math.max(0, 1 - k * 2);
+          m.mc.golemX = k * 55;
+        }
+      }
+
+      // ===== NEW IDLE ⑩: Cat Jumps ONTO Table & Pushes Cup -> Zelda Triforce Fast-Rewinds Time -> Confused "?"! =====
+      else if (type === 'zeldaCup') {
+        m.zelda.visible = true;
+        if (p < 0.20) {
+          // Table & cup appear; cat hops squarely ONTO table surface (bodyX=54, bodyY=-36)!
+          const k = p / 0.20;
+          m.zelda.tableOp = Math.min(1, k * 2.5);
+          const hop = Math.sin(k * Math.PI);
+          m.bodyX = 54 * k;
+          m.bodyY = -36 * k - 22 * hop;
+        } else if (p < 0.42) {
+          // Cat calmly shoves water cup right off the table edge -> falls to floor & splashes!
+          const k = (p - 0.20) / 0.22;
+          m.zelda.tableOp = 1; m.bodyX = 54; m.bodyY = -36;
+          if (k < 0.34) {
+            m.pawMode = 'slam';
+            m.zelda.cupX = 20 * (k / 0.34);
+          } else {
+            const f = (k - 0.34) / 0.66;
+            m.zelda.cupX = 20 + 20 * f;
+            m.zelda.cupY = 48 * (f * f);
+            m.zelda.cupRot = 128 * f;
+            if (f > 0.72) m.zelda.splash = Math.min(1, (f - 0.72) / 0.20);
+          }
+          m.eyeMode = 'curious';
+        } else if (p < 0.52) {
+          // Hold fallen cup + splash on floor as Radiant Golden Zelda Triforce appears overhead!
+          const k = (p - 0.42) / 0.10;
+          m.zelda.tableOp = 1; m.bodyX = 54; m.bodyY = -36;
+          m.zelda.cupX = 40; m.zelda.cupY = 48; m.zelda.cupRot = 128; m.zelda.splash = 1;
+          m.zelda.triforceOp = Math.min(1, k * 1.6);
+          m.zelda.triforceGlow = 0.8 + 0.2 * Math.sin(t * 24);
+          m.zelda.rewindOp = k;
+          m.eyeMode = 'wide';
+        } else if (p < 0.78) {
+          // ZELDA TRIFORCE GLOWS RADIANTLY -> ACCELERATED GOLDEN TIME REWIND!!
+          const k = (p - 0.52) / 0.26;
+          m.zelda.triforceOp = k < 0.8 ? 1 : (1 - (k - 0.8) / 0.2);
+          m.zelda.triforceGlow = 0.75 + 0.25 * Math.sin(t * 26);
+          m.zelda.rewindOp = 1;
+          if (k < 0.44) {
+            // Fast rewind spilled splash & cup back onto table!
+            const r = 1 - (k / 0.44);
+            m.zelda.tableOp = 1; m.bodyX = 54; m.bodyY = -36;
+            m.zelda.cupX = 20 * r + 20 * r * r;
+            m.zelda.cupY = 48 * (r * r);
+            m.zelda.cupRot = 128 * r;
+            m.zelda.splash = r > 0.72 ? (r - 0.72) / 0.28 : 0;
+          } else if (k < 0.82) {
+            // Fast rewind cat hopping backward off table to original ground spot!
+            const r = 1 - ((k - 0.44) / 0.38);
+            m.zelda.tableOp = 1;
+            m.bodyX = 54 * r;
+            m.bodyY = -36 * r - 20 * Math.sin(r * Math.PI);
+          } else {
+            const fade = 1 - ((k - 0.82) / 0.18);
+            m.zelda.tableOp = fade;
+            m.bodyX = 0; m.bodyY = 0;
+          }
+        } else {
+          // Cat is back at start, senses weirdness, clueless "??" pops up!
+          const k = (p - 0.78) / 0.22;
+          m.zelda.qMark = Math.sin(k * Math.PI);
+          m.headRot = Math.sin(k * Math.PI * 2) * 14;
+          m.eyeMode = 'curious';
+        }
+      }
+
+      // ===== NEW IDLE ⑪: Role Swap (Toaster-Faced Cat wearing Cat-Faced Toaster!) =====
+      else if (type === 'roleSwap') {
+        m.swap.visible = true;
+        if (p < 0.14) {
+          m.swap.flash = Math.sin((p / 0.14) * Math.PI);
+          m.hideMainPet = p > 0.07;
+          m.swap.active = p > 0.07;
+        } else if (p < 0.86) {
+          m.hideMainPet = true;
+          m.swap.active = true;
+          const k = (p - 0.14) / 0.72;
+          m.swap.wig = Math.sin(k * Math.PI * 6) * 5;
+          m.swap.popY = -14 * Math.abs(Math.sin(k * Math.PI * 2));
+        } else {
+          const k = (p - 0.86) / 0.14;
+          m.swap.flash = Math.sin(k * Math.PI);
+          m.hideMainPet = k < 0.5;
+          m.swap.active = k < 0.5;
+        }
+      }
+
+      // ===== NEW IDLE ⑫-⑯: 5 OBSIDIAN PRISM AI MASCOT COLLABS =====
+      else if (type === 'collabClawd') {
+        m.collab.kind = 'clawd';
+        const enter = Math.min(1, p / 0.2), exit = p > 0.84 ? (1 - p) / 0.16 : 1;
+        m.collab.opacity = Math.min(enter, exit);
+        m.collab.x = 70 * (1 - enter) + (p > 0.84 ? 70 * (1 - exit) : 0);
+        if (p > 0.22 && p < 0.82) {
+          const k = (p - 0.22) / 0.60;
+          m.collab.action = 1;
+          m.collab.y = -Math.abs(Math.sin(k * Math.PI * 4)) * 10;
+          m.collab.heartOp = Math.sin(k * Math.PI);
+          // Joyous Red -> Yellow -> Green wave pop!
+          m.toast[0].y -= 26 * Math.max(0, Math.sin(k * Math.PI * 2));
+          m.toast[1].y -= 26 * Math.max(0, Math.sin((k - 0.18) * Math.PI * 2));
+          m.toast[2].y -= 26 * Math.max(0, Math.sin((k - 0.36) * Math.PI * 2));
+          m.eyeMode = 'happy'; m.mouthMode = 'smile';
+          m.bodyY -= Math.abs(Math.sin(k * Math.PI * 4)) * 5;
+        }
+      } else if (type === 'collabGemini') {
+        m.collab.kind = 'cat';
+        const enter = Math.min(1, p / 0.2), exit = p > 0.84 ? (1 - p) / 0.16 : 1;
+        m.collab.opacity = Math.min(enter, exit);
+        m.collab.x = 65 * (1 - enter) + (p > 0.84 ? 65 * (1 - exit) : 0);
+        if (p > 0.22 && p < 0.82) {
+          const k = (p - 0.22) / 0.60;
+          const nuzzle = Math.sin(k * Math.PI * 3);
+          m.collab.action = 1;
+          m.collab.x = -10 + nuzzle * 3; // Scoots right up nose-to-nose!
+          m.headX = 6 - nuzzle * 2; m.headRot = 8;
+          m.collab.heartOp = Math.sin(k * Math.PI);
+          m.eyeMode = 'happy'; m.mouthMode = 'smile';
+          m.tailRot = Math.sin(k * Math.PI * 6) * 20;
+        }
+      } else if (type === 'collabDragon') {
+        m.collab.kind = 'dragon';
+        const enter = Math.min(1, p / 0.2), exit = p > 0.84 ? (1 - p) / 0.16 : 1;
+        m.collab.opacity = Math.min(enter, exit);
+        m.collab.x = 70 * (1 - enter) + (p > 0.84 ? 70 * (1 - exit) : 0);
+        m.collab.y = Math.sin(t * 7) * 5; // Gentle hovering!
+        if (p > 0.22 && p < 0.66) {
+          m.collab.action = 1; m.collab.flameOp = 1; // Breathes bright fire stream onto the toaster!
+          m.eyeMode = 'wide';
+          const heat = Math.sin(((p - 0.22) / 0.44) * Math.PI);
+          m.toast[0].y -= 10 * heat; m.toast[1].y -= 14 * heat; m.toast[2].y -= 10 * heat;
+        } else if (p >= 0.66 && p < 0.84) {
+          const k = (p - 0.66) / 0.18;
+          const pop = Math.sin(k * Math.PI);
+          m.toast[0].y -= 28 * pop; m.toast[1].y -= 32 * pop; m.toast[2].y -= 28 * pop;
+          m.toast[1].fx = k; m.eyeMode = 'star'; m.mouthMode = 'smile'; m.collab.action = 1;
+        }
+      } else if (type === 'collabWhale') {
+        m.collab.kind = 'whale';
+        if (p < 0.35) {
+          // Toaster overheats with dark smoke!
+          m.overheatSmoke = Math.sin((p / 0.35) * Math.PI);
+          m.eyeMode = 'wide'; m.mouthMode = 'o';
+        }
+        const enter = Math.min(1, Math.max(0, (p - 0.12) / 0.18)), exit = p > 0.84 ? (1 - p) / 0.16 : 1;
+        m.collab.opacity = Math.min(enter, exit);
+        m.collab.x = 70 * (1 - enter) + (p > 0.84 ? 70 * (1 - exit) : 0);
+        if (p > 0.30 && p < 0.80) {
+          const k = (p - 0.30) / 0.50;
+          m.collab.action = 1; m.collab.spoutOp = Math.sin(k * Math.PI);
+          m.collab.heartOp = k > 0.5 ? Math.sin((k - 0.5) * 2 * Math.PI) : 0;
+          m.eyeMode = 'happy'; m.mouthMode = 'smile';
+        }
+      } else if (type === 'collabMinis') {
+        m.collab.kind = 'minis';
+        const enter = Math.min(1, p / 0.2), exit = p > 0.84 ? (1 - p) / 0.16 : 1;
+        m.collab.opacity = Math.min(enter, exit);
+        m.collab.x = 65 * (1 - enter) + (p > 0.84 ? 65 * (1 - exit) : 0);
+        m.collab.miniStep = t * 9;
+        if (p > 0.22 && p < 0.82) {
+          m.eyeMode = 'happy'; m.mouthMode = 'smile';
+          m.collab.heartOp = Math.sin(((p - 0.22) / 0.60) * Math.PI);
+          m.bodyY -= Math.abs(Math.sin(t * 7)) * 4;
+        }
+      }
+    }
+
+    // ---- Slider & Toast Pop-Ups ----
+    if (sim.sliderAnim.t < 0.62) {
+      const p = sim.sliderAnim.t / 0.62;
+      if (sim.sliderAnim.dir > 0) {
+        const hop = Math.sin(Math.min(1, p * 1.35) * Math.PI);
+        m.bodyY -= 15 * hop; m.bodyX += 11 * Math.sin(p * Math.PI); m.bodyRot += 12 * hop;
+        m.headRot += 10 * hop; m.earSpread = -12 * hop; m.leverY = 14 * Math.sin(Math.min(1, p * 1.8) * Math.PI);
+        m.eyeMode = p < 0.72 ? 'wink' : m.eyeMode; m.mouthMode = 'smile';
+        m.shadowScale *= (1 - 0.32 * hop); m.fxSliderFwd = p;
+        m.toast[sim.sliderGroup].y -= 10 * Math.sin(Math.min(1, p * 1.5) * Math.PI);
+      } else {
+        const hop = Math.sin(Math.min(1, p * 1.3) * Math.PI);
+        m.bodyY -= 13 * hop; m.bodyX -= 10 * Math.sin(p * Math.PI); m.bodyRot -= 18 * hop;
+        m.headRot -= 14 * hop; m.earSpread = 15 * hop; m.tailRot = 32 * hop; m.tailPuff = 1 + 0.28 * hop;
+        m.leverY = -8 * hop; m.eyeMode = p < 0.72 ? 'curious' : m.eyeMode; m.mouthMode = 'o';
+        m.pawMode = 'kick'; m.pawPhase = p * Math.PI * 6;
+        m.shadowScale *= (1 - 0.3 * hop); m.fxSliderBack = p;
+        m.toast[sim.sliderGroup].y -= 11 * Math.sin(Math.min(1, p * 1.5) * Math.PI);
+        m.toast[sim.sliderGroup].rot = -12 * Math.sin(p * Math.PI * 2) * (1 - p);
+      }
+    }
+
+    const pt = sim.popAnim.t;
+    if (sim.popAnim.color && pt < 1.25) {
+      const p = pt / 1.25;
+      if (sim.popAnim.color === 'red') {
+        if (p < 0.16) {
+          const s = Math.sin((p / 0.16) * Math.PI);
+          m.bodyY += 6 * s; m.bodySX = 1 + 0.12 * s; m.bodySY = 1 - 0.12 * s;
+          m.leverY = 14 * s; m.toast[0].y += 6 * s; m.eyeMode = 'squint';
+        } else {
+          const k = (p - 0.16) / 0.84;
+          const launch = Math.sin(Math.min(1, k * 1.35) * Math.PI) * Math.exp(-k * 1.1);
+          m.toast[0].y -= 42 * launch;
+          if (k < 0.55) { const st = Math.sin((k / 0.55) * Math.PI); m.toast[0].sx = 1 - 0.12 * st; m.toast[0].sy = 1 + 0.18 * st; }
+          m.bodyY -= 5 * Math.exp(-k * 5.5) * Math.cos(k * 20);
+          m.headRot = -12 * Math.exp(-k * 2.5); m.earSpread = -14 * Math.exp(-k * 2.5);
+          if (k < 0.62) { m.eyeMode = 'star'; m.mouthMode = 'o'; }
+          m.toast[0].fx = k < 0.85 ? k / 0.85 : 0;
+        }
+      } else if (sim.popAnim.color === 'yellow') {
+        const hop1 = p < 0.52 ? Math.sin((p / 0.52) * Math.PI) : 0;
+        const hop2 = (p >= 0.48 && p < 0.88) ? Math.sin(((p - 0.48) / 0.40) * Math.PI) : 0;
+        m.toast[1].y -= (36 * hop1 + 16 * hop2);
+        m.toast[1].rot = p < 0.52 ? (p / 0.52) * 360 : Math.sin((p - 0.52) * Math.PI * 8) * 10 * (1 - p);
+        m.bodyRot += Math.sin(p * Math.PI * 4) * 6 * (1 - p);
+        m.bodyY += Math.sin(p * Math.PI * 4) * 2.5 * (1 - p);
+        if (p < 0.72) { m.eyeMode = 'happy'; m.mouthMode = 'smile'; }
+        m.tailRot = Math.sin(p * Math.PI * 6) * 22;
+        m.toast[1].fx = p > 0.05 && p < 0.92 ? (p - 0.05) / 0.87 : 0;
+      } else if (sim.popAnim.color === 'green') {
+        const arc = Math.sin(Math.min(1, p * 1.25) * Math.PI);
+        m.toast[2].y -= 35 * arc;
+        m.toast[2].x += 12 * Math.sin(p * Math.PI * 1.2) * (1 - p * 0.4);
+        m.toast[2].rot = -32 * arc + Math.sin(p * Math.PI * 5) * 7 * (1 - p);
+        if (p < 0.72) {
+          const bk = Math.sin((p / 0.72) * Math.PI);
+          m.headRot = -14 * bk; m.headX = -3 * bk; m.bodyRot = 5 * bk;
+          m.pawMode = 'bat'; m.pawPhase = p * Math.PI * 6;
+          m.eyeMode = 'wide'; m.mouthMode = 'smile';
+        }
+        m.toast[2].fx = p > 0.06 && p < 0.88 ? (p - 0.06) / 0.82 : 0;
+      }
+    }
+    return m;
+  }
+
+  // =========================================================
+  // SKIN A: A1-b SVG (viewBox 0 0 290 215 — generous stage!)
+  // =========================================================
+  function buildJamToastSVG(cx, topY, w, h, colorKey) {
+    const c = COLORS[colorKey];
+    const hw = w / 2;
+    const outer = `M ${cx - hw + 2.5} ${topY + h} L ${cx - hw + 2.5} ${topY + 10.5}
+                   C ${cx - hw - 2.5} ${topY + 7.5}, ${cx - hw - 2} ${topY + 1}, ${cx - hw + 6} ${topY + 0.5}
+                   Q ${cx} ${topY - 3.5} ${cx + hw - 6} ${topY + 0.5}
+                   C ${cx + hw + 2} ${topY + 1}, ${cx + hw + 2.5} ${topY + 7.5}, ${cx + hw - 2.5} ${topY + 10.5}
+                   L ${cx + hw - 2.5} ${topY + h} Z`;
+    const inner = `M ${cx - hw + 5.5} ${topY + h - 1.5} L ${cx - hw + 5.5} ${topY + 11}
+                   C ${cx - hw + 2} ${topY + 8.5}, ${cx - hw + 2.5} ${topY + 4}, ${cx - hw + 8} ${topY + 3.5}
+                   Q ${cx} ${topY + 0.5} ${cx + hw - 8} ${topY + 3.5}
+                   C ${cx + hw - 2.5} ${topY + 4}, ${cx + hw - 2} ${topY + 8.5}, ${cx + hw - 5.5} ${topY + 11}
+                   L ${cx + hw - 5.5} ${topY + h - 1.5} Z`;
+    let topping = '';
+    if (colorKey === 'red') {
+      topping = `<path d="M ${cx - hw + 6.5} ${topY + 10} C ${cx - hw + 4} ${topY + 4.5}, ${cx + hw - 4} ${topY + 4.5}, ${cx + hw - 6.5} ${topY + 10} L ${cx + hw - 6.5} ${topY + h - 4} Q ${cx + 5} ${topY + h - 1} ${cx} ${topY + h - 5} Q ${cx - 6} ${topY + h - 1} ${cx - hw + 6.5} ${topY + h - 4} Z" fill="${c.main}"/>
+                 <path d="M ${cx - 8} ${topY + 7} Q ${cx} ${topY + 5} ${cx + 6} ${topY + 7}" fill="none" stroke="${c.light}" stroke-width="2" stroke-linecap="round"/>
+                 <circle cx="${cx - 6}" cy="${topY + 12}" r="1.2" fill="#FFE4DF"/><circle cx="${cx + 5}" cy="${topY + 10}" r="1.2" fill="#FFE4DF"/><circle cx="${cx}" cy="${topY + 15}" r="1.1" fill="#FFE4DF"/>`;
+    } else if (colorKey === 'yellow') {
+      topping = `<path d="${inner}" fill="${c.main}"/><rect x="${cx - 6}" y="${topY + 7.5}" width="12" height="9" rx="2.5" fill="#FFF8D2" stroke="#D19500" stroke-width="1.3"/><path d="M ${cx - 3.5} ${topY + 10} L ${cx + 2.5} ${topY + 10}" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>`;
+    } else {
+      topping = `<path d="${inner}" fill="${c.main}"/><path d="M ${cx - 8} ${topY + 11} Q ${cx - 3} ${topY + 6} ${cx} ${topY + 11} Q ${cx + 4} ${topY + 16} ${cx + 8} ${topY + 10}" fill="none" stroke="#E0FFE7" stroke-width="2.4" stroke-linecap="round"/><circle cx="${cx - 5}" cy="${topY + 16}" r="1.3" fill="#E0FFE7"/><circle cx="${cx + 5}" cy="${topY + 15}" r="1.2" fill="#E0FFE7"/>`;
+    }
+    return `<path d="${outer}" fill="${c.crust}" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/><path d="${inner}" fill="#FCE5B8"/>${topping}`;
+  }
+
+  // Offset Y = +24 vs previous 192 canvas so ground line sits at y=190 (plenty of ceiling for 3-block MC & Gojo black hole!)
+  document.getElementById('pet-a1b').innerHTML = `
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 215" width="290" height="215">
+    <defs>
+      <clipPath id="a1b-clip-0"><rect x="-30" y="-75" width="320" height="178"/></clipPath>
+      <clipPath id="a1b-clip-1"><rect x="-30" y="-75" width="320" height="184.5"/></clipPath>
+      <clipPath id="a1b-clip-2"><rect x="-30" y="-75" width="320" height="191"/></clipPath>
+      <clipPath id="a1b-mirror-glass"><rect x="208" y="98" width="38" height="74" rx="5"/></clipPath>
+      <radialGradient id="a1b-heal-grad" cx="50%" cy="55%" r="50%">
+        <stop offset="0%" stop-color="#4ADE80" stop-opacity="0.58"/>
+        <stop offset="55%" stop-color="#22C55E" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="#22C55E" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="a1b-void-grad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#020617" stop-opacity="0.98"/>
+        <stop offset="52%" stop-color="#0f172a" stop-opacity="0.92"/>
+        <stop offset="72%" stop-color="#38bdf8" stop-opacity="0.72"/>
+        <stop offset="86%" stop-color="#818cf8" stop-opacity="0.38"/>
+        <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="a1b-glass-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#E0F2FE"/><stop offset="50%" stop-color="#BAE6FD"/><stop offset="100%" stop-color="#DBEAFE"/>
+      </linearGradient>
+    </defs>
+
+    <!-- ===== GOJO DOMAIN EXPANSION BLACK HOLE (behind pet!) ===== -->
+    <g class="prop-gojo-domain" opacity="0" data-pivot="130,115">
+      <circle cx="130" cy="115" r="95" fill="url(#a1b-void-grad)"/>
+      <circle cx="130" cy="115" r="52" fill="#020617" stroke="#E0F2FE" stroke-width="2.5"/>
+      <ellipse cx="130" cy="115" rx="82" ry="26" transform="rotate(-18 130 115)" fill="none" stroke="#7DD3FC" stroke-width="2.4" opacity="0.85"/>
+      <ellipse cx="130" cy="115" rx="74" ry="20" transform="rotate(24 130 115)" fill="none" stroke="#C4B5FD" stroke-width="1.8" opacity="0.75"/>
+      <circle cx="64" cy="60" r="2.2" fill="#FFF"/><circle cx="204" cy="70" r="2.6" fill="#BAE6FD"/>
+      <circle cx="212" cy="148" r="2" fill="#FFF"/><circle cx="52" cy="144" r="2.4" fill="#A5B4FC"/>
+      <circle cx="136" cy="30" r="2.5" fill="#E0F2FE"/>
+    </g>
+
+    <!-- Ground shadow -->
+    <ellipse class="ground-shadow" cx="106" cy="192" rx="58" ry="8" fill="#0f172a" opacity="0.12"/>
+
+    <!-- ===== MINECRAFT PIXEL PROPS (100% Pixel Art inside A1-b per requirement!) ===== -->
+    <g class="prop-mc" opacity="0" shape-rendering="crispEdges">
+      <!-- 3 stacked MC Blocks (Dirt -> Dirt -> Grass, 26x26 each, x=80..106, y=114..192) -->
+      <g class="mc-blk-0" opacity="0">${gridToSvg(PIXEL_ART.mcDirt.rows,  PIXEL_ART.mcDirt.pal,  80, 166, 2.6)}</g>
+      <g class="mc-blk-1" opacity="0">${gridToSvg(PIXEL_ART.mcDirt.rows,  PIXEL_ART.mcDirt.pal,  80, 140, 2.6)}</g>
+      <g class="mc-blk-2" opacity="0">${gridToSvg(PIXEL_ART.mcBlock.rows, PIXEL_ART.mcBlock.pal, 80, 114, 2.6)}</g>
+      <!-- Standing Cat perched SQUARELY on top of the 3-block pillar! (feet anchored at y=114 when blocks=3) -->
+      <g class="mc-stand-cat" data-pivot="93,114">
+        <!-- Two standing paws squarely on top of the grass block (x=82..104, bottom y=114) -->
+        <rect x="82" y="100" width="9" height="14" rx="4" fill="#E88B40" stroke="#5C341A" stroke-width="2" shape-rendering="geometricPrecision"/>
+        <rect x="82" y="107" width="9" height="7" rx="3" fill="#FFF2E4" stroke="#5C341A" stroke-width="1.6" shape-rendering="geometricPrecision"/>
+        <rect x="95" y="100" width="9" height="14" rx="4" fill="#E88B40" stroke="#5C341A" stroke-width="2" shape-rendering="geometricPrecision"/>
+        <rect x="95" y="107" width="9" height="7" rx="3" fill="#FFF2E4" stroke="#5C341A" stroke-width="1.6" shape-rendering="geometricPrecision"/>
+        <!-- Upper body leans forward on MC Shift Sneak! -->
+        <g class="mc-cat-upper" data-pivot="93,102" shape-rendering="geometricPrecision">
+          <!-- Cute upright tail -->
+          <path d="M 76 96 C 64 94, 62 80, 68 72" fill="none" stroke="#E88B40" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M 76 96 C 64 94, 62 80, 68 72" fill="none" stroke="#5C341A" stroke-width="1.8" stroke-linecap="round"/>
+          <!-- 3 mini toasts peeking from toaster collar -->
+          <rect x="78" y="64" width="9" height="10" rx="2" fill="#F03329" stroke="#5C341A" stroke-width="1.5"/>
+          <rect x="88" y="63" width="9" height="10" rx="2" fill="#F2B800" stroke="#5C341A" stroke-width="1.5"/>
+          <rect x="98" y="64" width="9" height="10" rx="2" fill="#24BD45" stroke="#5C341A" stroke-width="1.5"/>
+          <!-- White TriFecta Toaster Vest around standing torso -->
+          <rect x="74" y="72" width="38" height="32" rx="9" fill="#FFFFFF" stroke="#475569" stroke-width="2.2"/>
+          <circle cx="84" cy="94" r="2.6" fill="#F03329"/><circle cx="93" cy="94" r="2.6" fill="#F2B800"/><circle cx="102" cy="94" r="2.6" fill="#24BD45"/>
+          <!-- Standing Cat Head -->
+          <path d="M 77 54 L 78 38 L 89 48 Z M 97 48 L 108 38 L 109 54 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2" stroke-linejoin="round"/>
+          <ellipse cx="93" cy="59" rx="18" ry="15" fill="#E88B40" stroke="#5C341A" stroke-width="2.1"/>
+          <ellipse cx="96" cy="67" rx="10" ry="5" fill="#FFF2E4"/>
+          <path d="M 88 45 L 89 51 M 93 44 L 94 51 M 98 45 L 99 51" stroke="#A84F1A" stroke-width="1.8" stroke-linecap="round"/>
+          <g class="mc-eyes-norm">
+            <ellipse cx="90" cy="58" rx="4.5" ry="4.5" fill="#C7D98B"/><ellipse cx="91" cy="58" rx="2.2" ry="3.4" fill="#1E1A16"/>
+            <ellipse cx="104" cy="58" rx="4" ry="4.5" fill="#C7D98B"/><ellipse cx="105" cy="58" rx="2" ry="3.4" fill="#1E1A16"/>
+          </g>
+          <g class="mc-eyes-smug" opacity="0">
+            <path d="M 85 59 Q 90 54 95 59 M 100 59 Q 104 54 108 59" fill="none" stroke="#5C341A" stroke-width="2.3" stroke-linecap="round"/>
+          </g>
+          <path d="M 94 64 Q 98 67 102 64" fill="none" stroke="#5C341A" stroke-width="1.8" stroke-linecap="round"/>
+          <!-- Right Arm + Pixel MC Wooden Sword swinging to BONK Iron Golem! -->
+          <g class="mc-sword-arm" data-pivot="110,82">
+            <path d="M 108 82 L 122 86" stroke="#E88B40" stroke-width="6.5" stroke-linecap="round"/>
+            <path d="M 108 82 L 122 86" stroke="#5C341A" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="123" cy="86" r="4" fill="#FFF2E4" stroke="#5C341A" stroke-width="1.6"/>
+            <g class="mc-sword-pix" opacity="0" shape-rendering="crispEdges">${gridToSvg(PIXEL_ART.mcSword.rows, PIXEL_ART.mcSword.pal, 118, 66, 3.2)}</g>
+          </g>
+        </g>
+      </g>
+      <!-- Pixel Iron Golem right beside pillar (x=136..195, bottom y=192) -->
+      <g class="mc-golem" opacity="0">
+        <g class="mc-golem-normal">${gridToSvg(PIXEL_ART.mcGolem.rows, PIXEL_ART.mcGolem.pal, 136, 100, 4.2)}</g>
+        <g class="mc-golem-hit" opacity="0">${gridToSvg(PIXEL_ART.mcGolem.rows, PIXEL_ART.mcGolemHit.pal, 136, 100, 4.2)}</g>
+        <!-- Unified Attached-Arms Angry Golem Sprite (ZERO detached rectangles!) -->
+        <g class="mc-golem-angry" opacity="0">
+          ${gridToSvg(PIXEL_ART.mcGolemAngry.rows, PIXEL_ART.mcGolemAngry.pal, 136, 100, 4.2)}
+          <rect x="184" y="106" width="5" height="5" fill="#EF4444"/><rect x="192" y="106" width="5" height="5" fill="#EF4444"/>
+          <rect x="188" y="110" width="5" height="5" fill="#EF4444"/>
+        </g>
+      </g>
+      <!-- MC Pixel Hit/Crit Spark -->
+      <g class="mc-bonk" opacity="0">
+        <rect x="142" y="104" width="6" height="6" fill="#FEF08A"/><rect x="154" y="96" width="6" height="6" fill="#FFFFFF"/>
+        <rect x="134" y="116" width="6" height="6" fill="#EF4444"/><rect x="160" y="110" width="5" height="5" fill="#FACC15"/>
+      </g>
+    </g>
+
+    <!-- ===== ZELDA TABLE + WATER CUP (Table behind cat so all 4 paws stand squarely ON tabletop!) ===== -->
+    <g class="prop-zelda" opacity="0">
+      <g class="zelda-table">
+        <!-- Wide Desk Surface (x=96..226, top at y=148) -->
+        <rect x="96" y="148" width="130" height="8" rx="3" fill="#B67A45" stroke="#5C341A" stroke-width="2.2"/>
+        <rect x="106" y="156" width="8" height="36" fill="#9A6234" stroke="#5C341A" stroke-width="2"/>
+        <rect x="210" y="156" width="8" height="36" fill="#9A6234" stroke="#5C341A" stroke-width="2"/>
+        <!-- Water Cup sitting at table right edge (x=202..216, bottom y=148) -->
+        <g class="zelda-cup" data-pivot="209,138">
+          <path d="M 202 128 L 216 128 L 214 148 L 204 148 Z" fill="#E0F2FE" stroke="#475569" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M 203.5 136 L 214.5 136 L 213.2 147 L 204.8 147 Z" fill="#38BDF8" opacity="0.85"/>
+          <line x1="206" y1="131" x2="206.5" y2="144" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+        </g>
+        <!-- Water Splash on floor when cup drops -->
+        <g class="zelda-splash" opacity="0">
+          <ellipse cx="250" cy="190" rx="22" ry="5" fill="#38BDF8" opacity="0.85"/>
+          <circle cx="234" cy="176" r="3.5" fill="#7DD3FC"/><circle cx="264" cy="174" r="4" fill="#38BDF8"/><circle cx="250" cy="166" r="3" fill="#BAE6FD"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- ===== MAIN PET ROOT ===== -->
+    <g class="pet-root">
+      <!-- Pure-GPU Green Healing Aura -->
+      <g class="fx-heal-aura" opacity="0">
+        <ellipse class="heal-glow-orb" cx="106" cy="139" rx="92" ry="62" fill="url(#a1b-heal-grad)"/>
+        <rect x="30" y="113" width="108" height="57" rx="20" fill="none" stroke="#4ADE80" stroke-width="8" opacity="0.34"/>
+        <rect x="32" y="115" width="104" height="53" rx="18" fill="none" stroke="#86EFAC" stroke-width="3.2" opacity="0.68"/>
+        <ellipse cx="154" cy="133" rx="33" ry="31" fill="none" stroke="#4ADE80" stroke-width="8" opacity="0.34"/>
+        <ellipse cx="154" cy="133" rx="30" ry="28" fill="none" stroke="#86EFAC" stroke-width="3" opacity="0.68"/>
+        <path class="heal-bolt-1" d="M 27 149 L 18 129 L 28 115 L 21 93 L 42 84 M 126 82 L 146 76 L 160 88 L 182 84 L 194 104 L 187 125 L 196 145 L 178 163" fill="none" stroke="#4ADE80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="heal-bolt-2" d="M 31 161 L 21 141 L 30 122 L 25 100 L 45 90 M 132 88 L 154 80 L 174 90 L 192 94 L 185 117 L 194 137 L 181 157" fill="none" stroke="#DCFCE7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+
+      <!-- Cat Parts Wrap (hidden when cat climbs out for standStretch!) -->
+      <g class="cat-attached-back">
+        <g class="layer-tail tail-normal" data-pivot="43,135">
+          <path d="M 45 137 C 24 135, 17 114, 22 92 C 24 82, 34 81, 36 88 C 38 94, 31 96, 31 104 C 31 116, 37 125, 47 127 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M 22 98 Q 27 100 32 97" fill="none" stroke="#B65B20" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M 21 108 Q 27 110 32 107" fill="none" stroke="#B65B20" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M 25 119 Q 30 120 34 117" fill="none" stroke="#B65B20" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <g class="layer-tail-puffed" data-pivot="43,135" opacity="0">
+          <path d="M 45 135 L 35 129 L 30 133 L 23 128 L 19 135 L 12 133 L 14 143 L 8 149 L 15 156 L 11 165 L 21 169 L 19 178 L 29 175 L 32 165 L 27 159 L 33 151 L 30 144 L 38 144 L 46 141 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M 20 140 L 30 145 M 16 152 L 27 155 M 17 163 L 27 166" stroke="#A84C18" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <g class="layer-paws-back paws-normal-set">
+          <g class="paw-bl" data-pivot="58,161"><path d="M 54 158 L 51 179 C 51 184 62 184 63 179 L 65 158 Z" fill="#D97A32" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/><path d="M 51.3 174 C 51 183 62 183 63 178 L 63.4 173 Q 57 175 51.3 174 Z" fill="#F8EBDC" stroke="#5C341A" stroke-width="1.8"/></g>
+          <g class="paw-br" data-pivot="110,161"><path d="M 106 158 L 108 179 C 109 184 119 184 119 179 L 116 158 Z" fill="#D97A32" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/><path d="M 107.4 174 C 108.5 183 119 183 119 178 L 118.2 173 Q 113 175 107.4 174 Z" fill="#F8EBDC" stroke="#5C341A" stroke-width="1.8"/></g>
+        </g>
+        <g class="paws-arch-set" opacity="0">
+          <path d="M 52 159 L 42 189 L 50 191 L 62 159 Z" fill="#D97A32" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M 35 193 C 36 187 41 187 42 190 C 42 186 47 186 48 190 C 50 187 55 189 53 194 C 48 196 40 196 35 193 Z" fill="#FFF2E4" stroke="#5C341A" stroke-width="1.9" stroke-linejoin="round"/>
+          <path d="M 65 159 L 58 191 L 66 192 L 74 159 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M 52 194 C 53 188 58 188 59 191 C 60 187 65 187 66 191 C 68 188 73 190 70 195 C 65 197 57 197 52 194 Z" fill="#FFF2E4" stroke="#5C341A" stroke-width="1.9" stroke-linejoin="round"/>
+          <path d="M 107 159 L 114 190 L 122 189 L 116 159 Z" fill="#D97A32" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M 111 193 C 111 188 116 187 118 190 C 119 186 124 187 124 190 C 127 188 131 191 128 195 C 122 197 115 197 111 193 Z" fill="#FFF2E4" stroke="#5C341A" stroke-width="1.9" stroke-linejoin="round"/>
+          <path d="M 121 159 L 130 191 L 138 189 L 130 159 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M 126 194 C 126 188 131 187 133 190 C 134 186 139 187 140 191 C 143 188 147 191 144 196 C 138 198 130 198 126 194 Z" fill="#FFF2E4" stroke="#5C341A" stroke-width="1.9" stroke-linejoin="round"/>
+        </g>
+      </g>
+
+      <!-- Top-Down Stereo Toaster Deck (Far border strictly behind toasts) -->
+      <path d="M 46 99 L 120 99 C 127 99 132 105 133 121 L 35 121 C 36 105 40 99 46 99 Z" fill="#E6EDF5" stroke="#475569" stroke-width="2.3" stroke-linejoin="round"/>
+      <path d="M 48 102 L 118 102" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/>
+      <rect x="49" y="103" width="42" height="4.5" rx="2.2" fill="#273244"/>
+      <g clip-path="url(#a1b-clip-0)"><g class="toast-0" data-pivot="70,95">${buildJamToastSVG(70, 81, 35, 29, 'red')}</g></g>
+      <path d="M 41 107.5 L 126 107.5 L 128 113 L 39 113 Z" fill="#E6EDF5"/>
+      <rect x="61" y="109.5" width="42" height="4.5" rx="2.2" fill="#273244"/>
+      <g clip-path="url(#a1b-clip-1)"><g class="toast-1" data-pivot="82,101">${buildJamToastSVG(82, 87.5, 35, 29, 'yellow')}</g></g>
+      <path d="M 38 114 L 129 114 L 131 120 L 36 120 Z" fill="#E6EDF5"/>
+      <rect x="73" y="116" width="42" height="4.5" rx="2.2" fill="#273244"/>
+      <g clip-path="url(#a1b-clip-2)"><g class="toast-2" data-pivot="94,108">${buildJamToastSVG(94, 94, 35, 29, 'green')}</g></g>
+      <path d="M 35 121 C 36 105 40 99 46 99" fill="none" stroke="#475569" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M 120 99 C 127 99 132 105 133 121" fill="none" stroke="#475569" stroke-width="2.3" stroke-linecap="round"/>
+
+      <!-- Front White Toaster Shell -->
+      <g class="layer-toaster">
+        <rect x="35" y="118.5" width="98" height="46" rx="15" fill="#FFFFFF" stroke="#475569" stroke-width="2.3"/>
+        <path d="M 47 122.5 L 121 122.5" stroke="#F1F5F9" stroke-width="4" stroke-linecap="round"/>
+        <path d="M 38 150 C 39 159 45 163 54 163 L 114 163 C 123 163 129 159 130 150 L 130 147 C 120 154 48 154 38 147 Z" fill="#E4EBF3"/>
+        <rect x="49" y="141" width="44" height="12" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+        <circle class="led-0" cx="59" cy="147" r="3.4" fill="#F03329" stroke="#475569" stroke-width="1.1"/>
+        <circle class="led-1" cx="71" cy="147" r="3.4" fill="#F2B800" stroke="#475569" stroke-width="1.1"/>
+        <circle class="led-2" cx="83" cy="147" r="3.4" fill="#24BD45" stroke="#475569" stroke-width="1.1"/>
+        <rect x="108" y="128" width="4.8" height="26" rx="2.4" fill="#475569"/>
+        <g class="layer-lever">
+          <rect x="103.5" y="131" width="14" height="7" rx="3.5" fill="#E2E8F0" stroke="#475569" stroke-width="1.9"/>
+          <line x1="106.5" y1="133.5" x2="114.5" y2="133.5" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+        </g>
+      </g>
+
+      <!-- Cat Attached Front (Paws + Head — hidden when cat exits toaster for standStretch!) -->
+      <g class="cat-attached-front">
+        <g class="layer-paws-front paws-normal-set">
+          <g class="paw-fl" data-pivot="49,163"><path d="M 44 160 L 43 181 C 43 186 54 186 55 181 L 56 160 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/><path d="M 43 175 C 43 185 54 185 55 180 L 55.4 174.5 Q 49 176.5 43 175 Z" fill="#FFF2E4" stroke="#5C341A" stroke-width="1.8"/><path d="M 44.5 168 L 54 168" stroke="#B65B20" stroke-width="2" stroke-linecap="round"/></g>
+          <g class="paw-fr" data-pivot="122,162"><path d="M 116 159 L 117 181 C 117 186 128 186 129 181 L 127 159 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/><path d="M 117 175 C 117 185 128 185 129 180 L 128.4 174.5 Q 123 176.5 117 175 Z" fill="#FFF2E4" stroke="#5C341A" stroke-width="1.8"/><path d="M 117.5 168 L 127 168" stroke="#B65B20" stroke-width="2" stroke-linecap="round"/></g>
+        </g>
+
+        <!-- CAT HEAD -->
+        <g class="layer-head" data-pivot="135,136">
+          <g class="fx-stress-fur" opacity="0">
+            <path d="M 125 121 L 118 115 L 126 113 L 120 106 L 130 108" fill="#E88B40" stroke="#5C341A" stroke-width="1.9" stroke-linejoin="round"/>
+            <path d="M 134 145 L 126 150 L 133 153" fill="#E88B40" stroke="#5C341A" stroke-width="1.8" stroke-linejoin="round"/>
+          </g>
+          <g class="ear-back" data-pivot="157,113"><path d="M 149 115 L 158 95 C 160 91 165 92 166 97 L 170 117 Z" fill="#E28238" stroke="#5C341A" stroke-width="2.2" stroke-linejoin="round"/></g>
+          <path d="M 128 129 C 127 112, 141 106, 156 108 C 171 110, 181 122, 180 137 C 179 151, 167 159, 150 159 C 135 159, 126 149, 128 129 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2.2"/>
+          <g class="layer-chin" data-pivot="155,149"><path d="M 134 152 C 143 150, 156 149, 170 147 C 166 157, 156 160, 146 159 C 139 158, 134 155, 134 152 Z" fill="#F8EBDC"/></g>
+          <g class="layer-chew-jaw" data-pivot="166,147" opacity="0"><ellipse cx="166" cy="153.5" rx="9" ry="5.5" fill="#F8EBDC" stroke="#5C341A" stroke-width="2"/><rect x="155" y="146" width="21" height="7" fill="#F8EBDC"/></g>
+          <g class="ear-front" data-pivot="137,113"><path d="M 131 120 L 135 94 C 136 90 141 90 144 93 L 155 111" fill="#E88B40" stroke="#5C341A" stroke-width="2.2" stroke-linejoin="round"/><path d="M 135 113 L 138 99 L 147 109 Z" fill="#F4BA8B" opacity="0.7"/></g>
+          <path d="M 155 110 L 157 119 M 161 110 L 163 120 M 166 112 L 168 121" stroke="#A84F1A" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="M 137 136 L 149 139 M 138 140 L 150 142" stroke="#9E4816" stroke-width="2" stroke-linecap="round"/>
+          <path d="M 138 144 L 151 144 M 140 148 L 152 147" stroke="#F8EBDC" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="148" cy="141" rx="4.2" ry="2.4" fill="#FF7B70" opacity="0.26"/>
+          <ellipse cx="174" cy="140" rx="3.4" ry="2.2" fill="#FF7B70" opacity="0.26"/>
+
+          <!-- EYES -->
+          <g class="eyes-normal"><ellipse cx="159" cy="131.5" rx="7.8" ry="7.6" fill="#C7D98B"/><ellipse cx="160.8" cy="131.5" rx="3.6" ry="5.8" fill="#1E1A16"/><circle cx="159.3" cy="129" r="1.4" fill="#FFF"/><ellipse cx="175.5" cy="131.5" rx="3.6" ry="6.8" fill="#C7D98B"/><ellipse cx="176.3" cy="131.5" rx="2.0" ry="5.2" fill="#1E1A16"/></g>
+          <g class="eyes-blink" opacity="0"><path d="M 152 132 Q 159 136 166 132" fill="none" stroke="#5C341A" stroke-width="2.4" stroke-linecap="round"/><path d="M 172 132 Q 175.5 134 178.5 132" fill="none" stroke="#5C341A" stroke-width="2.3" stroke-linecap="round"/></g>
+          <g class="eyes-happy" opacity="0"><path d="M 152 133 Q 159 125 166 133" fill="none" stroke="#5C341A" stroke-width="2.6" stroke-linecap="round"/><path d="M 172 133 Q 175.5 126 178.5 133" fill="none" stroke="#5C341A" stroke-width="2.4" stroke-linecap="round"/></g>
+          <g class="eyes-wide" opacity="0"><ellipse cx="159" cy="131.5" rx="9" ry="8.8" fill="#D9EE9B" stroke="#5C341A" stroke-width="1.3"/><ellipse cx="160.5" cy="131.5" rx="4.7" ry="6.8" fill="#1E1A16"/><circle cx="158.6" cy="128.2" r="2.1" fill="#FFF"/><ellipse cx="175.5" cy="131.5" rx="4.2" ry="7.6" fill="#D9EE9B"/><ellipse cx="176.3" cy="131.5" rx="2.5" ry="5.8" fill="#1E1A16"/></g>
+          <g class="eyes-star" opacity="0"><ellipse cx="159" cy="131.5" rx="8.8" ry="8.5" fill="#D7EC98" stroke="#5C341A" stroke-width="1.2"/><ellipse cx="160.2" cy="131.5" rx="4.6" ry="6.6" fill="#1E1A16"/><path d="M 160 127.5 L 161 130 L 163.5 131 L 161 132 L 160 134.5 L 159 132 L 156.5 131 L 159 130 Z" fill="#FFE66D"/><ellipse cx="175.5" cy="131.5" rx="4" ry="7.2" fill="#D7EC98"/><ellipse cx="176.2" cy="131.5" rx="2.3" ry="5.4" fill="#1E1A16"/></g>
+          <g class="eyes-squint" opacity="0"><path d="M 153 128 L 164 132 L 153 136" fill="none" stroke="#5C341A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M 178 129 L 172 132 L 178 135" fill="none" stroke="#5C341A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+          <g class="eyes-wink" opacity="0"><path d="M 152 133 Q 159 126 166 133" fill="none" stroke="#5C341A" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="175.5" cy="131.5" rx="3.8" ry="6.8" fill="#C7D98B"/><ellipse cx="176.3" cy="131.5" rx="2.1" ry="5.2" fill="#1E1A16"/></g>
+          <g class="eyes-sleepy" opacity="0"><path d="M 152 132 L 166 132" stroke="#5C341A" stroke-width="2.4" stroke-linecap="round"/><path d="M 172 132 L 178 132" stroke="#5C341A" stroke-width="2.2" stroke-linecap="round"/></g>
+          <g class="eyes-curious" opacity="0"><ellipse cx="159" cy="131.5" rx="8.4" ry="8.0" fill="#C7D98B"/><ellipse cx="162" cy="129.5" rx="3.6" ry="5.4" fill="#1E1A16"/><circle cx="160.5" cy="127.5" r="1.5" fill="#FFF"/><ellipse cx="175.5" cy="131" rx="3.6" ry="6.5" fill="#C7D98B"/><ellipse cx="176.8" cy="129.5" rx="2" ry="4.6" fill="#1E1A16"/></g>
+          <g class="eyes-angry" opacity="0">
+            <path d="M 151 128.5 L 166.5 131.5 C 166.5 136.5, 162.5 139.5, 158 139.5 C 153 139.5, 150.5 135, 151 128.5 Z" fill="#D4E892" stroke="#5C341A" stroke-width="1.6" stroke-linejoin="round"/>
+            <ellipse cx="161" cy="134" rx="3.8" ry="4.6" fill="#1A1512"/><circle cx="159.8" cy="132.2" r="1.2" fill="#FFF"/>
+            <path d="M 178.5 129 L 172.5 131.5 C 172.5 136, 174 138.5, 176.5 138.5 C 178.5 138.5, 179.3 134.5, 178.5 129 Z" fill="#D4E892" stroke="#5C341A" stroke-width="1.5" stroke-linejoin="round"/>
+            <ellipse cx="176.5" cy="134" rx="2.1" ry="4" fill="#1A1512"/>
+          </g>
+          <g class="eyes-intense" opacity="0">
+            <ellipse cx="159" cy="131.5" rx="8.6" ry="8.2" fill="#C7D98B" stroke="#15803D" stroke-width="1.2"/>
+            <ellipse cx="160.5" cy="132.5" rx="5.5" ry="6.4" fill="#141414"/><circle cx="158.2" cy="129.5" r="1.7" fill="#D1FAE5"/>
+            <ellipse cx="175.5" cy="131.5" rx="4.2" ry="7.4" fill="#C7D98B" stroke="#15803D" stroke-width="1"/>
+            <ellipse cx="176.2" cy="132.5" rx="2.9" ry="5.5" fill="#141414"/><circle cx="175.2" cy="129.8" r="1.1" fill="#D1FAE5"/>
+          </g>
+          <!-- GOJO SIX EYES (Glowing Luminous Sapphire-Cyan!) -->
+          <g class="eyes-sixEyes" opacity="0">
+            <ellipse cx="159" cy="131.5" rx="9" ry="8.6" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+            <ellipse cx="160" cy="131.5" rx="6.2" ry="6.8" fill="#38BDF8"/>
+            <ellipse cx="160.4" cy="131.5" rx="3.4" ry="4.4" fill="#0369A1"/>
+            <circle cx="158" cy="128.5" r="2.2" fill="#FFFFFF"/><circle cx="162.5" cy="134.5" r="1.1" fill="#E0F2FE"/>
+            <ellipse cx="175.5" cy="131.5" rx="4.5" ry="7.6" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.3"/>
+            <ellipse cx="176.2" cy="131.5" rx="3" ry="5.6" fill="#38BDF8"/>
+            <ellipse cx="176.4" cy="131.5" rx="1.6" ry="3.4" fill="#0369A1"/><circle cx="175.4" cy="128.8" r="1.3" fill="#FFF"/>
+          </g>
+
+          <!-- Gojo White Spiky Wig + Sliding Black Blindfold! -->
+          <g class="prop-gojo-wig" opacity="0">
+            <path d="M 124 116 L 122 96 L 136 105 L 143 85 L 154 101 L 166 86 L 172 104 L 185 96 L 182 117 C 170 110, 142 109, 124 116 Z"
+                  fill="#F8FAFC" stroke="#64748B" stroke-width="2" stroke-linejoin="round"/>
+          </g>
+          <g class="prop-gojo-blindfold" opacity="0">
+            <path d="M 127 123 C 145 119, 166 120, 181 124 L 181 138 C 166 136, 145 135, 127 137 Z" fill="#0F172A" stroke="#020617" stroke-width="1.5"/>
+            <path d="M 140 126 L 168 127" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+
+          <!-- Nose & Mouths -->
+          <ellipse cx="170" cy="139" rx="2.1" ry="1.4" fill="#8C411E"/>
+          <g class="mouth-normal"><path d="M 167 142 Q 170 144.5 173 142" fill="none" stroke="#5C341A" stroke-width="1.6" stroke-linecap="round"/></g>
+          <g class="mouth-smile" opacity="0"><path d="M 165 141.5 Q 168 145.5 170.5 142 Q 173 145.5 175.5 141.5" fill="none" stroke="#5C341A" stroke-width="1.8" stroke-linecap="round"/></g>
+          <g class="mouth-o" opacity="0"><ellipse cx="170.5" cy="144.5" rx="3.2" ry="3.8" fill="#D96B6B" stroke="#5C341A" stroke-width="1.6"/></g>
+          <g class="mouth-yawn" opacity="0"><ellipse cx="170.5" cy="146" rx="5.2" ry="6.4" fill="#E87A7A" stroke="#5C341A" stroke-width="1.8"/><ellipse cx="170.5" cy="149" rx="3.2" ry="2.2" fill="#FFABA6"/></g>
+          <g class="mouth-grumpy" opacity="0">
+            <path d="M 162 144 C 162 140 168 140 170 143 C 172 140 178 140 178 144 C 178 148 172 149 170 146 C 168 149 162 148 162 144 Z" fill="#FFF8F0" stroke="#5C341A" stroke-width="2" stroke-linejoin="round"/>
+            <ellipse class="grumpy-open" cx="170" cy="147.5" rx="3" ry="2.4" fill="#D96B6B" stroke="#5C341A" stroke-width="1.4"/>
+          </g>
+          <g class="mouth-chew" opacity="0">
+            <ellipse class="chew-cheek" cx="161.5" cy="144" rx="5.2" ry="3.4" fill="#F29E56" opacity="0.88"/>
+            <ellipse class="chew-open" cx="170" cy="145.5" rx="3.4" ry="2.2" fill="#E87A7A" stroke="#5C341A" stroke-width="1.3"/>
+            <path class="chew-jaw" d="M 164 143.5 Q 170 147.5 176 143.5" fill="none" stroke="#5C341A" stroke-width="2" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- Foreground Hero Paws (Groom / Bat / Gojo Crossed-Finger Sign 🤞!) -->
+        <g class="paw-fg-groom" opacity="0">
+          <path d="M 122 160 C 127 150, 137 142, 148 135 C 154 131, 161 136, 158 143 C 155 149, 143 156, 131 163 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/>
+          <ellipse cx="155" cy="138" rx="7.5" ry="6.2" transform="rotate(-24 155 138)" fill="#FFF2E4" stroke="#5C341A" stroke-width="2"/>
+          <circle cx="157.5" cy="136.5" r="1.4" fill="#F4A096"/>
+          <path d="M 162 128 Q 167 132 164 138" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
+        </g>
+        <g class="paw-fg-bat" opacity="0">
+          <path d="M 122 160 C 118 144, 114 128, 110 114 C 108 107, 117 104, 121 111 C 125 125, 129 142, 130 160 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/>
+          <ellipse cx="114.5" cy="109" rx="7" ry="6" transform="rotate(-18 114.5 109)" fill="#FFF2E4" stroke="#5C341A" stroke-width="2"/>
+        </g>
+        <!-- Gojo Infinite Void Crossed-Finger Hand Sign 🤞! -->
+        <g class="paw-fg-gojo" opacity="0">
+          <path d="M 128 162 L 178 146 L 184 156 L 134 170 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="187" cy="148" r="7.5" fill="#FFF2E4" stroke="#5C341A" stroke-width="2"/>
+          <!-- Two crossed white fingers sticking straight up! -->
+          <path d="M 186 144 L 185 124 C 185 121 190 121 190 124 L 190 144" fill="#FFF2E4" stroke="#5C341A" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M 183 142 L 193 125 C 195 122 199 124 197 127 L 189 145" fill="#FFF2E4" stroke="#5C341A" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="190" cy="124" r="5" fill="#38BDF8" opacity="0.35"/>
+        </g>
+      </g>
+
+      <!-- Overheat Smoke (for DeepSeek Whale rescue!) -->
+      <g class="fx-overheat" opacity="0">
+        <circle cx="76" cy="70" r="9" fill="#475569" opacity="0.75"/><circle cx="94" cy="58" r="11" fill="#64748B" opacity="0.65"/>
+        <path d="M 78 88 Q 84 74 90 88 Q 84 82 78 88 Z" fill="#F97316"/>
+      </g>
+
+      <!-- Rising Green "+" -->
+      <g class="fx-heal-pluses" opacity="0">
+        <g class="heal-plus-0"><path d="M 52 149 v 16 M 44 157 h 16" stroke="#22C55E" stroke-width="6.5"/><path d="M 52 150 v 14 M 45 157 h 14" stroke="#DCFCE7" stroke-width="3.2"/></g>
+        <g class="heal-plus-1"><path d="M 96 135 v 20 M 86 145 h 20" stroke="#22C55E" stroke-width="7.5"/><path d="M 96 136.5 v 17 M 87.5 145 h 17" stroke="#DCFCE7" stroke-width="3.8"/></g>
+        <g class="heal-plus-2"><path d="M 142 161 v 14 M 135 168 h 14" stroke="#22C55E" stroke-width="5.5"/><path d="M 142 162 v 12 M 136 168 h 12" stroke="#DCFCE7" stroke-width="2.6"/></g>
+        <g class="heal-plus-3"><path d="M 184 123 v 16 M 176 131 h 16" stroke="#22C55E" stroke-width="6"/><path d="M 184 124 v 14 M 177 131 h 14" stroke="#DCFCE7" stroke-width="3"/></g>
+        <g class="heal-plus-4"><path d="M 68 113 v 12 M 62 119 h 12" stroke="#22C55E" stroke-width="5"/><path d="M 68 114 v 10 M 63 119 h 10" stroke="#DCFCE7" stroke-width="2.4"/></g>
+      </g>
+
+      <!-- Toast Pop & Misc FX -->
+      <g class="fx-red" opacity="0"><circle cx="57" cy="55" r="6" fill="#FFF" stroke="#CBD5E1" stroke-width="1.4"/><circle cx="67" cy="47" r="4.5" fill="#FFF" stroke="#CBD5E1" stroke-width="1.4"/><path d="M 52 65 L 46 59 M 84 63 L 90 57" stroke="#F03329" stroke-width="2.2" stroke-linecap="round"/></g>
+      <g class="fx-yellow" opacity="0"><path d="M 82 41 L 84.5 47 L 90.5 49.5 L 84.5 52 L 82 58 L 79.5 52 L 73.5 49.5 L 79.5 47 Z" fill="#F2B800" stroke="#FFF" stroke-width="1"/><text x="96" y="65" font-size="13" font-weight="bold" fill="#E69A00">♪</text></g>
+      <g class="fx-green" opacity="0"><path d="M 108 51 Q 117 43 120 53 Q 112 58 108 51 Z" fill="#24BD45" stroke="#15882F" stroke-width="1.3"/></g>
+      <g class="fx-left-slam" opacity="0"><path d="M 142 183 L 154 179 M 140 175 L 150 168 M 144 188 L 156 189" stroke="#F03329" stroke-width="2.5" stroke-linecap="round"/></g>
+      <g class="fx-drag-sweat" opacity="0"><path d="M 186 105 C 191 110, 191 116, 186 116 C 181 116, 181 110, 186 105 Z" fill="#60A5FA" stroke="#2563EB" stroke-width="1.3"/></g>
+      <g class="fx-slider-fwd" opacity="0"><path d="M 16 131 L 26 140 L 16 149 M 25 131 L 35 140 L 25 149" fill="none" stroke="#F2B800" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g class="fx-slider-back" opacity="0"><path d="M 184 87 A 11 11 0 1 0 173 98" fill="none" stroke="#24BD45" stroke-width="2.8" stroke-linecap="round"/><path d="M 177 84 L 185 87 L 182 95" fill="none" stroke="#24BD45" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g class="fx-idle-steam" opacity="0"><path d="M 74 77 Q 70 69 76 61 Q 81 53 75 46" fill="none" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round"/></g>
+      <g class="fx-idle-zzz" opacity="0"><text x="176" y="103" font-size="14" font-weight="900" fill="#64748B">Z</text><text x="188" y="89" font-size="16" font-weight="900" fill="#64748B">z</text><text x="199" y="76" font-size="13" font-weight="900" fill="#94A3B8">z</text></g>
+      <g class="fx-idle-shake" opacity="0"><path d="M 122 113 Q 118 123 122 133 M 186 113 Q 190 123 186 133" fill="none" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round"/></g>
+    </g>
+
+    <!-- ===== STANDING BIPEDAL STRETCHING CAT (Idle ⑥!) ===== -->
+    <g class="prop-stand-cat" opacity="0">
+      <ellipse cx="177" cy="190" rx="22" ry="5" fill="#0f172a" opacity="0.13"/>
+      <!-- Upright stretching orange tabby next to empty toaster -->
+      <path d="M 164 156 C 148 158, 142 142, 148 126" fill="none" stroke="#E88B40" stroke-width="8" stroke-linecap="round"/>
+      <path d="M 164 156 C 148 158, 142 142, 148 126" fill="none" stroke="#5C341A" stroke-width="2" stroke-linecap="round"/>
+      <!-- Two standing legs -->
+      <rect x="163" y="158" width="11" height="29" rx="5" fill="#E88B40" stroke="#5C341A" stroke-width="2.1"/>
+      <rect x="163" y="177" width="11" height="10" rx="4" fill="#FFF2E4" stroke="#5C341A" stroke-width="1.8"/>
+      <rect x="180" y="158" width="11" height="29" rx="5" fill="#E88B40" stroke="#5C341A" stroke-width="2.1"/>
+      <rect x="180" y="177" width="11" height="10" rx="4" fill="#FFF2E4" stroke="#5C341A" stroke-width="1.8"/>
+      <!-- Elongated upright torso -->
+      <g class="stand-torso" data-pivot="177,160">
+        <ellipse cx="177" cy="136" rx="18" ry="30" fill="#E88B40" stroke="#5C341A" stroke-width="2.2"/>
+        <ellipse cx="179" cy="138" rx="11" ry="20" fill="#FFF2E4"/>
+        <!-- Raised stretching arms spread wide in a happy \o/ pose (distinct from ears!) -->
+        <g class="stand-arms" data-pivot="177,114">
+          <path d="M 162 118 L 142 74 C 140 68 150 65 153 71 L 170 112 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/>
+          <ellipse cx="146" cy="70" rx="6" ry="5" fill="#FFF2E4" stroke="#5C341A" stroke-width="1.8"/>
+          <path d="M 192 118 L 212 74 C 214 68 204 65 201 71 L 184 112 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/>
+          <ellipse cx="208" cy="70" rx="6" ry="5" fill="#FFF2E4" stroke="#5C341A" stroke-width="1.8"/>
+        </g>
+        <!-- Happy cat head looking blissfully up -->
+        <path d="M 162 94 L 163 77 L 173 86 Z M 181 86 L 191 77 L 192 94 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2.1" stroke-linejoin="round"/>
+        <ellipse cx="177" cy="100" rx="19" ry="16" fill="#E88B40" stroke="#5C341A" stroke-width="2.2"/>
+        <ellipse cx="177" cy="108" rx="11" ry="6" fill="#FFF2E4"/>
+        <path d="M 166 99 Q 171 93 175 99 M 179 99 Q 184 93 188 99" fill="none" stroke="#5C341A" stroke-width="2.3" stroke-linecap="round"/>
+        <ellipse cx="177" cy="105.5" rx="4" ry="4.5" fill="#E87A7A" stroke="#5C341A" stroke-width="1.6"/>
+        <text x="216" y="70" font-size="16" fill="#F2B800">✨</text>
+      </g>
+    </g>
+
+    <!-- ===== TOASTER FOOD-TRUCK RV SELLING TOAST (Idle ⑦!) ===== -->
+    <g class="prop-truck" opacity="0" data-pivot="140,180">
+      <!-- Camper RV White Body -->
+      <path d="M 36 168 L 36 92 C 36 74 48 66 68 66 L 204 66 C 224 66 244 82 250 116 L 254 156 C 254 166 246 172 236 172 L 46 172 C 39 172 36 170 36 168 Z"
+            fill="#FFFFFF" stroke="#475569" stroke-width="2.6" stroke-linejoin="round"/>
+      <!-- Lower pastel stripe -->
+      <path d="M 37 146 L 253 146 L 254 162 C 254 169 246 172 236 172 L 46 172 C 40 172 37 169 37 164 Z" fill="#F1F5F9"/>
+      <rect x="38" y="144" width="214" height="5" fill="#F2B800"/>
+      <!-- Cab Windshield -->
+      <path d="M 204 82 L 228 82 C 237 82 243 95 245 116 L 204 116 Z" fill="#BAE6FD" stroke="#475569" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M 210 88 L 224 88 L 214 112 Z" fill="#FFFFFF" opacity="0.55"/>
+      <!-- Roof Signboard "🍞 TriFecta 吐司铺" -->
+      <rect x="64" y="41" width="136" height="25" rx="7" fill="#FFFBEB" stroke="#5C341A" stroke-width="2.2"/>
+      <text x="132" y="58.5" text-anchor="middle" font-size="12.5" font-weight="900" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" fill="#9A3412">🍞 TriFecta 吐司铺</text>
+      <!-- Open Serving Window + Shopkeeper Orange Cat inside! -->
+      <rect x="64" y="92" width="122" height="52" rx="6" fill="#334155" stroke="#475569" stroke-width="2.2"/>
+      <!-- Shopkeeper Cat inside window -->
+      <g class="truck-cat">
+        <path d="M 105 110 L 104 97 L 114 105 Z M 126 105 L 136 97 L 135 110 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2"/>
+        <ellipse cx="120" cy="120" rx="18" ry="15" fill="#E88B40" stroke="#5C341A" stroke-width="2"/>
+        <ellipse cx="120" cy="129" rx="11" ry="6" fill="#FFF2E4"/>
+        <path d="M 110 119 Q 114 114 118 119 M 122 119 Q 126 114 130 119" fill="none" stroke="#5C341A" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M 117 126 Q 120 129 123 126" fill="none" stroke="#5C341A" stroke-width="1.8" stroke-linecap="round"/>
+        <!-- Tiny white chef hat -->
+        <path d="M 111 102 C 109 94 117 91 120 95 C 123 91 131 94 129 102 Z" fill="#FFFFFF" stroke="#475569" stroke-width="1.6"/>
+        <!-- Waving selling paw! -->
+        <g class="truck-paw" data-pivot="142,135">
+          <ellipse cx="146" cy="124" rx="6" ry="8" fill="#FFF2E4" stroke="#5C341A" stroke-width="2"/>
+        </g>
+      </g>
+      <!-- 3 Color Toasts displayed for sale on counter! -->
+      <rect x="74" y="131" width="13" height="12" rx="3" fill="#F03329" stroke="#5C341A" stroke-width="1.6"/>
+      <rect x="89" y="131" width="13" height="12" rx="3" fill="#F2B800" stroke="#5C341A" stroke-width="1.6"/>
+      <rect x="158" y="131" width="13" height="12" rx="3" fill="#24BD45" stroke="#5C341A" stroke-width="1.6"/>
+      <!-- Serving Counter Shelf -->
+      <rect x="58" y="141" width="134" height="6" rx="3" fill="#D4955A" stroke="#5C341A" stroke-width="2"/>
+      <!-- Tri-Color Striped Awning! -->
+      <path d="M 56 80 L 192 80 L 198 96 L 50 96 Z" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+      <rect x="55" y="81" width="23" height="14" fill="#F03329"/>
+      <rect x="101" y="81" width="23" height="14" fill="#F2B800"/>
+      <rect x="147" y="81" width="23" height="14" fill="#24BD45"/>
+      <!-- Wheels -->
+      <circle cx="84" cy="175" r="16" fill="#334155" stroke="#0F172A" stroke-width="2.5"/><circle cx="84" cy="175" r="7" fill="#E2E8F0"/>
+      <circle cx="212" cy="175" r="16" fill="#334155" stroke="#0F172A" stroke-width="2.5"/><circle cx="212" cy="175" r="7" fill="#E2E8F0"/>
+      <text x="206" y="62" font-size="14" font-weight="900" fill="#F2B800">♪ ✨</text>
+    </g>
+
+    <!-- ===== ROLE SWAP: TOASTER-HEAD CAT WEARING CAT-BODY TOASTER (Idle ⑪!) ===== -->
+    <g class="prop-swap" opacity="0" data-pivot="115,155">
+      <!-- Power Cord Tail! -->
+      <path d="M 42 138 C 20 138, 16 112, 26 98" fill="none" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+      <rect x="20" y="88" width="12" height="10" rx="2" fill="#475569" stroke="#0F172A" stroke-width="1.8"/>
+      <line x1="23" y1="82" x2="23" y2="88" stroke="#94A3B8" stroke-width="2.2"/><line x1="29" y1="82" x2="29" y2="88" stroke="#94A3B8" stroke-width="2.2"/>
+      <!-- White Toaster Rubber Feet underneath -->
+      <rect x="46" y="164" width="12" height="16" rx="4" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
+      <rect x="108" y="164" width="12" height="16" rx="4" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
+      <!-- ORANGE CAT-SHAPED TOASTER BODY (with cat ears + tabby stripes + 3 toasts!) -->
+      <path d="M 46 105 L 48 82 L 62 99 Z M 102 99 L 116 82 L 118 105 Z" fill="#E88B40" stroke="#5C341A" stroke-width="2.2" stroke-linejoin="round"/>
+      <g class="swap-toasts">
+        ${buildJamToastSVG(68, 76, 26, 26, 'red')}
+        ${buildJamToastSVG(83, 82, 26, 26, 'yellow')}
+        ${buildJamToastSVG(98, 88, 26, 26, 'green')}
+      </g>
+      <rect x="38" y="106" width="96" height="60" rx="18" fill="#E88B40" stroke="#5C341A" stroke-width="2.4"/>
+      <path d="M 54 114 L 54 128 M 66 112 L 66 128 M 78 114 L 78 128" stroke="#A84F1A" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="86" cy="154" rx="34" ry="9" fill="#FFF2E4"/>
+      <!-- Lever on cat-toaster side -->
+      <rect x="110" y="122" width="5" height="24" rx="2.5" fill="#5C341A"/>
+      <rect x="105" y="126" width="15" height="7" rx="3.5" fill="#FFF2E4" stroke="#5C341A" stroke-width="2"/>
+      <!-- WHITE TOASTER-SHAPED HEAD (poking out right side!) -->
+      <rect x="130" y="102" width="52" height="48" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2.4"/>
+      <rect x="140" y="107" width="32" height="5" rx="2.5" fill="#334155"/>
+      <!-- Cute eyes & 3-LED blush on toaster face! -->
+      <circle cx="150" cy="126" r="4" fill="#1E1A16"/><circle cx="148.8" cy="124.5" r="1.4" fill="#FFF"/>
+      <circle cx="170" cy="126" r="4" fill="#1E1A16"/><circle cx="168.8" cy="124.5" r="1.4" fill="#FFF"/>
+      <path d="M 156 132 Q 160 136 164 132" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="144" cy="138" r="2.6" fill="#F03329"/><circle cx="152" cy="138" r="2.6" fill="#F2B800"/><circle cx="160" cy="138" r="2.6" fill="#24BD45"/>
+    </g>
+    <g class="prop-swap-flash" opacity="0">
+      <circle cx="115" cy="136" r="56" fill="#FEF08A" opacity="0.65"/>
+      <text x="115" y="142" text-anchor="middle" font-size="30">✨</text>
+    </g>
+
+    <!-- ===== OBSIDIAN PRISM 5 AI MASCOT COLLAB LAYER (Exact Pixel Blocks, crisp & generous scale!) ===== -->
+    <g class="prop-collab" opacity="0" shape-rendering="crispEdges">
+      <g class="ai-clawd-s" opacity="0">${gridToSvg(PIXEL_ART.clawd_stand.rows, PIXEL_ART.clawd_stand.pal, 198, 146, 4.4)}</g>
+      <g class="ai-clawd-c" opacity="0">${gridToSvg(PIXEL_ART.clawd_cheer.rows, PIXEL_ART.clawd_cheer.pal, 198, 138, 4.4)}</g>
+      <g class="ai-cat-s"   opacity="0">${gridToSvg(PIXEL_ART.cat_stand.rows,   PIXEL_ART.cat_stand.pal,   194, 142, 4.4)}</g>
+      <g class="ai-cat-h"   opacity="0">${gridToSvg(PIXEL_ART.cat_happy.rows,   PIXEL_ART.cat_happy.pal,   194, 142, 4.4)}</g>
+      <g class="ai-gstar"   opacity="0">${gridToSvg(PIXEL_ART.geminiStar.rows,  PIXEL_ART.geminiStar.pal,  222, 108, 4.2)}</g>
+      <g class="ai-dragon-s" opacity="0">${gridToSvg(PIXEL_ART.dragon_stand.rows, PIXEL_ART.dragon_stand.pal, 196, 70, 4.4)}</g>
+      <g class="ai-dragon-f" opacity="0">${gridToSvg(PIXEL_ART.dragon_flame.rows, PIXEL_ART.dragon_flame.pal, 196, 70, 4.4)}</g>
+      <!-- Bright pixel fire-breath stream shooting from Dragon's mouth straight onto the 3 toasts! -->
+      <g class="ai-dflame"   opacity="0">${gridToSvg(PIXEL_ART.dragonFlame.rows,  PIXEL_ART.dragonFlame.pal,  118, 78, 4.8)}</g>
+      <g class="ai-whale-s"  opacity="0">${gridToSvg(PIXEL_ART.whale_stand.rows,  PIXEL_ART.whale_stand.pal,  194, 148, 4.3)}</g>
+      <g class="ai-whale-p"  opacity="0">${gridToSvg(PIXEL_ART.whale_spout.rows,  PIXEL_ART.whale_spout.pal,  194, 124, 4.3)}</g>
+      <g class="ai-whale-arc" opacity="0">
+        <path d="M 218 112 Q 158 54 94 102" fill="none" stroke="#38BDF8" stroke-width="5.5" stroke-dasharray="8 6" stroke-linecap="round"/>
+        <circle cx="90" cy="106" r="4.5" fill="#BAE6FD"/><circle cx="104" cy="96" r="3.5" fill="#38BDF8"/>
+      </g>
+      <g class="ai-minis" opacity="0">
+        <g class="ai-mini-0">${gridToSvg(PIXEL_ART.mini_cowboy.rows, PIXEL_ART.mini_cowboy.pal, 184, 160, 3.3)}</g>
+        <g class="ai-mini-1">${gridToSvg(PIXEL_ART.mini_shades.rows, PIXEL_ART.mini_shades.pal, 232, 166, 3.3)}</g>
+        <g class="ai-mini-2">${gridToSvg(PIXEL_ART.mini_wizard.rows, PIXEL_ART.mini_wizard.pal, 208, 122, 3.3)}</g>
+      </g>
+      <g class="ai-heart" opacity="0">${gridToSvg(PIXEL_ART.pixelHeart.rows, PIXEL_ART.pixelHeart.pal, 180, 92, 3.8)}</g>
+    </g>
+
+    <!-- ===== SKY-DROPPED MIRROR (Idle ⑤) ===== -->
+    <g class="prop-mirror" opacity="0">
+      <ellipse cx="228" cy="190" rx="22" ry="5" fill="#0f172a" opacity="0.16"/>
+      <g class="mirror-dust" opacity="0"><circle cx="203" cy="186" r="6" fill="#E2E8F0"/><circle cx="252" cy="186" r="5" fill="#E2E8F0"/></g>
+      <path d="M 245 142 L 256 186 L 250 187 L 241 147 Z" fill="#B67A45" stroke="#5C341A" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="203" y="93" width="48" height="86" rx="9" fill="#D4955A" stroke="#5C341A" stroke-width="2.4"/>
+      <path d="M 209 179 L 206 189 L 212 189 L 214 179 Z M 239 179 L 241 189 L 247 189 L 244 179 Z" fill="#B67A45" stroke="#5C341A" stroke-width="2"/>
+      <rect x="208" y="98" width="38" height="74" rx="5" fill="url(#a1b-glass-grad)" stroke="#64748B" stroke-width="1.6"/>
+      <g clip-path="url(#a1b-mirror-glass)" opacity="0.88">
+        <path d="M 204 118 L 230 94 L 240 94 L 204 128 Z" fill="#FFFFFF" opacity="0.55"/>
+        <g class="mirror-cat-ref">
+          <path d="M 221 130 L 218 114 L 229 124 Z M 236 125 L 243 113 L 244 130 Z" fill="#E88B40" stroke="#5C341A" stroke-width="1.6"/>
+          <ellipse cx="230" cy="139" rx="16" ry="15" fill="#E88B40" stroke="#5C341A" stroke-width="1.7"/>
+          <ellipse cx="228" cy="149" rx="10" ry="5" fill="#F8EBDC"/>
+          <g class="mirror-eyes-normal"><ellipse cx="223" cy="137" rx="4.2" ry="4.6" fill="#C7D98B"/><ellipse cx="222" cy="137" rx="2.1" ry="3.5" fill="#1E1A16"/><ellipse cx="235" cy="137" rx="4.2" ry="4.6" fill="#C7D98B"/><ellipse cx="234" cy="137" rx="2.1" ry="3.5" fill="#1E1A16"/></g>
+          <g class="mirror-eyes-angry" opacity="0"><path d="M 227 134 L 218 137 C 218 140.5, 221 142, 224 141.5 Z" fill="#D4E892" stroke="#5C341A" stroke-width="1.3"/><circle cx="222.5" cy="138" r="2.2" fill="#1E1A16"/><path d="M 239 134 L 231 137 C 231 140.5, 233.5 142, 236.5 141.5 Z" fill="#D4E892" stroke="#5C341A" stroke-width="1.3"/><circle cx="234.5" cy="138" r="2.2" fill="#1E1A16"/></g>
+        </g>
+      </g>
+      <g class="mirror-q" opacity="0"><rect x="172" y="62" width="26" height="26" rx="13" fill="#FFFFFF" stroke="#475569" stroke-width="2.2"/><text x="185" y="81" text-anchor="middle" font-size="18" font-weight="900" fill="#F03329">?</text></g>
+    </g>
+
+    <!-- ===== FOREGROUND HUD OVERLAYS (Triforce / MC Shift / Confused ? — NEVER occluded by pet!) ===== -->
+    <g class="mc-shift" opacity="0" shape-rendering="crispEdges">
+      <rect x="6" y="14" width="66" height="24" fill="#0F172A" stroke="#94A3B8" stroke-width="2.2"/>
+      <text x="39" y="30" text-anchor="middle" font-size="12" font-weight="900" font-family="monospace" fill="#F8FAFC">⇧ SHIFT</text>
+    </g>
+    <g class="zelda-triforce" opacity="0">
+      <circle cx="212" cy="40" r="34" fill="#FACC15" opacity="0.26"/>
+      <circle cx="212" cy="40" r="26" fill="none" stroke="#FDE047" stroke-width="2.4" stroke-dasharray="6 4"/>
+      <polygon points="212,15 199,37 225,37" fill="#FACC15" stroke="#A16207" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="199,37 186,59 212,59" fill="#FACC15" stroke="#A16207" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="225,37 212,59 238,59" fill="#FACC15" stroke="#A16207" stroke-width="2.2" stroke-linejoin="round"/>
+      <text class="zelda-rewind" x="248" y="47" font-size="20" font-weight="900" fill="#EAB308" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">⏪</text>
+    </g>
+    <g class="zelda-q" opacity="0">
+      <text x="150" y="72" font-size="24" font-weight="900" fill="#F03329" stroke="#FFFFFF" stroke-width="3.5" paint-order="stroke">?</text>
+      <text x="170" y="64" font-size="20" font-weight="900" fill="#F2B800" stroke="#FFFFFF" stroke-width="3.5" paint-order="stroke">?</text>
+    </g>
+
+    <!-- ===== GOJO DOMAIN SPEECH BUBBLE ===== -->
+    <g class="prop-gojo-bubble" opacity="0">
+      <rect x="64" y="14" width="184" height="34" rx="14" fill="#0F172A" stroke="#38BDF8" stroke-width="2.8"/>
+      <text x="156" y="37" text-anchor="middle" font-size="16" font-weight="900" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" fill="#E0F2FE">领域展开 · 无量空处！</text>
+    </g>
+
+    <!-- ===== BIGGER, BOLDER FIGHT SPEECH BUBBLES (17px Black!) ===== -->
+    <g class="fx-fight-bubbles" opacity="0">
+      <g class="fbub-0">
+        <rect class="fbub-bg-0" x="116" y="28" width="128" height="34" rx="14" fill="#FFFFFF" stroke="#2B1408" stroke-width="2.8"/>
+        <path d="M 168 61 L 161 71 L 178 62 Z" fill="#FFFFFF" stroke="#2B1408" stroke-width="2.4" stroke-linejoin="round"/>
+        <rect x="163" y="57" width="17" height="6" fill="#FFFFFF"/>
+        <text class="fbub-txt-0" x="180" y="51" text-anchor="middle" font-size="17" font-weight="900" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" fill="#1F0E06">老吴！老吴！</text>
+      </g>
+      <g class="fbub-1">
+        <rect class="fbub-bg-1" x="120" y="28" width="128" height="34" rx="14" fill="#FFFBEB" stroke="#2B1408" stroke-width="2.8"/>
+        <path d="M 176 61 L 169 71 L 186 62 Z" fill="#FFFBEB" stroke="#2B1408" stroke-width="2.4" stroke-linejoin="round"/>
+        <rect x="171" y="57" width="17" height="6" fill="#FFFBEB"/>
+        <text class="fbub-txt-1" x="184" y="51" text-anchor="middle" font-size="17" font-weight="900" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" fill="#B91C1C">内个内个！</text>
+      </g>
+    </g>
+  </svg>`;
+
+  function pivotTransform(el, tx, ty, rot, sx = 1, sy = 1) {
+    const [cx, cy] = (el.dataset.pivot || '100,140').split(',').map(Number);
+    return `translate(${(tx + cx).toFixed(2)}, ${(ty + cy).toFixed(2)}) rotate(${rot.toFixed(2)}) scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) translate(${(-cx).toFixed(2)}, ${(-cy).toFixed(2)})`;
+  }
+
+  const svgA = document.getElementById('pet-a1b').querySelector('svg');
+  const qA = sel => svgA.querySelector(sel);
+  const refsA = {
+    root: qA('.pet-root'), shadow: qA('.ground-shadow'),
+    catBack: qA('.cat-attached-back'), catFront: qA('.cat-attached-front'),
+    tailNormal: qA('.tail-normal'), tailPuffed: qA('.layer-tail-puffed'),
+    pawsNormal: svgA.querySelectorAll('.paws-normal-set'), pawsArch: qA('.paws-arch-set'),
+    stressFur: qA('.fx-stress-fur'), head: qA('.layer-head'),
+    chin: qA('.layer-chin'), chewJawLayer: qA('.layer-chew-jaw'),
+    chewJaw: qA('.chew-jaw'), chewOpen: qA('.chew-open'), chewCheek: qA('.chew-cheek'),
+    grumpyOpen: qA('.grumpy-open'),
+    earFront: qA('.ear-front'), earBack: qA('.ear-back'), lever: qA('.layer-lever'),
+    pawFL: qA('.paw-fl'), pawFR: qA('.paw-fr'), pawBL: qA('.paw-bl'), pawBR: qA('.paw-br'),
+    pawFgGroom: qA('.paw-fg-groom'), pawFgBat: qA('.paw-fg-bat'), pawFgGojo: qA('.paw-fg-gojo'),
+    leds: [0, 1, 2].map(i => qA(`.led-${i}`)),
+    toasts: [0, 1, 2].map(i => qA(`.toast-${i}`)),
+    toastFx: ['red', 'yellow', 'green'].map(n => qA(`.fx-${n}`)),
+    healAura: qA('.fx-heal-aura'), healOrb: qA('.heal-glow-orb'),
+    healBolt1: qA('.heal-bolt-1'), healBolt2: qA('.heal-bolt-2'),
+    healPlusesWrap: qA('.fx-heal-pluses'), healPluses: [0, 1, 2, 3, 4].map(i => qA(`.heal-plus-${i}`)),
+    fbWrap: qA('.fx-fight-bubbles'), fb: [0, 1].map(b => ({ g: qA(`.fbub-${b}`), bg: qA(`.fbub-bg-${b}`), txt: qA(`.fbub-txt-${b}`) })),
+    mirror: qA('.prop-mirror'), mirrorDust: qA('.mirror-dust'), mirrorQ: qA('.mirror-q'),
+    mirrorEyesNormal: qA('.mirror-eyes-normal'), mirrorEyesAngry: qA('.mirror-eyes-angry'), mirrorCatRef: qA('.mirror-cat-ref'),
+    standCat: qA('.prop-stand-cat'), standTorso: qA('.stand-torso'), standArms: qA('.stand-arms'),
+    truck: qA('.prop-truck'), truckPaw: qA('.truck-paw'),
+    gojoDomain: qA('.prop-gojo-domain'), gojoWig: qA('.prop-gojo-wig'), gojoBlindfold: qA('.prop-gojo-blindfold'), gojoBubble: qA('.prop-gojo-bubble'),
+    mc: qA('.prop-mc'), mcBlks: [0, 1, 2].map(i => qA(`.mc-blk-${i}`)),
+    mcStandCat: qA('.mc-stand-cat'), mcCatUpper: qA('.mc-cat-upper'),
+    mcEyesNorm: qA('.mc-eyes-norm'), mcEyesSmug: qA('.mc-eyes-smug'),
+    mcSwordArm: qA('.mc-sword-arm'), mcSwordPix: qA('.mc-sword-pix'),
+    mcGolem: qA('.mc-golem'), mcGolemNorm: qA('.mc-golem-normal'), mcGolemHit: qA('.mc-golem-hit'),
+    mcGolemAngry: qA('.mc-golem-angry'), mcBonk: qA('.mc-bonk'), mcShift: qA('.mc-shift'),
+    zelda: qA('.prop-zelda'), zeldaTable: qA('.zelda-table'), zeldaCup: qA('.zelda-cup'),
+    zeldaSplash: qA('.zelda-splash'), zeldaTriforce: qA('.zelda-triforce'), zeldaQ: qA('.zelda-q'),
+    swap: qA('.prop-swap'), swapToasts: qA('.swap-toasts'), swapFlash: qA('.prop-swap-flash'),
+    collab: qA('.prop-collab'),
+    aiClawdS: qA('.ai-clawd-s'), aiClawdC: qA('.ai-clawd-c'),
+    aiCatS: qA('.ai-cat-s'), aiCatH: qA('.ai-cat-h'), aiGstar: qA('.ai-gstar'),
+    aiDragonS: qA('.ai-dragon-s'), aiDragonF: qA('.ai-dragon-f'), aiDflame: qA('.ai-dflame'),
+    aiWhaleS: qA('.ai-whale-s'), aiWhaleP: qA('.ai-whale-p'), aiWhaleArc: qA('.ai-whale-arc'),
+    aiMinis: qA('.ai-minis'), aiMini: [0, 1, 2].map(i => qA(`.ai-mini-${i}`)), aiHeart: qA('.ai-heart'),
+    overheat: qA('.fx-overheat'),
+    leftSlam: qA('.fx-left-slam'), dragSweat: qA('.fx-drag-sweat'),
+    sliderFwd: qA('.fx-slider-fwd'), sliderBack: qA('.fx-slider-back'),
+    idleSteam: qA('.fx-idle-steam'), idleZzz: qA('.fx-idle-zzz'), idleShake: qA('.fx-idle-shake'),
+    eyes: Object.fromEntries(['normal','blink','happy','wide','star','squint','wink','sleepy','curious','angry','intense','sixEyes'].map(k => [k, qA(`.eyes-${k}`)])),
+    mouths: Object.fromEntries(['normal','smile','o','yawn','grumpy','chew'].map(k => [k, qA(`.mouth-${k}`)])),
+  };
+
+  function updateA1b(m) {
+    refsA.root.setAttribute('opacity', m.hideMainPet ? '0' : '1');
+    refsA.catBack.setAttribute('opacity', m.hideCatFromToaster ? '0' : '1');
+    refsA.catFront.setAttribute('opacity', m.hideCatFromToaster ? '0' : '1');
+    refsA.root.setAttribute('transform',
+      `translate(${(102 + m.bodyX).toFixed(2)}, ${(167 + m.bodyY).toFixed(2)}) rotate(${m.bodyRot.toFixed(2)}) scale(${m.bodySX.toFixed(3)}, ${m.bodySY.toFixed(3)}) translate(-102, -167)`
+    );
+    refsA.shadow.setAttribute('rx', (58 * m.shadowScale).toFixed(1));
+    refsA.shadow.setAttribute('opacity', m.hideMainPet ? '0' : (0.12 * m.shadowScale).toFixed(3));
+
+    refsA.tailNormal.setAttribute('opacity', m.puffedMode ? '0' : '1');
+    refsA.tailPuffed.setAttribute('opacity', m.puffedMode ? '1' : '0');
+    refsA.tailNormal.setAttribute('transform', pivotTransform(refsA.tailNormal, 0, 0, m.tailRot, m.tailPuff, m.tailPuff));
+    refsA.tailPuffed.setAttribute('transform', pivotTransform(refsA.tailPuffed, 0, 0, m.tailRot));
+
+    refsA.pawsNormal.forEach(el => el.setAttribute('opacity', m.pawMode === 'arch' ? '0' : '1'));
+    refsA.pawsArch.setAttribute('opacity', m.pawMode === 'arch' ? '1' : '0');
+    refsA.stressFur.setAttribute('opacity', m.puffedMode ? '1' : '0');
+    refsA.head.setAttribute('transform', pivotTransform(refsA.head, m.headX, m.headY, m.headRot));
+
+    if (m.mouthMode === 'chew') {
+      const ch = m.chewPhase;
+      refsA.chin.setAttribute('transform', pivotTransform(refsA.chin, 0, ch * 1.3, 0, 1 + ch * 0.02, 1 + ch * 0.07));
+      refsA.chewJawLayer.setAttribute('opacity', '1');
+      refsA.chewJawLayer.setAttribute('transform', pivotTransform(refsA.chewJawLayer, 0, ch * 1.9, 0, 1, 0.85 + ch * 0.35));
+      refsA.chewJaw.setAttribute('transform', `translate(0, ${(ch * 1.8).toFixed(2)})`);
+      refsA.chewOpen.setAttribute('opacity', ch > 0.38 ? '1' : '0.15');
+      refsA.chewOpen.setAttribute('ry', (1.0 + ch * 1.8).toFixed(2));
+      refsA.chewCheek.setAttribute('rx', (4.8 + ch * 2.2).toFixed(2));
+      refsA.chewCheek.setAttribute('ry', (2.8 + ch * 1.4).toFixed(2));
+    } else {
+      refsA.chin.setAttribute('transform', '');
+      refsA.chewJawLayer.setAttribute('opacity', '0');
+    }
+    if (m.mouthMode === 'grumpy') refsA.grumpyOpen.setAttribute('ry', (1.2 + ((Math.sin(sim.time * 11) + 1) * 0.5) * 2.6).toFixed(2));
+
+    refsA.earFront.setAttribute('transform', pivotTransform(refsA.earFront, 0, 0, -m.earSpread));
+    refsA.earBack.setAttribute('transform', pivotTransform(refsA.earBack, 0, 0, m.earSpread * 0.75));
+    refsA.lever.setAttribute('transform', `translate(0, ${m.leverY.toFixed(2)})`);
+
+    const { pawFL, pawFR, pawBL, pawBR, pawFgGroom, pawFgBat, pawFgGojo } = refsA;
+    pawFR.setAttribute('opacity', (m.pawMode === 'groom' || m.pawMode === 'bat' || m.pawMode === 'gojoSign') ? '0' : '1');
+    pawFgGroom.setAttribute('opacity', m.pawMode === 'groom' ? '1' : '0');
+    pawFgBat.setAttribute('opacity', m.pawMode === 'bat' ? '1' : '0');
+    pawFgGojo.setAttribute('opacity', m.pawMode === 'gojoSign' ? '1' : '0');
+
+    if (m.pawMode === 'slam') {
+      pawFL.setAttribute('transform', pivotTransform(pawFL, -3, 2, 16));
+      pawFR.setAttribute('transform', pivotTransform(pawFR, 12, 3, -55));
+      pawBL.setAttribute('transform', pivotTransform(pawBL, -2, 2, 12));
+      pawBR.setAttribute('transform', pivotTransform(pawBR, 2, 2, -10));
+    } else if (m.pawMode === 'kick') {
+      const k = Math.sin(m.pawPhase) * 26;
+      pawFL.setAttribute('transform', pivotTransform(pawFL, 0, 0, k));
+      pawFR.setAttribute('transform', pivotTransform(pawFR, 0, 0, -k));
+      pawBL.setAttribute('transform', pivotTransform(pawBL, 0, 0, -k * 0.85));
+      pawBR.setAttribute('transform', pivotTransform(pawBR, 0, 0, k * 0.85));
+    } else if (m.pawMode === 'groom') {
+      const gx = Math.cos(m.pawPhase) * 6.5, gy = Math.sin(m.pawPhase) * 7.5;
+      pawFL.setAttribute('transform', ''); pawFR.setAttribute('transform', '');
+      pawFgGroom.setAttribute('transform', `translate(${gx.toFixed(2)}, ${gy.toFixed(2)}) rotate(${(Math.sin(m.pawPhase) * 14).toFixed(1)}, 126, 158)`);
+      pawBL.setAttribute('transform', ''); pawBR.setAttribute('transform', '');
+    } else if (m.pawMode === 'stretch') {
+      pawFL.setAttribute('transform', pivotTransform(pawFL, -6 * m.pawPhase, 2, 32 * m.pawPhase));
+      pawFR.setAttribute('transform', pivotTransform(pawFR, 11 * m.pawPhase, 2, -48 * m.pawPhase));
+      pawBL.setAttribute('transform', pivotTransform(pawBL, -4 * m.pawPhase, 1, 18 * m.pawPhase));
+      pawBR.setAttribute('transform', '');
+    } else if (m.pawMode === 'bat') {
+      pawFL.setAttribute('transform', ''); pawFR.setAttribute('transform', '');
+      pawFgBat.setAttribute('transform', `rotate(${(Math.sin(m.pawPhase) * 18).toFixed(1)}, 125, 158)`);
+      pawBL.setAttribute('transform', ''); pawBR.setAttribute('transform', '');
+    } else {
+      pawFL.setAttribute('transform', ''); pawFR.setAttribute('transform', '');
+      pawBL.setAttribute('transform', ''); pawBR.setAttribute('transform', '');
+    }
+
+    for (let i = 0; i < 3; i++) {
+      const active = m.healAura > 0 ? (i === 2) : (sim.sliderGroup === i);
+      refsA.leds[i].setAttribute('opacity', active ? '1' : '0.28');
+      const ti = m.toast[i];
+      refsA.toasts[i].setAttribute('transform', pivotTransform(refsA.toasts[i], ti.x, ti.y, ti.rot, ti.sx, ti.sy));
+      refsA.toastFx[i].setAttribute('opacity', ti.fx > 0 ? Math.sin(ti.fx * Math.PI).toFixed(2) : '0');
+      refsA.toastFx[i].setAttribute('transform', `translate(0, ${(-ti.fx * 16).toFixed(1)})`);
+    }
+
+    // ---- Stand Stretch (Idle ⑥) ----
+    if (m.standCat.visible) {
+      refsA.standCat.setAttribute('opacity', m.standCat.opacity.toFixed(2));
+      refsA.standCat.setAttribute('transform', `translate(${m.standCat.x.toFixed(1)}, 0)`);
+      const st = m.standCat.stretch;
+      refsA.standTorso.setAttribute('transform', pivotTransform(refsA.standTorso, 0, -st * 7, -st * 7, 1 - st * 0.06, 1 + st * 0.16));
+      refsA.standArms.setAttribute('transform', pivotTransform(refsA.standArms, 0, -st * 5, 0, 1, 1 + st * 0.14));
+    } else { refsA.standCat.setAttribute('opacity', '0'); }
+
+    // ---- Food Truck RV (Idle ⑦) ----
+    if (m.truck.visible) {
+      refsA.truck.setAttribute('opacity', m.truck.opacity.toFixed(2));
+      refsA.truck.setAttribute('transform', pivotTransform(refsA.truck, m.truck.x, 0, m.truck.rot, m.truck.scale, m.truck.scale));
+      refsA.truckPaw.setAttribute('transform', pivotTransform(refsA.truckPaw, 0, 0, m.truck.wave * 18));
+    } else { refsA.truck.setAttribute('opacity', '0'); }
+
+    // ---- Gojo Infinite Void (Idle ⑧) ----
+    refsA.gojoWig.setAttribute('opacity', m.gojo.wigOp.toFixed(2));
+    refsA.gojoBlindfold.setAttribute('opacity', m.gojo.blindfoldOp.toFixed(2));
+    refsA.gojoBlindfold.setAttribute('transform', `translate(0, ${m.gojo.blindfoldDrop.toFixed(1)})`);
+    refsA.gojoBubble.setAttribute('opacity', m.gojo.bubbleOp.toFixed(2));
+    refsA.gojoDomain.setAttribute('opacity', m.gojo.domainOp.toFixed(2));
+    if (m.gojo.domainOp > 0.01) {
+      refsA.gojoDomain.setAttribute('transform', pivotTransform(refsA.gojoDomain, 0, 0, (sim.time * 18) % 360, m.gojo.domainScale, m.gojo.domainScale));
+    }
+
+    // ---- Minecraft 3-Block + Standing Cat + Attached-Arms Iron Golem (Idle ⑨) ----
+    if (m.mc.visible) {
+      refsA.mc.setAttribute('opacity', '1');
+      refsA.mcBlks.forEach((b, i) => b.setAttribute('opacity', i < m.mc.blocks ? '1' : '0'));
+      refsA.mcStandCat.setAttribute('opacity', m.hideMainPet ? '1' : '0');
+      refsA.mcStandCat.setAttribute('transform', `translate(0, ${(m.mc.catFeetY - 114).toFixed(1)})`);
+      const sn = m.mc.catSneak;
+      refsA.mcCatUpper.setAttribute('transform', pivotTransform(refsA.mcCatUpper, sn * 3, sn * 8, sn * 14, 1 + sn * 0.05, 1 - sn * 0.08));
+      refsA.mcEyesNorm.setAttribute('opacity', m.mc.golemAngry ? '0' : '1');
+      refsA.mcEyesSmug.setAttribute('opacity', m.mc.golemAngry ? '1' : '0');
+      refsA.mcSwordPix.setAttribute('opacity', m.mc.catSword > 0.05 ? '1' : '0');
+      refsA.mcSwordArm.setAttribute('transform', pivotTransform(refsA.mcSwordArm, 0, 0, m.mc.catSword > 0.05 ? (-30 + m.mc.catSword * 95) : 0));
+      refsA.mcGolem.setAttribute('opacity', m.mc.golemOp.toFixed(2));
+      refsA.mcGolem.setAttribute('transform', `translate(${m.mc.golemX.toFixed(1)}, 0)`);
+      refsA.mcGolemNorm.setAttribute('opacity', (!m.mc.golemAngry && m.mc.golemHit <= 0.3) ? '1' : '0');
+      refsA.mcGolemHit.setAttribute('opacity', m.mc.golemHit > 0.3 ? '1' : '0');
+      refsA.mcGolemAngry.setAttribute('opacity', m.mc.golemAngry ? '1' : '0');
+      if (m.mc.golemAngry) {
+        refsA.mcGolemAngry.setAttribute('transform', `translate(0, ${(m.mc.armSwing * 4.5).toFixed(1)})`);
+      }
+      refsA.mcBonk.setAttribute('opacity', m.mc.bonkSpark.toFixed(2));
+      refsA.mcShift.setAttribute('opacity', m.mc.shiftBadge.toFixed(2));
+    } else { refsA.mc.setAttribute('opacity', '0'); refsA.mcShift.setAttribute('opacity', '0'); }
+
+    // ---- Zelda Cup + Foreground Triforce Rewind (Idle ⑩) ----
+    if (m.zelda.visible) {
+      refsA.zelda.setAttribute('opacity', '1');
+      refsA.zeldaTable.setAttribute('opacity', m.zelda.tableOp.toFixed(2));
+      refsA.zeldaCup.setAttribute('transform', pivotTransform(refsA.zeldaCup, m.zelda.cupX, m.zelda.cupY, m.zelda.cupRot));
+      refsA.zeldaSplash.setAttribute('opacity', m.zelda.splash.toFixed(2));
+      refsA.zeldaTriforce.setAttribute('opacity', m.zelda.triforceOp.toFixed(2));
+      refsA.zeldaTriforce.setAttribute('transform', `translate(0, ${(Math.sin(sim.time * 8) * 3).toFixed(1)})`);
+      refsA.zeldaQ.setAttribute('opacity', m.zelda.qMark.toFixed(2));
+    } else {
+      refsA.zelda.setAttribute('opacity', '0');
+      refsA.zeldaTriforce.setAttribute('opacity', '0');
+      refsA.zeldaQ.setAttribute('opacity', '0');
+    }
+
+    // ---- Role Swap (Idle ⑪) ----
+    refsA.swap.setAttribute('opacity', m.swap.active ? '1' : '0');
+    if (m.swap.active) {
+      refsA.swap.setAttribute('transform', pivotTransform(refsA.swap, 0, 0, m.swap.wig));
+      refsA.swapToasts.setAttribute('transform', `translate(0, ${m.swap.popY.toFixed(1)})`);
+    }
+    refsA.swapFlash.setAttribute('opacity', m.swap.flash.toFixed(2));
+
+    // ---- 5 Obsidian Prism AI Mascot Collabs (Idle ⑫-⑯) ----
+    if (m.collab.kind) {
+      refsA.collab.setAttribute('opacity', m.collab.opacity.toFixed(2));
+      refsA.collab.setAttribute('transform', `translate(${m.collab.x.toFixed(1)}, ${m.collab.y.toFixed(1)})`);
+      const k = m.collab.kind, act = m.collab.action > 0;
+      refsA.aiClawdS.setAttribute('opacity', k === 'clawd' && !act ? '1' : '0');
+      refsA.aiClawdC.setAttribute('opacity', k === 'clawd' &&  act ? '1' : '0');
+      refsA.aiCatS.setAttribute('opacity',   k === 'cat'   && !act ? '1' : '0');
+      refsA.aiCatH.setAttribute('opacity',   k === 'cat'   &&  act ? '1' : '0');
+      refsA.aiGstar.setAttribute('opacity',  k === 'cat'   &&  act ? (0.65 + 0.35 * Math.sin(sim.time * 14)).toFixed(2) : '0');
+      refsA.aiDragonS.setAttribute('opacity', k === 'dragon' && !act ? '1' : '0');
+      refsA.aiDragonF.setAttribute('opacity', k === 'dragon' &&  act ? '1' : '0');
+      refsA.aiDflame.setAttribute('opacity',  m.collab.flameOp > 0 ? (0.7 + 0.3 * Math.sin(sim.time * 24)).toFixed(2) : '0');
+      refsA.aiWhaleS.setAttribute('opacity',  k === 'whale' && !act ? '1' : '0');
+      refsA.aiWhaleP.setAttribute('opacity',  k === 'whale' &&  act ? '1' : '0');
+      refsA.aiWhaleArc.setAttribute('opacity', m.collab.spoutOp.toFixed(2));
+      refsA.aiMinis.setAttribute('opacity', k === 'minis' ? '1' : '0');
+      if (k === 'minis') {
+        refsA.aiMini.forEach((el, idx) => {
+          const hop = -Math.abs(Math.sin(m.collab.miniStep + idx * 1.4)) * 9;
+          el.setAttribute('transform', `translate(0, ${hop.toFixed(1)})`);
+        });
+      }
+      refsA.aiHeart.setAttribute('opacity', m.collab.heartOp.toFixed(2));
+      refsA.aiHeart.setAttribute('transform', `translate(0, ${(-m.collab.heartOp * 14).toFixed(1)})`);
+    } else { refsA.collab.setAttribute('opacity', '0'); }
+
+    refsA.overheat.setAttribute('opacity', m.overheatSmoke.toFixed(2));
+
+    // Mirror
+    if (m.mirror.visible && m.mirror.opacity > 0.01) {
+      refsA.mirror.setAttribute('opacity', m.mirror.opacity.toFixed(2));
+      refsA.mirror.setAttribute('transform', `translate(0, ${m.mirror.y.toFixed(1)})`);
+      refsA.mirrorDust.setAttribute('opacity', m.mirror.dust.toFixed(2));
+      refsA.mirrorQ.setAttribute('opacity', m.mirror.qMark.toFixed(2));
+      refsA.mirrorEyesNormal.setAttribute('opacity', m.mirror.angryRef ? '0' : '1');
+      refsA.mirrorEyesAngry.setAttribute('opacity', m.mirror.angryRef ? '1' : '0');
+      refsA.mirrorCatRef.setAttribute('transform', `translate(0, ${(m.mirror.angryRef ? -7 + Math.sin(sim.time * 18) * 1.2 : 0).toFixed(1)})`);
+    } else { refsA.mirror.setAttribute('opacity', '0'); }
+
+    // Healing Aura & Pluses
+    if (m.healAura > 0) {
+      refsA.healAura.setAttribute('opacity', '1');
+      refsA.healOrb.setAttribute('opacity', (0.85 + 0.15 * Math.sin(sim.time * 9)).toFixed(2));
+      const flicker = Math.floor(sim.time * 14) % 2;
+      refsA.healBolt1.setAttribute('opacity', flicker === 0 ? '0.95' : '0.32');
+      refsA.healBolt2.setAttribute('opacity', flicker === 1 ? '0.95' : '0.38');
+      refsA.healPlusesWrap.setAttribute('opacity', '1');
+      for (let i = 0; i < 5; i++) {
+        const phase = (sim.time * 0.85 + i * 0.21) % 1;
+        refsA.healPluses[i].setAttribute('opacity', Math.sin(phase * Math.PI).toFixed(2));
+        refsA.healPluses[i].setAttribute('transform', `translate(${(Math.sin(phase * Math.PI * 2 + i) * 5).toFixed(1)}, ${(-phase * 44).toFixed(1)})`);
+      }
+    } else { refsA.healAura.setAttribute('opacity', '0'); refsA.healPlusesWrap.setAttribute('opacity', '0'); }
+
+    // Fight Bubbles (horizontally staggered & generous vertical travel so bubbles NEVER overlap!)
+    if (m.fxFightBubbles) {
+      refsA.fbWrap.setAttribute('opacity', '1');
+      const period = 1.65;
+      for (let b = 0; b < 2; b++) {
+        const raw = (sim.stressElapsed + b * (period * 0.5)) / period;
+        const cycleIdx = Math.floor(raw);
+        const prog = raw - cycleIdx;
+        const phrase = FIGHT_PHRASES[(cycleIdx * 2 + b) % FIGHT_PHRASES.length];
+        const obj = refsA.fb[b];
+        obj.txt.textContent = phrase;
+        const bw = Math.max(82, phrase.length * 18 + 22);
+        const cx = b === 0 ? 180 : 184;
+        obj.bg.setAttribute('x', (cx - bw / 2).toFixed(1));
+        obj.bg.setAttribute('width', bw.toFixed(1));
+        const op = prog < 0.12 ? prog / 0.12 : prog > 0.78 ? (1 - prog) / 0.22 : 1;
+        obj.g.setAttribute('opacity', Math.max(0, Math.min(1, op)).toFixed(2));
+        const dx = (b === 0 ? -42 : 34) + Math.sin(prog * Math.PI * 2) * 3;
+        const dy = 38 - prog * 58;
+        obj.g.setAttribute('transform', `translate(${dx.toFixed(1)}, ${dy.toFixed(1)})`);
+      }
+    } else { refsA.fbWrap.setAttribute('opacity', '0'); }
+
+    refsA.leftSlam.setAttribute('opacity', m.fxLeftSlam.toFixed(2));
+    refsA.dragSweat.setAttribute('opacity', m.fxDragSweat.toFixed(2));
+    refsA.dragSweat.setAttribute('transform', `translate(0, ${(Math.sin(sim.time * 12) * 3).toFixed(1)})`);
+    refsA.sliderFwd.setAttribute('opacity', m.fxSliderFwd > 0 ? Math.sin(m.fxSliderFwd * Math.PI).toFixed(2) : '0');
+    refsA.sliderFwd.setAttribute('transform', `translate(${(m.fxSliderFwd * 12).toFixed(1)}, 0)`);
+    refsA.sliderBack.setAttribute('opacity', m.fxSliderBack > 0 ? Math.sin(m.fxSliderBack * Math.PI).toFixed(2) : '0');
+    refsA.sliderBack.setAttribute('transform', `translate(${(-m.fxSliderBack * 10).toFixed(1)}, 0)`);
+    refsA.idleSteam.setAttribute('opacity', (m.fxIdleSteam * 0.75).toFixed(2));
+    refsA.idleSteam.setAttribute('transform', `translate(0, ${(-m.fxIdleSteam * 10).toFixed(1)})`);
+    refsA.idleZzz.setAttribute('opacity', m.fxIdleZzz > 0 ? Math.sin(m.fxIdleZzz * Math.PI).toFixed(2) : '0');
+    refsA.idleZzz.setAttribute('transform', `translate(${(m.fxIdleZzz * 6).toFixed(1)}, ${(-m.fxIdleZzz * 14).toFixed(1)})`);
+    refsA.idleShake.setAttribute('opacity', m.fxIdleShake.toFixed(2));
+
+    for (const [k, el] of Object.entries(refsA.eyes)) el.setAttribute('opacity', m.eyeMode === k ? '1' : '0');
+    for (const [k, el] of Object.entries(refsA.mouths)) el.setAttribute('opacity', m.mouthMode === k ? '1' : '0');
+  }
+
+  // =========================================================
+  // SKIN B: B3-b Pixel Canvas (290 x 215, s = 5 -> 58 x 43 logical grid!)
+  // =========================================================
+  const canvasB = document.getElementById('pet-b3b');
+  const ctxB = canvasB.getContext('2d');
+
+  function px(ctx, x, y, w, h, color, s) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x) * s, Math.round(y) * s, Math.round(w) * s, Math.round(h) * s);
+  }
+  function drawGrid(ctx, grid, palette, ox, oy, s) {
+    for (let r = 0; r < grid.length; r++) {
+      const row = grid[r];
+      for (let c = 0; c < row.length; c++) {
+        const ch = row[c];
+        if (ch === '.' || ch === ' ' || !palette[ch]) continue;
+        let run = 1;
+        while (c + run < row.length && row[c + run] === ch) run++;
+        ctx.fillStyle = palette[ch];
+        ctx.fillRect((ox + c) * s, (oy + r) * s, run * s, s);
+        c += run - 1;
+      }
+    }
+  }
+  function drawJamPixelToast(ctx, ox, oy, colorKey, s, outlineColor, slotClipBottomY) {
+    const c = COLORS[colorKey];
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, ctx.canvas.width, slotClipBottomY * s); ctx.clip();
+    px(ctx, ox + 1, oy, 7, 1, outlineColor, s); px(ctx, ox, oy + 1, 9, 2, outlineColor, s); px(ctx, ox + 1, oy + 3, 7, 5, outlineColor, s);
+    px(ctx, ox + 1, oy + 1, 7, 2, c.crust, s); px(ctx, ox + 2, oy + 3, 5, 5, c.crust, s);
+    px(ctx, ox + 2, oy + 2, 5, 5, '#FCE4B6', s); px(ctx, ox + 2, oy + 2, 5, 4, c.main, s);
+    if (colorKey === 'red') { px(ctx, ox + 3, oy + 2, 1, 1, '#FFE4DF', s); px(ctx, ox + 5, oy + 4, 1, 1, '#FFE4DF', s); }
+    else if (colorKey === 'yellow') { px(ctx, ox + 3, oy + 3, 3, 2, '#FFF9D4', s); }
+    else { px(ctx, ox + 3, oy + 3, 2, 1, '#E0FFE7', s); px(ctx, ox + 5, oy + 4, 1, 1, '#E0FFE7', s); }
+    ctx.restore();
+  }
+
+  function renderB3b(m) {
+    const ctx = ctxB;
+    ctx.clearRect(0, 0, canvasB.width, canvasB.height);
+    const s = 5; // 58 x 43 grid inside 290 x 215
+    const K = '#5A3219', T = '#5B6B80', O = '#EE9040', D = '#B85A1E';
+    const W = '#FFFFFF', TD = '#E8EEF5', G = '#DCE4EE', C = '#FFF3E4', E = '#C8E287', P = '#1E1A16';
+
+    // 0. Gojo Pixel Circular Black Hole Domain (true pixel circle + glowing event horizon!)
+    if (m.gojo.domainOp > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = m.gojo.domainOp;
+      const cxG = 26, cyG = 22, rad = 16.5 * m.gojo.domainScale;
+      const lim = Math.ceil(rad + 2);
+      for (let dy = -lim; dy <= lim; dy++) {
+        for (let dx = -lim; dx <= lim; dx++) {
+          const d = Math.hypot(dx, dy);
+          if (d <= rad - 2.2) px(ctx, cxG + dx, cyG + dy, 1, 1, '#020617', s);
+          else if (d <= rad - 0.8) px(ctx, cxG + dx, cyG + dy, 1, 1, '#0F172A', s);
+          else if (d <= rad + 0.35) px(ctx, cxG + dx, cyG + dy, 1, 1, '#38BDF8', s);
+          else if (d <= rad + 1.55) px(ctx, cxG + dx, cyG + dy, 1, 1, 'rgba(129,140,248,0.45)', s);
+        }
+      }
+      if (m.gojo.domainScale > 0.45) {
+        // Twinkling cosmic pixel stars & orbital arcs
+        [[11, 11, '#E0F2FE'], [42, 13, '#BAE6FD'], [41, 33, '#FFF'], [12, 32, '#A5B4FC'], [28, 7, '#E0F2FE']].forEach(([sx, sy, col]) => {
+          px(ctx, sx, sy, 1, 1, col, s);
+        });
+      }
+      ctx.restore();
+    }
+
+    // Ground shadow
+    if (!m.hideMainPet) px(ctx, 13 + Math.round(m.bodyX * 0.16), 37, Math.round(17 * m.shadowScale), 1, 'rgba(15,23,42,0.14)', s);
+
+    // 0b. Minecraft Pixel Props + Standing Pixel Cat + Unified Iron Golem (Idle ⑨)
+    if (m.mc.visible) {
+      // 3 stacked MC pixel blocks (Dirt, Dirt, Grass — 26x26px each, x=80..106, y=114..192)
+      for (let i = 0; i < m.mc.blocks; i++) {
+        const blk = i === 2 ? PIXEL_ART.mcBlock : PIXEL_ART.mcDirt;
+        drawGridCanvas(ctx, blk.rows, blk.pal, 80, 166 - i * 26, 2.6);
+      }
+      // Standing Pixel TriFecta Toaster Cat perched SQUARELY on top of the 3-block pillar!
+      if (m.hideMainPet) {
+        ctx.save();
+        const feetY = Math.round(m.mc.catFeetY);
+        const sn = m.mc.catSneak;
+        // Two standing hind legs planted directly on Block 3 (x=83..103, bottom=feetY)
+        ctx.fillStyle = K; ctx.fillRect(82, feetY - 12, 8, 12); ctx.fillRect(96, feetY - 12, 8, 12);
+        ctx.fillStyle = O; ctx.fillRect(84, feetY - 10, 4, 6); ctx.fillRect(98, feetY - 10, 4, 6);
+        ctx.fillStyle = C; ctx.fillRect(84, feetY - 4, 4, 4); ctx.fillRect(98, feetY - 4, 4, 4);
+        // Upper torso + toaster vest (crouches down + leans right on Shift sneak!)
+        const uy = feetY - 12 + sn * 7, ux = 76 + sn * 3;
+        // 3 mini pixel toasts peeking behind collar
+        ctx.fillStyle = '#F03329'; ctx.fillRect(ux + 5, uy - 34, 7, 8);
+        ctx.fillStyle = '#F2B800'; ctx.fillRect(ux + 14, uy - 35, 7, 8);
+        ctx.fillStyle = '#24BD45'; ctx.fillRect(ux + 23, uy - 34, 7, 8);
+        // White Toaster Vest
+        ctx.fillStyle = T; ctx.fillRect(ux, uy - 28, 34, 28);
+        ctx.fillStyle = W; ctx.fillRect(ux + 3, uy - 25, 28, 22);
+        ctx.fillStyle = '#F03329'; ctx.fillRect(ux + 7, uy - 11, 4, 4);
+        ctx.fillStyle = '#F2B800'; ctx.fillRect(ux + 15, uy - 11, 4, 4);
+        ctx.fillStyle = '#24BD45'; ctx.fillRect(ux + 23, uy - 11, 4, 4);
+        // Pixel Cat Head on top (exact B3-b 11x8 silhouette & tabby stripes at compact 3.4px scale!)
+        const mps = 3.4, mhx = ux + 17 - (11 * mps) / 2, mhy = uy - 28 - 8 * mps;
+        // Ears
+        ctx.fillStyle = K; ctx.fillRect(mhx + mps, mhy - mps, 2 * mps, 2 * mps); ctx.fillRect(mhx + 8 * mps, mhy - mps, 2 * mps, 2 * mps);
+        ctx.fillStyle = O; ctx.fillRect(mhx + mps, mhy, mps, mps); ctx.fillRect(mhx + 9 * mps, mhy, mps, mps);
+        drawGridCanvas(ctx, [
+          '.KKKKKKKKK.','KOODODDOOOK','KOOOOOOOOOK','KOEEOOEEOOK','KOEEOOEEOOK','KOOCCCCOOOK','.KCCCCCCCK.','..KKKKKKK..',
+        ], { K, O, D, C, E }, mhx, mhy, mps);
+        if (m.mc.golemAngry) {
+          // Smug ^ ^ taunt eyes
+          ctx.fillStyle = K; ctx.fillRect(mhx + 2 * mps, mhy + 3 * mps, 2 * mps, mps); ctx.fillRect(mhx + 6 * mps, mhy + 3 * mps, 2 * mps, mps);
+        } else {
+          ctx.fillStyle = P; ctx.fillRect(mhx + 3 * mps, mhy + 3 * mps, mps, 2 * mps); ctx.fillRect(mhx + 7 * mps, mhy + 3 * mps, mps, 2 * mps);
+        }
+        ctx.fillStyle = D; ctx.fillRect(mhx + 5 * mps, mhy + 5 * mps, mps, mps);
+        // Pixel MC Wooden Sword swinging down at Iron Golem!
+        if (m.mc.catSword > 0.05) {
+          ctx.save();
+          const swx = ux + 32, swy = uy - 18;
+          ctx.translate(swx, swy); ctx.rotate(((-30 + m.mc.catSword * 95) * Math.PI) / 180); ctx.translate(-swx, -swy);
+          drawGridCanvas(ctx, PIXEL_ART.mcSword.rows, PIXEL_ART.mcSword.pal, swx + 2, swy - 18, 3.2);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+      // Pixel Iron Golem right beside pillar (unified attached-arms sprite!)
+      if (m.mc.golemOp > 0.01) {
+        ctx.save(); ctx.globalAlpha = m.mc.golemOp;
+        const gx = 136 + m.mc.golemX;
+        const gy = 100 + (m.mc.golemAngry ? Math.round(m.mc.armSwing * 4.5) : 0);
+        if (m.mc.golemHit > 0.3) {
+          drawGridCanvas(ctx, PIXEL_ART.mcGolem.rows, PIXEL_ART.mcGolemHit.pal, gx, 100, 4.2);
+        } else if (m.mc.golemAngry) {
+          drawGridCanvas(ctx, PIXEL_ART.mcGolemAngry.rows, PIXEL_ART.mcGolemAngry.pal, gx, gy, 4.2);
+          ctx.fillStyle = '#EF4444'; ctx.fillRect(gx + 48, gy + 6, 5, 5); ctx.fillRect(gx + 56, gy + 6, 5, 5); ctx.fillRect(gx + 52, gy + 10, 5, 5);
+        } else {
+          drawGridCanvas(ctx, PIXEL_ART.mcGolem.rows, PIXEL_ART.mcGolem.pal, gx, 100, 4.2);
+        }
+        if (m.mc.bonkSpark > 0.1) {
+          ctx.fillStyle = '#FEF08A'; ctx.fillRect(gx + 6, 104, 6, 6);
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(gx + 18, 96, 6, 6);
+          ctx.fillStyle = '#EF4444'; ctx.fillRect(gx - 2, 116, 6, 6);
+        }
+        ctx.restore();
+      }
+    }
+
+    // 0c. Zelda Wide Pixel Table + Water Cup (Table drawn behind pet so paws stand squarely ON it!)
+    if (m.zelda.visible && m.zelda.tableOp > 0.01) {
+      ctx.save(); ctx.globalAlpha = m.zelda.tableOp;
+      // Wide desk surface gx=20..46 (x=100..230), tabletop at gy=30 (y=150)
+      px(ctx, 20, 30, 26, 2, '#5A3219', s); px(ctx, 20.5, 30.2, 25, 1.4, '#B67A45', s);
+      px(ctx, 22, 32, 2, 6, '#8B5A2B', s); px(ctx, 42, 32, 2, 6, '#8B5A2B', s);
+      // Pixel water cup sitting near right edge (gx=41..44, gy=26..30)
+      ctx.save();
+      const cupGx = 41 + m.zelda.cupX * 0.2, cupGy = 26 + m.zelda.cupY * 0.2;
+      const cx = (cupGx + 1.5) * s, cy = (cupGy + 2) * s;
+      ctx.translate(cx, cy); ctx.rotate((m.zelda.cupRot * Math.PI) / 180); ctx.translate(-cx, -cy);
+      px(ctx, cupGx, cupGy, 3, 4, '#475569', s);
+      px(ctx, cupGx + 0.5, cupGy + 1, 2, 2.5, '#38BDF8', s);
+      ctx.restore();
+      if (m.zelda.splash > 0.1) {
+        ctx.globalAlpha = m.zelda.splash;
+        px(ctx, 47, 37, 7, 1, '#38BDF8', s); px(ctx, 48, 35, 1, 1, '#7DD3FC', s); px(ctx, 52, 34, 1, 1, '#BAE6FD', s);
+      }
+      ctx.restore();
+    }
+
+    // ===== MAIN B3-b PET =====
+    if (!m.hideMainPet) {
+      ctx.save();
+      const pivX = 21 * s, pivY = 34 * s;
+      ctx.translate(pivX + Math.round(m.bodyX * 0.22) * s, pivY + Math.round(m.bodyY * 0.20) * s);
+      ctx.rotate((m.bodyRot * Math.PI) / 180);
+      ctx.scale(m.bodySX, m.bodySY);
+      ctx.translate(-pivX, -pivY);
+
+      const bx = 11, by = 21;
+
+      if (m.healAura > 0) {
+        const pulse = 0.24 + 0.1 * Math.sin(sim.time * 10);
+        px(ctx, bx - 2, by + 4, 29, 13, `rgba(34,255,102,${pulse.toFixed(2)})`, s);
+        px(ctx, bx - 1, by + 5, 27, 11, 'rgba(134,239,172,0.42)', s);
+      }
+
+      // Tail
+      if (!m.hideCatFromToaster) {
+        const tailShift = Math.round(m.tailRot * 0.08);
+        if (m.puffedMode) drawGrid(ctx, ['..KKK.','.KOOKK','KODDKK','KOOOK.','KDDK..','KOOK..','.KK...'], { K, O, D }, bx - 5, by + 7, s);
+        else {
+          const tailW = m.tailPuff > 1.1 ? 3 : 2;
+          px(ctx, bx - 2, by + 6 + tailShift, 3, 2, K, s); px(ctx, bx - 3, by + 2 + tailShift, tailW + 1, 5, K, s);
+          px(ctx, bx - 2, by + 3 + tailShift, tailW - 1, 3, O, s); px(ctx, bx - 2, by + 4 + tailShift, tailW - 1, 1, D, s);
+        }
+      }
+
+      // Top Deck + 3 Staggered Slots
+      px(ctx, bx + 2, by, 14, 1, T, s); px(ctx, bx + 1, by + 1, 16, 6, T, s); px(ctx, bx + 2, by + 1, 14, 5, TD, s);
+      px(ctx, bx + 2, by + 2, 9, 1, '#263245', s);
+      drawJamPixelToast(ctx, bx + 2 + Math.round(m.toast[0].x * 0.18), by - 3 + Math.round(m.toast[0].y * 0.24), 'red', s, K, by + 2.5);
+      px(ctx, bx + 2, by + 3, 14, 1, TD, s); px(ctx, bx + 5, by + 4, 9, 1, '#263245', s);
+      const ydx = Math.round(m.toast[1].x * 0.18), ydy = Math.round(m.toast[1].y * 0.24);
+      ctx.save();
+      if (Math.abs(m.toast[1].rot) > 8) {
+        const ycx = (bx + 9.5 + ydx) * s, ycy = (by + 1 + ydy) * s;
+        ctx.translate(ycx, ycy); ctx.rotate((m.toast[1].rot * Math.PI) / 180); ctx.translate(-ycx, -ycy);
+        drawJamPixelToast(ctx, bx + 5 + ydx, by - 1 + ydy, 'yellow', s, K, by + 99);
+      } else drawJamPixelToast(ctx, bx + 5 + ydx, by - 1 + ydy, 'yellow', s, K, by + 4.5);
+      ctx.restore();
+      px(ctx, bx + 2, by + 5, 14, 1, TD, s); px(ctx, bx + 8, by + 6, 9, 1, '#263245', s);
+      const gdx = Math.round(m.toast[2].x * 0.18), gdy = Math.round(m.toast[2].y * 0.24);
+      ctx.save();
+      if (Math.abs(m.toast[2].rot) > 6) {
+        const gcx = (bx + 12.5 + gdx) * s, gcy = (by + 3 + gdy) * s;
+        ctx.translate(gcx, gcy); ctx.rotate((m.toast[2].rot * Math.PI) / 180); ctx.translate(-gcx, -gcy);
+        drawJamPixelToast(ctx, bx + 8 + gdx, by + 1 + gdy, 'green', s, K, by + 99);
+      } else drawJamPixelToast(ctx, bx + 8 + gdx, by + 1 + gdy, 'green', s, K, by + 6.5);
+      ctx.restore();
+
+      // Front White Toaster Shell
+      px(ctx, bx + 1, by + 6, 16, 1, T, s); px(ctx, bx, by + 7, 18, 7, T, s); px(ctx, bx + 1, by + 14, 16, 1, T, s);
+      px(ctx, bx + 1, by + 7, 16, 7, W, s); px(ctx, bx + 1, by + 12, 16, 2, G, s); px(ctx, bx + 2, by + 8, 10, 1, '#F1F5F9', s);
+      const ledCols = ['#F03329', '#F2B800', '#24BD45'];
+      for (let i = 0; i < 3; i++) {
+        ctx.globalAlpha = (m.healAura > 0 ? i === 2 : sim.sliderGroup === i) ? 1 : 0.28;
+        px(ctx, bx + 3 + i * 3, by + 10, 2, 2, ledCols[i], s);
+      }
+      ctx.globalAlpha = 1;
+      px(ctx, bx + 14, by + 8, 1, 5, T, s);
+      const ldy = Math.round(m.leverY * 0.16);
+      px(ctx, bx + 13, by + 8 + ldy, 3, 2, T, s); px(ctx, bx + 14, by + 8 + ldy, 1, 1, W, s);
+
+      // Cat Paws + Head (hidden when cat climbs out for standStretch!)
+      if (!m.hideCatFromToaster) {
+        if (m.pawMode === 'arch') {
+          [bx + 1, bx + 5, bx + 12, bx + 16].forEach((lx, idx) => {
+            const lean = idx < 2 ? -1 : 1;
+            px(ctx, lx, by + 14, 2, 3, K, s); px(ctx, lx + lean, by + 16, 2, 2, K, s); px(ctx, lx + lean, by + 14, 1, 2, O, s);
+            px(ctx, lx + lean - 1, by + 17, 4, 2, K, s); px(ctx, lx + lean, by + 17, 2, 1, C, s);
+          });
+        } else {
+          const kick = m.pawMode === 'kick' ? Math.round(Math.sin(m.pawPhase) * 1.4) : 0;
+          [bx + 2 + kick, bx + 6 - kick, bx + 12 + kick].forEach(lx => { px(ctx, lx, by + 14, 3, 2, K, s); px(ctx, lx + 1, by + 14, 1, 1, C, s); });
+          if (m.pawMode === 'slam' || m.pawMode === 'stretch') { px(ctx, bx + 17, by + 14, 4, 2, K, s); px(ctx, bx + 18, by + 14, 2, 1, C, s); }
+          else if (m.pawMode !== 'groom' && m.pawMode !== 'bat' && m.pawMode !== 'gojoSign') { px(ctx, bx + 16 - kick, by + 14, 3, 2, K, s); px(ctx, bx + 17 - kick, by + 14, 1, 1, C, s); }
+        }
+
+        const hx = bx + 13 + Math.round(m.headX * 0.22), hy = by + 5 + Math.round(m.headY * 0.22);
+        ctx.save();
+        if (Math.abs(m.headRot) > 2.4) {
+          const hcx = (hx + 5) * s, hcy = (hy + 5) * s;
+          ctx.translate(hcx, hcy); ctx.rotate((m.headRot * Math.PI) / 180); ctx.translate(-hcx, -hcy);
+        }
+
+        if (m.earSpread > 14) {
+          px(ctx, hx - 1, hy + 2, 3, 2, K, s); px(ctx, hx, hy + 2, 1, 1, O, s);
+          px(ctx, hx + 9, hy + 2, 3, 2, K, s); px(ctx, hx + 10, hy + 2, 1, 1, O, s);
+        } else {
+          const el = m.earSpread < -6 ? -1 : 0;
+          px(ctx, hx + 1, hy + el, 2, 2, K, s); px(ctx, hx + 1, hy + 1 + el, 1, 1, O, s);
+          px(ctx, hx + 8, hy + el, 2, 2, K, s); px(ctx, hx + 9, hy + 1 + el, 1, 1, O, s);
+        }
+
+        drawGrid(ctx, [
+          '.KKKKKKKKK.','KOODODDOOOK','KOOOOOOOOOK','KOEEOOEEOOK','KOEEOOEEOOK','KOOCCCCOOOK','.KCCCCCCCK.','..KKKKKKK..',
+        ], { K, O, D, C, E }, hx, hy + 1, s);
+
+        if (m.eyeMode === 'blink' || m.eyeMode === 'sleepy') { px(ctx, hx + 2, hy + 5, 2, 1, K, s); px(ctx, hx + 6, hy + 5, 2, 1, K, s); }
+        else if (m.eyeMode === 'happy') { px(ctx, hx + 2, hy + 4, 2, 1, K, s); px(ctx, hx + 6, hy + 4, 2, 1, K, s); }
+        else if (m.eyeMode === 'squint') { px(ctx, hx + 2, hy + 4, 2, 1, K, s); px(ctx, hx + 3, hy + 5, 1, 1, K, s); px(ctx, hx + 6, hy + 4, 2, 1, K, s); px(ctx, hx + 6, hy + 5, 1, 1, K, s); }
+        else if (m.eyeMode === 'wink') { px(ctx, hx + 2, hy + 4, 2, 1, K, s); px(ctx, hx + 7, hy + 4, 1, 2, P, s); }
+        else if (m.eyeMode === 'angry') { px(ctx, hx + 2, hy + 4, 2, 1, O, s); px(ctx, hx + 2, hy + 5, 2, 1, P, s); px(ctx, hx + 6, hy + 4, 2, 1, O, s); px(ctx, hx + 6, hy + 5, 2, 1, P, s); }
+        else if (m.eyeMode === 'sixEyes') {
+          px(ctx, hx + 2, hy + 4, 2, 2, '#38BDF8', s); px(ctx, hx + 2, hy + 4, 1, 1, '#FFFFFF', s);
+          px(ctx, hx + 6, hy + 4, 2, 2, '#38BDF8', s); px(ctx, hx + 6, hy + 4, 1, 1, '#FFFFFF', s);
+        } else if (m.eyeMode === 'intense') {
+          px(ctx, hx + 2, hy + 4, 2, 2, P, s); px(ctx, hx + 2, hy + 4, 1, 1, '#D1FAE5', s);
+          px(ctx, hx + 6, hy + 4, 2, 2, P, s); px(ctx, hx + 6, hy + 4, 1, 1, '#D1FAE5', s);
+        } else if (m.eyeMode === 'wide' || m.eyeMode === 'star') {
+          px(ctx, hx + 2, hy + 4, 2, 2, P, s); px(ctx, hx + 2, hy + 4, 1, 1, m.eyeMode === 'star' ? '#FFE66D' : W, s);
+          px(ctx, hx + 6, hy + 4, 2, 2, P, s); px(ctx, hx + 6, hy + 4, 1, 1, m.eyeMode === 'star' ? '#FFE66D' : W, s);
+        } else { px(ctx, hx + 3, hy + 4, 1, 2, P, s); px(ctx, hx + 7, hy + 4, 1, 2, P, s); }
+
+        // Gojo Pixel White Wig & Sliding Blindfold!
+        if (m.gojo.wigOp > 0.1) {
+          ctx.globalAlpha = m.gojo.wigOp;
+          px(ctx, hx, hy - 1, 11, 3, '#F8FAFC', s); px(ctx, hx + 1, hy - 2, 2, 2, '#F8FAFC', s); px(ctx, hx + 5, hy - 3, 2, 3, '#F8FAFC', s); px(ctx, hx + 8, hy - 2, 2, 2, '#F8FAFC', s);
+          ctx.globalAlpha = 1;
+        }
+        if (m.gojo.blindfoldOp > 0.1) {
+          ctx.globalAlpha = m.gojo.blindfoldOp;
+          const bd = Math.round(m.gojo.blindfoldDrop * 0.2);
+          px(ctx, hx, hy + 4 + bd, 11, 2, '#0F172A', s);
+          ctx.globalAlpha = 1;
+        }
+
+        px(ctx, hx + 5, hy + 6, 1, 1, D, s);
+        if (m.mouthMode === 'chew') {
+          if (m.chewPhase > 0.45) { px(ctx, hx + 4, hy + 7, 3, 1, '#E87A7A', s); px(ctx, hx + 3, hy + 8, 5, 1, C, s); px(ctx, hx + 3, hy + 9, 5, 1, K, s); }
+          else px(ctx, hx + 4, hy + 7, 3, 1, K, s);
+        } else if (m.mouthMode === 'grumpy') {
+          px(ctx, hx + 3, hy + 7, 5, 1, W, s); if (Math.sin(sim.time * 11) > 0) px(ctx, hx + 5, hy + 7, 1, 2, '#D96B6B', s);
+        } else if (m.mouthMode === 'yawn') px(ctx, hx + 4, hy + 7, 3, 2, '#E87A7A', s);
+        else if (m.mouthMode === 'o') px(ctx, hx + 5, hy + 7, 1, 1, '#D96B6B', s);
+        ctx.restore();
+
+        // Foreground Raised Hero Paws (IN FRONT OF Head! High-contrast white sock + dark brown outline!)
+        if (m.pawMode === 'groom') {
+          const gx = Math.round(Math.cos(m.pawPhase) * 1.4), gy = Math.round(Math.sin(m.pawPhase) * 1.4);
+          px(ctx, bx + 15, by + 11, 3, 4, K, s); px(ctx, bx + 16, by + 12, 1, 2, O, s);
+          const pxX = bx + 16 + gx, pxY = by + 8 + gy;
+          px(ctx, pxX, pxY, 5, 4, K, s); px(ctx, pxX + 1, pxY + 1, 3, 2, '#FFFFFF', s); px(ctx, pxX + 2, pxY + 2, 1, 1, '#F4A096', s);
+        } else if (m.pawMode === 'bat') {
+          const bt = Math.round(Math.sin(m.pawPhase) * 1.3);
+          px(ctx, bx + 15, by + 9, 2, 5, K, s); px(ctx, bx + 15, by + 10, 1, 3, O, s);
+          px(ctx, bx + 14, by + 6 + bt, 4, 3, K, s); px(ctx, bx + 15, by + 7 + bt, 2, 1, C, s);
+        } else if (m.pawMode === 'gojoSign') {
+          // Crossed pixel finger sign 🤞!
+          px(ctx, bx + 19, by + 11, 5, 2, K, s); px(ctx, bx + 19, by + 11, 4, 1, O, s);
+          px(ctx, bx + 23, by + 9, 3, 3, K, s); px(ctx, bx + 23, by + 10, 2, 2, C, s);
+          px(ctx, bx + 24, by + 5, 1, 4, '#FFFFFF', s); px(ctx, bx + 25, by + 6, 1, 3, '#38BDF8', s);
+        }
+      }
+
+      // Overheat smoke
+      if (m.overheatSmoke > 0.1) {
+        ctx.globalAlpha = m.overheatSmoke;
+        px(ctx, bx + 6, by - 5, 4, 3, '#475569', s); px(ctx, bx + 9, by - 8, 5, 3, '#64748B', s); px(ctx, bx + 7, by - 2, 2, 2, '#F97316', s);
+        ctx.globalAlpha = 1;
+      }
+
+      // Pixel Heal FX & Toast Pop FX
+      if (m.healAura > 0) {
+        const f = Math.floor(sim.time * 12) % 2;
+        (f === 0 ? [[bx-3,by+8],[bx-1,by+3],[bx+18,by+3],[bx+25,by+8]] : [[bx-2,by+12],[bx+1,by+1],[bx+24,by+5],[bx+12,by+16]]).forEach(([sx, sy]) => {
+          px(ctx, sx, sy, 1, 1, '#4ADE80', s); px(ctx, sx + 1, sy - 1, 1, 1, '#DCFCE7', s);
+        });
+        [[bx+1, by+11], [bx+9, by+9], [bx+17, by+13], [bx+23, by+7]].forEach(([ax, ay], i) => {
+          const ph = (sim.time * 0.9 + i * 0.25) % 1; ctx.globalAlpha = Math.sin(ph * Math.PI);
+          const ry = ay - Math.round(ph * 9);
+          px(ctx, ax + 1, ry, 1, 3, '#22C55E', s); px(ctx, ax, ry + 1, 3, 1, '#22C55E', s); px(ctx, ax + 1, ry + 1, 1, 1, '#DCFCE7', s);
+        });
+        ctx.globalAlpha = 1;
+      }
+      if (m.fxLeftSlam > 0) { ctx.globalAlpha = m.fxLeftSlam; px(ctx, bx+22, by+13, 2, 1, '#F03329', s); px(ctx, bx+21, by+11, 2, 1, '#F2B800', s); ctx.globalAlpha = 1; }
+      if (m.fxDragSweat > 0) { const bob = Math.round(Math.sin(sim.time * 12)); px(ctx, bx+25, by+7+bob, 1, 2, '#60A5FA', s); }
+      if (m.fxSliderFwd > 0) { ctx.globalAlpha = Math.sin(m.fxSliderFwd * Math.PI); const sx = Math.round(m.fxSliderFwd * 3); px(ctx, bx-5+sx, by+9, 2, 1, '#F2B800', s); px(ctx, bx-4+sx, by+10, 2, 1, '#F2B800', s); px(ctx, bx-5+sx, by+11, 2, 1, '#F2B800', s); ctx.globalAlpha = 1; }
+      if (m.fxSliderBack > 0) { ctx.globalAlpha = Math.sin(m.fxSliderBack * Math.PI); const sx = Math.round(m.fxSliderBack * 3); px(ctx, bx+22-sx, by+1, 3, 1, '#24BD45', s); px(ctx, bx+21-sx, by+2, 1, 2, '#24BD45', s); ctx.globalAlpha = 1; }
+      if (m.fxIdleZzz > 0) { ctx.globalAlpha = Math.sin(m.fxIdleZzz * Math.PI); const zy = Math.round(m.fxIdleZzz * 4); px(ctx, bx+23, by+2-zy, 2, 1, '#64748B', s); px(ctx, bx+23, by+4-zy, 2, 1, '#64748B', s); ctx.globalAlpha = 1; }
+      ctx.restore();
+    }
+
+    // ===== PIXEL STANDING BIPEDAL STRETCHING CAT (Idle ⑥ — Exact 1:1 B3-b Head & Outline Language!) =====
+    if (m.standCat.visible) {
+      ctx.save(); ctx.globalAlpha = m.standCat.opacity;
+      const hx = 33 + Math.round(m.standCat.x * 0.22); // 11-wide head sits cleanly at hx..hx+10
+      const st = Math.round(m.standCat.stretch * 2);   // 0..2 grid rows natural stretch elongation
+      const hy = 17 - st;                              // head top y (chin row lands cleanly at 25-st)
+
+      // Ground shadow under standing cat (aligned with empty toaster shadow at y=37)
+      px(ctx, hx + 1, 37, 9, 1, 'rgba(15,23,42,0.14)', s);
+
+      // Ringed Orange Tail curling up on left side (exact B3-b K outline + D tabby stripe!)
+      drawGrid(ctx, [
+        '.KKK..',
+        'KOOK..',
+        'KDDK..',
+        'KOOK..',
+        '.KOOK.',
+        '..KKK.',
+      ], { K, O, D }, hx - 3, 27, s);
+
+      // Properly K-outlined Raised Stretching Arms (\o/ reaching up outside the 11-wide head!)
+      const armTopY = 14 - st * 2;
+      const armBotY = 26 - st;
+      // Left raised arm (cols hx-3..hx)
+      px(ctx, hx - 2, armTopY, 2, 1, K, s);
+      px(ctx, hx - 3, armTopY + 1, 4, 2, K, s); px(ctx, hx - 2, armTopY + 1, 2, 2, C, s); // white paw sock
+      for (let ay = armTopY + 3; ay < armBotY; ay++) {
+        const shift = ay >= armBotY - 2 ? 1 : 0;
+        px(ctx, hx - 3 + shift, ay, 4, 1, K, s);
+        px(ctx, hx - 2 + shift, ay, 2, 1, O, s);
+      }
+      // Right raised arm (cols hx+10..hx+13)
+      px(ctx, hx + 11, armTopY, 2, 1, K, s);
+      px(ctx, hx + 10, armTopY + 1, 4, 2, K, s); px(ctx, hx + 11, armTopY + 1, 2, 2, C, s); // white paw sock
+      for (let ay = armTopY + 3; ay < armBotY; ay++) {
+        const shift = ay >= armBotY - 2 ? -1 : 0;
+        px(ctx, hx + 10 + shift, ay, 4, 1, K, s);
+        px(ctx, hx + 11 + shift, ay, 2, 1, O, s);
+      }
+
+      // Chubby K-Outlined Torso (width 9 centered cleanly beneath the 11-wide head, NO double neck bar!)
+      const bodyTopY = hy + 8; // starts right under chin K row (y = 25-st)
+      for (let byRow = bodyTopY; byRow <= 32; byRow++) {
+        const isStripe = (byRow - bodyTopY) % 2 === 1;
+        drawGrid(ctx, [isStripe ? 'KDOCCCODK' : 'KOOCCCOOK'], { K, O, D, C }, hx + 1, byRow, s);
+      }
+      // Connect armpit shoulders smoothly into torso
+      px(ctx, hx, bodyTopY, 2, 2, O, s); px(ctx, hx - 1, bodyTopY, 1, 2, K, s);
+      px(ctx, hx + 9, bodyTopY, 2, 2, O, s); px(ctx, hx + 11, bodyTopY, 1, 2, K, s);
+
+      // Standing Legs & White Socks (K-outlined, resting squarely on ground shadow y=37!)
+      drawGrid(ctx, [
+        '.KOOOOOOOK.',
+        '.KOOK.KOOK.',
+        '.KCCK.KCCK.',
+        '..KK...KK..',
+      ], { K, O, C }, hx, 33, s);
+
+      // EXACT 1:1 B3-b NORMAL CAT HEAD (11x8 + ears, forehead stripes, cream bib, ZERO compression!)
+      px(ctx, hx + 1, hy, 2, 2, K, s); px(ctx, hx + 1, hy + 1, 1, 1, O, s);
+      px(ctx, hx + 8, hy, 2, 2, K, s); px(ctx, hx + 9, hy + 1, 1, 1, O, s);
+      drawGrid(ctx, [
+        '.KKKKKKKKK.',
+        'KOODODDOOOK',
+        'KOOOOOOOOOK',
+        'KOEEOOEEOOK',
+        'KOEEOOEEOOK',
+        'KOOCCCCOOOK',
+        '.KCCCCCCCK.',
+        '..KKKKKKK..',
+      ], { K, O, D, C, E }, hx, hy + 1, s);
+
+      // Face expression on exact B3-b head: cozy closed happy eyes + pink stretch yawn at peak!
+      if (m.standCat.stretch > 0.42) {
+        px(ctx, hx + 2, hy + 4, 2, 2, O, s); px(ctx, hx + 6, hy + 4, 2, 2, O, s);
+        px(ctx, hx + 2, hy + 4, 2, 1, K, s); px(ctx, hx + 6, hy + 4, 2, 1, K, s);
+        px(ctx, hx + 5, hy + 6, 1, 1, D, s);
+        px(ctx, hx + 4, hy + 7, 3, 1, '#E87A7A', s);
+      } else {
+        px(ctx, hx + 3, hy + 4, 1, 2, P, s); px(ctx, hx + 7, hy + 4, 1, 2, P, s);
+        px(ctx, hx + 5, hy + 6, 1, 1, D, s);
+      }
+
+      // Golden pixel sparkle beside raised right paw
+      if (m.standCat.stretch > 0.35) {
+        px(ctx, hx + 15, armTopY + 1, 1, 1, '#F2B800', s);
+        px(ctx, hx + 14, armTopY + 2, 3, 1, '#FDE047', s);
+        px(ctx, hx + 15, armTopY + 3, 1, 1, '#F2B800', s);
+      }
+      ctx.restore();
+    }
+
+    // ===== PIXEL FOOD-TRUCK RV (Idle ⑦) =====
+    if (m.truck.visible) {
+      ctx.save(); ctx.globalAlpha = m.truck.opacity;
+      const tcx = 28 * s, tcy = 34 * s;
+      ctx.translate(tcx + Math.round(m.truck.x * 0.25) * s, tcy);
+      ctx.rotate((m.truck.rot * Math.PI) / 180);
+      ctx.scale(m.truck.scale, m.truck.scale);
+      ctx.translate(-tcx, -tcy);
+      // Roof Signboard with crisp pixel toast emblem + lettering!
+      px(ctx, 16, 9, 24, 6, K, s); px(ctx, 17, 10, 22, 4, '#FFFBEB', s);
+      // Tiny 3-color toast pixel emblem + crisp "TOAST" sign bars on board
+      px(ctx, 18, 11, 2, 2, '#F03329', s); px(ctx, 21, 11, 2, 2, '#F2B800', s); px(ctx, 24, 11, 2, 2, '#24BD45', s);
+      ctx.fillStyle = '#9A3412'; ctx.font = '900 11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText('吐司铺', 27 * s, 12.1 * s);
+      // RV Body
+      px(ctx, 9, 15, 38, 19, T, s); px(ctx, 10, 16, 36, 17, W, s);
+      px(ctx, 10, 29, 36, 4, G, s); px(ctx, 10, 28, 36, 1, '#F2B800', s);
+      // Cab Windshield
+      px(ctx, 38, 18, 7, 7, '#BAE6FD', s);
+      // Window + Cat Vendor with White Chef Hat inside!
+      px(ctx, 14, 20, 22, 8, '#334155', s);
+      px(ctx, 22, 20, 5, 1, W, s); // mini chef hat!
+      px(ctx, 21, 22, 7, 5, O, s); px(ctx, 21, 21, 2, 1, O, s); px(ctx, 26, 21, 2, 1, O, s);
+      px(ctx, 22, 25, 5, 2, C, s); px(ctx, 22, 23, 1, 1, K, s); px(ctx, 26, 23, 1, 1, K, s);
+      // Prominent waving paw!
+      px(ctx, 29, 22 + Math.round(m.truck.wave), 3, 3, K, s);
+      px(ctx, 29.5, 22.5 + Math.round(m.truck.wave), 2, 2, '#FFFFFF', s);
+      // 3 Color Toasts on counter
+      px(ctx, 15, 25, 3, 3, '#F03329', s); px(ctx, 18, 25, 3, 3, '#F2B800', s); px(ctx, 32, 25, 3, 3, '#24BD45', s);
+      // Tri-Color Awning
+      px(ctx, 12, 17, 26, 3, W, s); px(ctx, 13, 17, 5, 3, '#F03329', s); px(ctx, 22, 17, 5, 3, '#F2B800', s); px(ctx, 31, 17, 5, 3, '#24BD45', s);
+      // Wheels
+      px(ctx, 14, 32, 6, 6, '#1E293B', s); px(ctx, 16, 34, 2, 2, '#E2E8F0', s);
+      px(ctx, 37, 32, 6, 6, '#1E293B', s); px(ctx, 39, 34, 2, 2, '#E2E8F0', s);
+      ctx.restore();
+    }
+
+    // ===== PIXEL ROLE SWAP (Idle ⑪) =====
+    if (m.swap.active) {
+      ctx.save();
+      const scx = 24 * s, scy = 32 * s;
+      ctx.translate(scx, scy); ctx.rotate((m.swap.wig * Math.PI) / 180); ctx.translate(-scx, -scy);
+      // Power Cord Tail with metallic plug prongs!
+      px(ctx, 6, 27, 5, 1, '#334155', s); px(ctx, 6, 23, 1, 5, '#334155', s);
+      px(ctx, 5, 21, 3, 2, '#475569', s); px(ctx, 5, 19, 1, 2, '#94A3B8', s); px(ctx, 7, 19, 1, 2, '#94A3B8', s);
+      // White rubber toaster feet
+      px(ctx, 13, 34, 3, 3, '#94A3B8', s); px(ctx, 25, 34, 3, 3, '#94A3B8', s);
+      // 3 Toasts with crisp brown pixel crusts popping out of Cat-Toaster Back!
+      const py = Math.round(m.swap.popY * 0.2);
+      [[14, 18, '#F03329'], [18, 19, '#F2B800'], [22, 20, '#24BD45']].forEach(([tx, ty, col]) => {
+        px(ctx, tx, ty + py, 5, 5, K, s); px(ctx, tx + 1, ty + 1 + py, 3, 4, col, s);
+      });
+      // Orange Cat-Toaster Body + Cat Ears!
+      px(ctx, 12, 20, 3, 3, K, s); px(ctx, 13, 21, 2, 2, O, s);
+      px(ctx, 26, 20, 3, 3, K, s); px(ctx, 26, 21, 2, 2, O, s);
+      px(ctx, 11, 23, 19, 11, K, s); px(ctx, 12, 24, 17, 9, O, s); px(ctx, 15, 25, 1, 3, D, s); px(ctx, 18, 25, 1, 3, D, s); px(ctx, 14, 31, 13, 2, C, s);
+      // White Toaster Head!
+      px(ctx, 28, 22, 11, 10, T, s); px(ctx, 29, 23, 9, 8, W, s);
+      px(ctx, 31, 24, 5, 1, '#334155', s);
+      px(ctx, 31, 26, 1, 2, P, s); px(ctx, 35, 26, 1, 2, P, s);
+      px(ctx, 30, 29, 1, 1, '#F03329', s); px(ctx, 32, 29, 1, 1, '#F2B800', s); px(ctx, 34, 29, 1, 1, '#24BD45', s);
+      ctx.restore();
+    }
+    if (m.swap.flash > 0.1) {
+      ctx.save(); ctx.globalAlpha = m.swap.flash * 0.7;
+      px(ctx, 14, 18, 22, 18, '#FEF08A', s);
+      ctx.restore();
+    }
+
+    // ===== 5 OBSIDIAN PRISM AI MASCOTS ON PIXEL CANVAS (Idle ⑫-⑯) =====
+    if (m.collab.kind) {
+      ctx.save(); ctx.globalAlpha = m.collab.opacity;
+      const gx = 198 + m.collab.x, gy = 148 + m.collab.y;
+      const k = m.collab.kind, act = m.collab.action > 0;
+      if (k === 'clawd') drawGridCanvas(ctx, (act ? PIXEL_ART.clawd_cheer : PIXEL_ART.clawd_stand).rows, PIXEL_ART.clawd_stand.pal, gx, gy - (act ? 10 : 0), 4.2);
+      else if (k === 'cat') {
+        drawGridCanvas(ctx, (act ? PIXEL_ART.cat_happy : PIXEL_ART.cat_stand).rows, PIXEL_ART.cat_stand.pal, gx - 6, gy - 6, 4.2);
+        if (act) drawGridCanvas(ctx, PIXEL_ART.geminiStar.rows, PIXEL_ART.geminiStar.pal, gx + 20, gy - 38, 4);
+      } else if (k === 'dragon') {
+        drawGridCanvas(ctx, (act ? PIXEL_ART.dragon_flame : PIXEL_ART.dragon_stand).rows, PIXEL_ART.dragon_stand.pal, gx - 2, 70 + m.collab.y, 4.2);
+        if (m.collab.flameOp > 0) {
+          ctx.globalAlpha = 0.75 + 0.25 * Math.sin(sim.time * 24);
+          drawGridCanvas(ctx, PIXEL_ART.dragonFlame.rows, PIXEL_ART.dragonFlame.pal, 120, 78 + m.collab.y, 4.6);
+          ctx.globalAlpha = m.collab.opacity;
+        }
+      } else if (k === 'whale') {
+        drawGridCanvas(ctx, (act ? PIXEL_ART.whale_spout : PIXEL_ART.whale_stand).rows, (act ? PIXEL_ART.whale_spout : PIXEL_ART.whale_stand).pal, gx - 6, gy - (act ? 22 : 0), 4.1);
+        if (m.collab.spoutOp > 0.1) {
+          ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 4.5; ctx.setLineDash([6, 5]);
+          ctx.beginPath(); ctx.moveTo(gx + 16, gy - 30); ctx.quadraticCurveTo(154, 54, 96, 104); ctx.stroke(); ctx.setLineDash([]);
+        }
+      } else if (k === 'minis') {
+        const h0 = -Math.abs(Math.sin(m.collab.miniStep)) * 9;
+        const h1 = -Math.abs(Math.sin(m.collab.miniStep + 1.4)) * 9;
+        const h2 = -Math.abs(Math.sin(m.collab.miniStep + 2.8)) * 9;
+        drawGridCanvas(ctx, PIXEL_ART.mini_cowboy.rows, PIXEL_ART.mini_cowboy.pal, gx - 14, 160 + h0, 3.2);
+        drawGridCanvas(ctx, PIXEL_ART.mini_shades.rows, PIXEL_ART.mini_shades.pal, gx + 32, 166 + h1, 3.2);
+        drawGridCanvas(ctx, PIXEL_ART.mini_wizard.rows, PIXEL_ART.mini_wizard.pal, gx + 10, 122 + h2, 3.2);
+      }
+      if (m.collab.heartOp > 0.1) {
+        ctx.globalAlpha = m.collab.heartOp;
+        drawGridCanvas(ctx, PIXEL_ART.pixelHeart.rows, PIXEL_ART.pixelHeart.pal, 178, 96 - m.collab.heartOp * 14, 3.8);
+      }
+      ctx.restore();
+    }
+
+    // ===== FOREGROUND HUD OVERLAYS (MC SHIFT / ZELDA TRIFORCE / "?" — NEVER OCCLUDED!) =====
+    if (m.mc.visible && m.mc.shiftBadge > 0.1) {
+      ctx.save(); ctx.globalAlpha = m.mc.shiftBadge;
+      ctx.fillStyle = '#0F172A'; ctx.fillRect(6, 14, 66, 24);
+      ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2.2; ctx.strokeRect(6, 14, 66, 24);
+      ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('⇧ SHIFT', 39, 26);
+      ctx.restore();
+    }
+    if (m.zelda.visible && m.zelda.triforceOp > 0.01) {
+      ctx.save(); ctx.globalAlpha = m.zelda.triforceOp;
+      const ty = 3 + Math.round(Math.sin(sim.time * 8) * 0.6);
+      // Soft golden halo + crisp Pixel Triforce in pure open sky on upper-right!
+      ctx.fillStyle = 'rgba(250,204,21,0.24)'; ctx.beginPath(); ctx.arc(215, (ty + 3.5) * s, 30, 0, Math.PI * 2); ctx.fill();
+      const tri = [
+        '.....KK.....',
+        '....KYYK....',
+        '...KYYYYK...',
+        '..KKYKKYKK..',
+        '.KYYK..KYYK.',
+        'KYYYYKKYYYYK',
+        'KKKKKKKKKKKK',
+      ];
+      drawGrid(ctx, tri, { Y: '#FACC15', K: '#A16207' }, 37, ty, s);
+      ctx.font = '900 18px sans-serif'; ctx.fillStyle = '#EAB308'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText('⏪', 250, (ty + 3.5) * s);
+      ctx.restore();
+    }
+    if (m.zelda.visible && m.zelda.qMark > 0.1) {
+      ctx.save(); ctx.globalAlpha = m.zelda.qMark;
+      ctx.font = '900 22px sans-serif'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4;
+      ctx.strokeText('??', 142, 74); ctx.fillStyle = '#F03329'; ctx.fillText('??', 142, 74);
+      ctx.restore();
+    }
+
+    // ===== PIXEL MIRROR (Idle ⑤) =====
+    if (m.mirror.visible && m.mirror.opacity > 0.01) {
+      ctx.save(); ctx.globalAlpha = m.mirror.opacity;
+      const mx = 42, my = 21 + Math.round(m.mirror.y * 0.16);
+      px(ctx, mx, 37, 8, 1, 'rgba(15,23,42,0.16)', s);
+      px(ctx, mx + 8, my + 8, 2, 7, '#5A3219', s); px(ctx, mx, my, 8, 15, '#5A3219', s);
+      px(ctx, mx + 1, my + 1, 6, 13, '#D4955A', s); px(ctx, mx + 2, my + 2, 4, 11, '#BAE6FD', s);
+      const refY = my + 6 + (m.mirror.angryRef ? -1 : 0);
+      px(ctx, mx + 2, refY, 4, 4, O, s); px(ctx, mx + 2, refY - 1, 1, 1, O, s); px(ctx, mx + 5, refY - 1, 1, 1, O, s);
+      px(ctx, mx + 2, refY + 3, 3, 1, C, s); px(ctx, mx + 2, refY + 2, 1, 1, P, s); px(ctx, mx + 4, refY + 2, 1, 1, P, s);
+      px(ctx, mx + 1, my + 15, 2, 1, '#5A3219', s); px(ctx, mx + 5, my + 15, 2, 1, '#5A3219', s);
+      ctx.restore();
+    }
+
+    // ===== GOJO PIXEL SPEECH BUBBLE =====
+    if (m.gojo.bubbleOp > 0.05) {
+      ctx.save(); ctx.globalAlpha = m.gojo.bubbleOp;
+      const txt = '领域展开 · 无量空处！';
+      ctx.font = '900 16px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const bw = Math.ceil(ctx.measureText(txt).width + 22), bh = 30, rx = Math.round((290 - bw) / 2), ry = 12;
+      ctx.fillStyle = '#38BDF8'; ctx.fillRect(rx - 3, ry, bw + 6, bh); ctx.fillRect(rx, ry - 3, bw, bh + 6);
+      ctx.fillStyle = '#0F172A'; ctx.fillRect(rx, ry, bw, bh);
+      ctx.fillStyle = '#E0F2FE'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, rx + bw / 2, ry + bh / 2 + 1);
+      ctx.restore();
+    }
+
+    // ===== BIGGER, BOLDER PIXEL FIGHT BUBBLES =====
+    if (m.fxFightBubbles) {
+      const period = 1.65;
+      for (let b = 0; b < 2; b++) {
+        const raw = (sim.stressElapsed + b * (period * 0.5)) / period;
+        const cycleIdx = Math.floor(raw), prog = raw - cycleIdx;
+        const phrase = FIGHT_PHRASES[(cycleIdx * 2 + b) % FIGHT_PHRASES.length];
+        const op = prog < 0.12 ? prog / 0.12 : prog > 0.78 ? (1 - prog) / 0.22 : 1;
+        ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, op));
+        ctx.font = '900 17px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        const bw = Math.ceil(ctx.measureText(phrase).width + 20), bh = 30;
+        const baseX = b === 0 ? 78 : 162;
+        const rx = Math.min(canvasB.width - bw - 4, Math.max(4, Math.round(baseX + Math.sin(prog * Math.PI * 2) * 3)));
+        const ry = Math.max(4, Math.round(80 - prog * 60));
+        ctx.fillStyle = '#2B1408'; ctx.fillRect(rx - 3, ry, bw + 6, bh); ctx.fillRect(rx, ry - 3, bw, bh + 6);
+        ctx.fillStyle = b === 0 ? '#FFFFFF' : '#FFFBEB'; ctx.fillRect(rx, ry, bw, bh);
+        ctx.fillStyle = '#2B1408'; ctx.fillRect(rx + 16, ry + bh + 3, 6, 5);
+        ctx.fillStyle = b === 0 ? '#FFFFFF' : '#FFFBEB'; ctx.fillRect(rx + 16, ry + bh, 6, 3);
+        ctx.fillStyle = b === 0 ? '#1F0E06' : '#B91C1C'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(phrase, rx + bw / 2, ry + bh / 2 + 1);
+        ctx.restore();
+      }
+    }
+  }
+
+  // =========================================================
+  // Deterministic Export & Visual QA API
+  // =========================================================
+  window.__setExportFrame = function ({
+    state = 'normal',
+    idle = null,
+    action = null,
+    sliderGroup = 0,
+    progress = 0,
+    timeSec = null,
+    stressElapsed = null,
+    blinkProg = 0,
+  } = {}) {
+    sim.manualLock = true;
+    sim.autoIdle = false;
+    sim.mouseState = state;
+    sim.sliderGroup = sliderGroup;
+    sim.blinkProg = blinkProg;
+    sim.popAnim = { color: null, t: 99 };
+    sim.sliderAnim = { dir: 0, t: 99 };
+    sim.idleRoutine = { type: null, t: 99 };
+
+    let computedTime = timeSec !== null ? timeSec : (1.2 + progress * 3);
+    let computedStress = stressElapsed !== null ? stressElapsed : 0;
+
+    if (idle && IDLE_DURATION[idle]) {
+      const dur = IDLE_DURATION[idle];
+      sim.idleRoutine = { type: idle, t: dur * progress };
+      computedTime = timeSec !== null ? timeSec : dur * progress;
+      if (idle === 'mirror') {
+        computedStress = progress >= 0.32 && progress < 0.87 ? (progress - 0.32) * dur : 0;
+      }
+    } else if (action === 'red' || action === 'yellow' || action === 'green') {
+      sim.sliderGroup = action === 'red' ? 0 : action === 'yellow' ? 1 : 2;
+      sim.popAnim = { color: action, t: 1.25 * progress };
+      computedTime = timeSec !== null ? timeSec : 1.25 * progress;
+    } else if (action === 'sliderNext' || action === 'sliderPrev') {
+      sim.sliderAnim = { dir: action === 'sliderNext' ? 1 : -1, t: 0.62 * progress };
+      computedTime = timeSec !== null ? timeSec : 0.62 * progress;
+    } else if (state === 'leftHold') {
+      computedStress = stressElapsed !== null ? stressElapsed : 1.65 * progress;
+      computedTime = timeSec !== null ? timeSec : 1.65 * progress;
+    }
+
+    sim.time = computedTime;
+    sim.stressElapsed = computedStress;
+
+    const m = computeMotion();
+    updateA1b(m);
+    renderB3b(m);
+    return { state, idle, action, sliderGroup: sim.sliderGroup, progress, time: sim.time, ok: true };
+  };
+
+  window.__setPreviewState = function ({ state = 'normal', idle = null, progress = 0.5 } = {}) {
+    return window.__setExportFrame({ state, idle, progress, stressElapsed: 0.6 });
+  };
+
+  // Capture BOTH A1-b (smooth SVG -> transparent Retina PNG) and B3-b (pixel Canvas -> integer-upscaled transparent PNG)
+  const __expCanvasA = document.createElement('canvas');
+  const __expCanvasB = document.createElement('canvas');
+  window.__captureBothTransparentPNG = async function (scale = 2) {
+    const w = Math.round(290 * scale), h = Math.round(215 * scale);
+    if (__expCanvasA.width !== w || __expCanvasA.height !== h) { __expCanvasA.width = w; __expCanvasA.height = h; }
+    if (__expCanvasB.width !== w || __expCanvasB.height !== h) { __expCanvasB.width = w; __expCanvasB.height = h; }
+
+    // 1) A1-b SVG -> transparent PNG
+    const svgStr = new XMLSerializer().serializeToString(svgA);
+    const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+    const imgA = await new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = (e) => reject(new Error('SVG load failed: ' + e));
+      im.src = svgUrl;
+    });
+    const cA = __expCanvasA.getContext('2d');
+    cA.clearRect(0, 0, w, h);
+    cA.imageSmoothingEnabled = true;
+    cA.imageSmoothingQuality = 'high';
+    cA.drawImage(imgA, 0, 0, w, h);
+    const a1b = __expCanvasA.toDataURL('image/png').split(',')[1];
+
+    // 2) B3-b Pixel Canvas -> crisp nearest-neighbor transparent PNG
+    const cB = __expCanvasB.getContext('2d');
+    cB.clearRect(0, 0, w, h);
+    cB.imageSmoothingEnabled = false;
+    cB.drawImage(canvasB, 0, 0, w, h);
+    const b3b = __expCanvasB.toDataURL('image/png').split(',')[1];
+
+    return { a1b, b3b, width: w, height: h };
+  };
+
+  // =========================================================
+  // Main Loop + Live FPS
+  // =========================================================
+  const statusPill = document.getElementById('status-pill');
+  const fpsPill = document.getElementById('fps-pill');
+  const groupNames = ['#1红', '#2黄', '#3绿'];
+
+  let last = performance.now(), fpsCount = 0, fpsStamp = last;
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+
+    if (!sim.manualLock) {
+      sim.time += dt;
+      fpsCount++;
+      if (now - fpsStamp >= 500) {
+        fpsPill.textContent = `${Math.round((fpsCount * 1000) / (now - fpsStamp))} fps`;
+        fpsCount = 0; fpsStamp = now;
+      }
+
+      if (sim.holdStart !== null && (now - sim.holdStart) / 1000 >= 0.35 && sim.mouseState !== 'leftHold') setMouseState('leftHold');
+
+      const inMirrorStress = sim.idleRoutine.type === 'mirror' &&
+        (sim.idleRoutine.t / IDLE_DURATION.mirror) >= 0.32 && (sim.idleRoutine.t / IDLE_DURATION.mirror) < 0.87;
+      if (sim.mouseState === 'leftHold' || inMirrorStress) sim.stressElapsed += dt;
+      else if (sim.idleRoutine.type !== 'mirror') sim.stressElapsed = 0;
+
+      if (sim.sliderAnim.t < 2) sim.sliderAnim.t += dt;
+      if (sim.popAnim.t < 2) sim.popAnim.t += dt;
+
+      const busy = sim.mouseState !== 'normal' || sim.sliderAnim.t < 0.65 || sim.popAnim.t < 1.3;
+      if (sim.idleRoutine.type) {
+        sim.idleRoutine.t += dt;
+        if (sim.idleRoutine.t >= IDLE_DURATION[sim.idleRoutine.type]) {
+          sim.idleRoutine = { type: null, t: 99 }; sim.idleElapsed = 0; sim.stressElapsed = 0;
+          document.querySelectorAll('.idle-btn').forEach(b => b.classList.remove('active'));
+        }
+      } else if (sim.autoIdle && !busy) {
+        sim.idleElapsed += dt;
+        if (sim.idleElapsed >= 4.0) {
+          let idx = Math.floor(Math.random() * IDLE_MODES.length);
+          if (idx === sim.lastIdleIdx) idx = (idx + 1) % IDLE_MODES.length;
+          sim.lastIdleIdx = idx; sim.stressElapsed = 0;
+          const chosen = IDLE_MODES[idx];
+          sim.idleRoutine = { type: chosen, t: 0 }; sim.idleElapsed = 0;
+          document.querySelectorAll('.idle-btn').forEach(b => b.classList.toggle('active', b.dataset.idle === chosen));
+        }
+      }
+
+      sim.blinkTimer -= dt;
+      if (sim.blinkTimer <= 0) { sim.blinkProg = 0.14; sim.blinkTimer = 2.4 + Math.random() * 2.4; }
+      if (sim.blinkProg > 0) sim.blinkProg = Math.max(0, sim.blinkProg - dt);
+
+      statusPill.textContent = sim.idleRoutine.type
+        ? `待机: ${IDLE_LABEL[sim.idleRoutine.type]}`
+        : sim.mouseState === 'leftHold' ? '左键长按·老吴'
+        : sim.mouseState === 'rightDown' ? '右键·绿光咀嚼'
+        : `${sim.mouseState} · ${groupNames[sim.sliderGroup]}`;
+
+      const m = computeMotion();
+      updateA1b(m);
+      renderB3b(m);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

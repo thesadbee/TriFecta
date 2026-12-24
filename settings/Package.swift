@@ -26,7 +26,15 @@ let package = Package(
         .executableTarget(
             name: "TriFectaSettings",
             dependencies: ["TriFectaSettingsCore"],
-            path: "Sources/TriFectaSettings"
+            path: "Sources/TriFectaSettings",
+            exclude: ["Resources/Info.plist"]
+        ),
+        // 桌面小宠物常驻助手（AppKit 无边框透明穿透窗口）
+        .executableTarget(
+            name: "TriFectaPet",
+            dependencies: ["TriFectaSettingsCore"],
+            path: "Sources/TriFectaPet",
+            exclude: ["Resources/Info.plist"]
         ),
         // 冒烟 CLI（dump/set/deploy，供测试与 CI）
         .executableTarget(
