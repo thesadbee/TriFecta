@@ -165,8 +165,8 @@ final class PetController {
       if leftButtonDown && (buttons & 1) == 0 {
         leftButtonDown = false
         cancelLeftHoldTimer()
-        if state == .leftHold || state == .drag {
-          enterState(.normal)
+        if state == .leftDown || state == .leftHold || state == .drag {
+          enterState(.normal, forceRestart: true)
         }
       }
       if state == .rightDown && (buttons & 2) == 0 {
@@ -201,11 +201,9 @@ final class PetController {
       lastActivityTime = Date()
       leftButtonDown = false
       cancelLeftHoldTimer()
-      // leftHold / drag 立即松手归位；快速点击的 leftDown 允许播完 0.53s 拍爪短动作再自动归位
-      if state == .leftHold || state == .drag {
-        enterState(.normal)
-      } else if config.staticMode && state == .leftDown {
-        enterState(.normal)
+      // 与右键严格一致：松开左键立刻归位默认态，不延迟拖尾
+      if state == .leftDown || state == .leftHold || state == .drag {
+        enterState(.normal, forceRestart: true)
       }
 
     case .rightMouseDown:

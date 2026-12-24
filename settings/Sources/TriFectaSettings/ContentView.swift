@@ -42,6 +42,7 @@ struct ContentView: View {
   @StateObject private var updater = AboutUpdateModel()
   @AppStorage("autoCheckTriFecta") private var autoCheck = true
   @State private var selection: SettingsPage = .input
+  @State private var imeTestText: String = ""
 
   var body: some View {
     HStack(spacing: 0) {
@@ -123,11 +124,50 @@ struct ContentView: View {
         Text("配置尚未生成：首次保存将\n从安装包拷贝 squirrel.yaml 基线")
           .font(.system(size: 10))
           .foregroundColor(.secondary)
-          .padding(.horizontal, 16)
-          .padding(.bottom, 12)
+          .padding(.horizontal, 14)
+          .padding(.bottom, 6)
       }
+      imeTestBox
     }
     .background(theme.canvas.opacity(0.85))
+  }
+
+  /// 左下角常驻输入法试打区：在任意设置页修改并保存/切换后，可直接在此验证效果，无需切窗口
+  private var imeTestBox: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      HStack(spacing: 5) {
+        Image(systemName: "text.cursor")
+          .font(.system(size: 10, weight: .semibold))
+          .foregroundColor(theme.accent)
+        Text("输入法试打")
+          .font(.system(size: 11, weight: .semibold))
+          .foregroundColor(.secondary)
+        Spacer()
+        if !imeTestText.isEmpty {
+          Button("清空") {
+            imeTestText = ""
+          }
+          .font(.system(size: 10))
+          .foregroundColor(.secondary)
+          .buttonStyle(.plain)
+        }
+      }
+      TextField("切到中文直接试打…", text: $imeTestText, axis: .vertical)
+        .textFieldStyle(.plain)
+        .font(.system(size: 12))
+        .lineLimit(3...4)
+        .padding(7)
+        .background(
+          RoundedRectangle(cornerRadius: 7, style: .continuous)
+            .fill(theme.card)
+        )
+        .overlay(
+          RoundedRectangle(cornerRadius: 7, style: .continuous)
+            .stroke(Color.primary.opacity(0.14), lineWidth: 1)
+        )
+    }
+    .padding(.horizontal, 10)
+    .padding(.bottom, 10)
   }
 
   private func sidebarItem(_ page: SettingsPage) -> some View {
