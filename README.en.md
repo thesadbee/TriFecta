@@ -184,3 +184,22 @@ Special thanks to: [rime/librime](https://github.com/rime/librime) ([佛振](htt
 The Desktop Pet (Toast Cat) AI crossover idle animations (`idle_collabClawd`, `idle_collabGemini`, `idle_collabDragon`, `idle_collabWhale`, `idle_collabMinis`) incorporate pixel-art sprite data from **[Obsidian Prism](https://github.com/RMvdesi/obsidian-prism)** (Copyright © 2026 RMvdesi, GPL-3.0-only), preserving its upstream MIT credits to [0DNANCY/agy-claude-style](https://github.com/0DNANCY/agy-claude-style) and [wp3171216237/dsh-TUI](https://github.com/wp3171216237/dsh-TUI). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full details.
 
 TriFecta's tri-color grouping + `～` precise selection + three modes + settings panel were designed and implemented with the help of **DeepSeek Harness** (an AI coding agent).
+
+## Previous Logos & Acknowledgements
+
+Heartfelt thanks to contributor **Baiguo ([@baiguoawa](https://github.com/baiguoawa))** for designing and crafting both of these classic logos for TriFecta, establishing the project's core tri-color visual identity:
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center">
+        <img src="./docs/logo-v1-baiguo.png" width="88" height="88" alt="TriFecta v1 Logo by Baiguo" /><br />
+        <sub><b>1st Edition (v1)</b><br />Flat tri-color bars + <code>~</code></sub>
+      </td>
+      <td align="center">
+        <img src="./docs/logo-v2-baiguo.png" width="88" height="88" alt="TriFecta v2 Layered Logo by Baiguo" /><br />
+        <sub><b>2nd Edition (v2)</b><br />Layered tri-color bars + <code>~</code></sub>
+      </td>
+    </tr>
+  </table>
+</div>
