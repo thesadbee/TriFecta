@@ -210,3 +210,22 @@ TriFecta 的进步离不开社区的反馈与贡献。如果遇到 Bug 或有新
 桌面小宠物（吐司猫）AI 联动像素待机动作（`idle_collabClawd`、`idle_collabGemini`、`idle_collabDragon`、`idle_collabWhale`、`idle_collabMinis`）引用了 **[Obsidian Prism（黑曜棱镜）](https://github.com/RMvdesi/obsidian-prism)**（Copyright © 2026 RMvdesi，GPL-3.0-only）的像素形象数据，并保留其上游 MIT 致谢：[0DNANCY/agy-claude-style](https://github.com/0DNANCY/agy-claude-style) 与 [wp3171216237/dsh-TUI](https://github.com/wp3171216237/dsh-TUI)。完整第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 TriFecta 的三色分组 + `～` 精准选字 + 三模式 + 设置面板等功能由 **DeepSeek Harness**（AI 编程代理）协助设计与实现。
+
+## 历史 Logo 致谢
+
+诚挚感谢贡献者 **白果（[@baiguoawa](https://github.com/baiguoawa)）** 为本项目先后设计制作过以下两版经典 Logo，奠定了 TriFecta 三色分组的核心视觉基因：
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center">
+        <img src="./docs/logo-v1-baiguo.png" width="88" height="88" alt="TriFecta 初代 Logo（白果）" /><br />
+        <sub><b>初代版（v1）</b><br />平铺三色条 + <code>~</code></sub>
+      </td>
+      <td align="center">
+        <img src="./docs/logo-v2-baiguo.png" width="88" height="88" alt="TriFecta 二代叠影版 Logo（白果）" /><br />
+        <sub><b>二代叠影版（v2）</b><br />三层叠影三色条 + <code>~</code></sub>
+      </td>
+    </tr>
+  </table>
+</div>

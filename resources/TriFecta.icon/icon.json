@@ -1,0 +1,231 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.19608,0.25490,0.40784,1.00000",
+      "srgb:0.05490,0.07843,0.16078,1.00000"
+    ],
+    "orientation": {
+      "start": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "stop": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    }
+  },
+  "fill-specializations": [
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.10588,0.13333,0.22353,1.00000",
+          "srgb:0.03137,0.04314,0.09412,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.5,
+            "y": 0.0
+          },
+          "stop": {
+            "x": 0.5,
+            "y": 1.0
+          }
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "01_CatHead_Tail_Paws",
+      "layers": [
+        {
+          "name": "cat_foreground",
+          "image-name": "cat_foreground.svg",
+          "glass": false
+        }
+      ],
+      "lighting": "individual",
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.45
+      }
+    },
+    {
+      "name": "02_ToasterLEDs",
+      "layers": [
+        {
+          "name": "toaster_leds",
+          "image-name": "toaster_leds.svg",
+          "glass": true
+        }
+      ],
+      "lighting": "individual",
+      "specular": true,
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.45
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.0
+      }
+    },
+    {
+      "name": "03_ToasterShell",
+      "layers": [
+        {
+          "name": "toaster_body",
+          "image-name": "toaster_body.svg",
+          "glass": true
+        }
+      ],
+      "lighting": "individual",
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.48
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.0
+      }
+    },
+    {
+      "name": "04_GreenToast_Tilde",
+      "layers": [
+        {
+          "name": "toast_green",
+          "image-name": "toast_green.svg",
+          "glass": true
+        }
+      ],
+      "lighting": "individual",
+      "specular": true,
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.48
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.0
+      }
+    },
+    {
+      "name": "05_DeckFront",
+      "layers": [
+        {
+          "name": "deck_div_front",
+          "image-name": "deck_div_front.svg",
+          "glass": false
+        }
+      ],
+      "lighting": "combined",
+      "specular": false,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.0
+      }
+    },
+    {
+      "name": "06_YellowToast",
+      "layers": [
+        {
+          "name": "toast_yellow",
+          "image-name": "toast_yellow.svg",
+          "glass": true
+        }
+      ],
+      "lighting": "individual",
+      "specular": true,
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.48
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.0
+      }
+    },
+    {
+      "name": "07_DeckMid",
+      "layers": [
+        {
+          "name": "deck_div_mid",
+          "image-name": "deck_div_mid.svg",
+          "glass": false
+        }
+      ],
+      "lighting": "combined",
+      "specular": false,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.0
+      }
+    },
+    {
+      "name": "08_RedToast",
+      "layers": [
+        {
+          "name": "toast_red",
+          "image-name": "toast_red.svg",
+          "glass": true
+        }
+      ],
+      "lighting": "individual",
+      "specular": true,
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.0
+      }
+    },
+    {
+      "name": "09_ToasterDeck",
+      "layers": [
+        {
+          "name": "toaster_deck",
+          "image-name": "toaster_deck.svg",
+          "glass": false
+        }
+      ],
+      "lighting": "combined",
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
+      }
+    },
+    {
+      "name": "10_TriColorBaseline",
+      "layers": [
+        {
+          "name": "tricolor_bars",
+          "image-name": "tricolor_bars.svg",
+          "glass": true
+        }
+      ],
+      "lighting": "individual",
+      "specular": true,
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.55
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.16
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}
