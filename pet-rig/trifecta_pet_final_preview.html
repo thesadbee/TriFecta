@@ -516,6 +516,7 @@
     sliderGroup: 0,
     sliderAnim: { dir: 0, t: 99 },
     popAnim: { color: null, t: 99 },
+    switchAnim: { kind: null, t: 99 },
     idleRoutine: { type: null, t: 99 },
     idleElapsed: 0,
     autoIdle: true,
@@ -622,6 +623,7 @@
       fxLeftSlam: 0, fxFightBubbles: false, fxDragSweat: 0,
       fxSliderFwd: 0, fxSliderBack: 0, fxIdleSteam: 0, fxIdleZzz: 0, fxIdleShake: 0,
       overheatSmoke: 0,
+      switchFx: { kind: null, p: 0 },
       // Special Scene Props
       mirror:       { visible: false, y: -120, opacity: 0, dust: 0, angryRef: false, qMark: 0 },
       standCat:     { visible: false, x: 0, stretch: 0, opacity: 0 },
@@ -1107,6 +1109,93 @@
           m.eyeMode = 'wide'; m.mouthMode = 'smile';
         }
         m.toast[2].fx = p > 0.04 && p < 0.92 ? (p - 0.04) / 0.88 : 0;
+      }
+    }
+
+    // ---- Language Switch Animations (v1.2.0: Ultra-Crisp 0.42s Lightning Transform & 0.33s Same-Skin Pulse) ----
+    if (sim.switchAnim.kind === 'transform' && sim.switchAnim.t < 0.42) {
+      const p = Math.min(1, Math.max(0, sim.switchAnim.t / 0.42));
+      m.switchFx = { kind: 'transform', p };
+      if (p < 0.20) {
+        // Frames 0..1: 闭眼蓄力 — 沿平行于身体方向（水平轴）干脆缩短蓄力
+        const k = p / 0.20;
+        m.bodySX = 1 - 0.38 * k;     // 1.00 -> 0.62 沿身体长轴强烈缩短
+        m.bodySY = 1 + 0.14 * k;
+        m.bodyY = 2.0 * k;
+        m.headX = -4 * k;
+        m.earSpread = 16 * k;
+        m.tailRot = -18 * k;
+        m.eyeMode = 'squint';
+        m.shadowScale = 1 - 0.14 * k;
+      } else if (p < 0.62) {
+        // Frames 2..5: 沿平行于身体轴向原地高速自转 + 两端收尖成线、中部宽阔的白/黄/绿双闪电！
+        const k = (p - 0.20) / 0.42; // 0..1 across frames 2..5
+        const lift = Math.sin(k * Math.PI);
+        m.bodyY = -12 * lift - 4;
+        // 精准四拍轴向翻转: 0.44 -> -0.56 (倒置高速自转) -> +0.46 (新猫现身!) -> +0.92 (回正)
+        let sy;
+        if (k < 0.22) sy = 0.44;
+        else if (k < 0.50) sy = -0.56;
+        else if (k < 0.78) sy = 0.48;
+        else sy = 0.90;
+        m.bodySX = 1.06 + 0.12 * lift;
+        m.bodySY = sy;
+        m.earSpread = 10;
+        m.eyeMode = 'squint';
+        m.shadowScale = 0.62;
+      } else if (p < 0.74) {
+        // Frame 6: 新色猫猫干脆落地
+        const k = (p - 0.62) / 0.12;
+        const squish = Math.sin(k * Math.PI);
+        m.bodyY = 3.2 * squish;
+        m.bodySX = 1 + 0.10 * squish;
+        m.bodySY = 1 - 0.10 * squish;
+        m.eyeMode = 'wide';
+        m.mouthMode = 'smile';
+        m.shadowScale = 1.08;
+      } else {
+        // Frames 7..9: 利落抖猫收尾（两拍短促高频抖身 + 满意归位）
+        const k = (p - 0.74) / 0.26;
+        const env = 1 - k;
+        const shake = Math.sin(k * Math.PI * 3.0) * env;
+        m.bodyRot = -6.0 * shake;
+        m.bodySX = 1 - 0.04 * Math.abs(shake);
+        m.bodySY = 1 + 0.04 * Math.abs(shake);
+        m.headX = 3.2 * shake;
+        m.headRot = 10 * shake;
+        m.earSpread = 12 * shake;
+        m.tailRot = -22 * shake;
+        m.eyeMode = k < 0.42 ? 'squint' : (k < 0.80 ? 'happy' : 'normal');
+        m.mouthMode = k < 0.80 ? 'smile' : 'normal';
+        m.fxIdleShake = env;
+      }
+    } else if (sim.switchAnim.kind === 'pulse' && sim.switchAnim.t < 0.33) {
+      // 同配色中/英切换：极短 0.33s 清脆竖耳弹跳 + 星芒眼 + 机身三灯齐闪与青金脉冲星环
+      const p = Math.min(1, Math.max(0, sim.switchAnim.t / 0.33));
+      m.switchFx = { kind: 'pulse', p };
+      if (p < 0.16) {
+        const k = p / 0.16;
+        m.bodyY = 2.5 * k; m.bodySX = 1 + 0.09 * k; m.bodySY = 1 - 0.09 * k;
+        m.earSpread = -10 * k; m.eyeMode = 'wide';
+      } else if (p < 0.62) {
+        const k = (p - 0.16) / 0.46;
+        const hop = Math.sin(k * Math.PI);
+        m.bodyY = -11 * hop;
+        m.bodySX = 1 - 0.06 * hop; m.bodySY = 1 + 0.08 * hop;
+        m.headRot = -8 * Math.sin(k * Math.PI * 1.5);
+        m.earSpread = -14 * hop;
+        m.tailRot = 24 * hop;
+        m.eyeMode = 'star'; m.mouthMode = 'smile';
+        m.shadowScale = 1 - 0.32 * hop;
+      } else {
+        const k = (p - 0.62) / 0.38;
+        const settle = Math.sin(k * Math.PI);
+        m.bodyY = 2.2 * settle * (1 - k);
+        m.bodySX = 1 + 0.06 * settle * (1 - k);
+        m.bodySY = 1 - 0.06 * settle * (1 - k);
+        m.earSpread = -8 * (1 - k);
+        m.eyeMode = k < 0.5 ? 'happy' : 'normal';
+        m.mouthMode = k < 0.5 ? 'smile' : 'normal';
       }
     }
     return m;
@@ -2017,15 +2106,161 @@
     ctx.restore();
   }
 
-  function renderB3b(m) {
+  // Semantic Mask ID Colors (maximally hue-separated so anti-aliased rotated pixels snap cleanly to exact ID)
+  const MASK_PAL = {
+    OCCLUDER:    '#000000', // ID 0: non-cat (toaster, toasts, props, FX)
+    OUTLINE:     '#0000FF', // ID 1: cat body/head/ears/tail/paws outline
+    FUR_PRIMARY: '#FF0000', // ID 2: cat primary fur
+    FUR_STRIPE:  '#00FF00', // ID 3: cat stripes / tabby marks
+    FUR_BELLY:   '#FFFF00', // ID 4: cat belly / cheeks / chin / white socks
+    NOSE:        '#FF00FF', // ID 5: cat nose
+    POINT:       '#00FFFF', // ID 6: ear tip / tail tip / point accents (Siamese / Calico / Tuxedo)
+    PATCH:       '#FF8000', // ID 7: right ear / right crown / secondary coat patch
+    EYE_LEFT:    '#8000FF', // ID 8: left eye iris
+    EYE_RIGHT:   '#00FF80', // ID 9: right eye iris (supports heterochromia!)
+    PAW_PAD:     '#FF0080', // ID 10: pink paw pad
+  };
+  const MASK_ID_RGB = [
+    [0, 0, 255],   // 1 OUTLINE
+    [255, 0, 0],   // 2 FUR_PRIMARY
+    [0, 255, 0],   // 3 FUR_STRIPE
+    [255, 255, 0], // 4 FUR_BELLY
+    [255, 0, 255], // 5 NOSE
+    [0, 255, 255], // 6 POINT
+    [255, 128, 0], // 7 PATCH
+    [128, 0, 255], // 8 EYE_LEFT
+    [0, 255, 128], // 9 EYE_RIGHT
+    [255, 0, 128], // 10 PAW_PAD
+  ];
+
+  // Draw TWO jagged horizontal tapered spindle lightning ribbons centered right across the cat's body!
+  // Both left and right ends taper cleanly all the way down to a crisp 1px needle line;
+  // middle flares wide with layered Green outer + Yellow mid + Pure White incandescent core!
+  function drawHorizontalSpindleLightning(ctx, intensity, phase, centerY) {
+    if (intensity <= 0.02) return;
+    const xStart = 12;
+    const xEnd = 236; // Centered symmetrically on the Toast Cat body (center x ≈ 124)!
+    const span = xEnd - xStart;
+    // Sharp triangle-wave jagged lightning offsets (crisp electric kinks, NOT soft sine!)
+    const triWave = (v) => {
+      const f = ((v % 1) + 1) % 1;
+      return f < 0.25 ? f * 4 : (f < 0.75 ? 2 - f * 4 : f * 4 - 4);
+    };
+    const ribbons = [
+      { yOff: -13, amp: 8.5, cycles: 3.2, seed: 0.15, widthScale: 1.00 },
+      { yOff: +13, amp: 7.5, cycles: 3.7, seed: 0.62, widthScale: 0.92 },
+    ];
+    for (const r of ribbons) {
+      const baseY = centerY + r.yOff;
+      for (let x = xStart; x < xEnd; x += 3) {
+        const u = (x - xStart) / span; // 0..1 along horizontal body axis
+        // Tapered spindle envelope: razor 1px line at both horizontal ends, bold wide flare in center!
+        const taper = Math.pow(Math.sin(u * Math.PI), 1.85);
+        const env = taper * intensity * r.widthScale;
+        const zig = Math.round(triWave(u * r.cycles + phase * 2.4 + r.seed) * r.amp * Math.sin(u * Math.PI));
+        const cy = Math.round(baseY + zig);
+        const w = 3;
+
+        // 1) Outer Electric Green aura (wide in middle, vanishes before tips)
+        const greenH = Math.round(env * 18);
+        if (greenH >= 3) {
+          ctx.fillStyle = (Math.floor(x / 6 + phase * 10) % 2 === 0) ? '#24BD45' : '#4ADE80';
+          ctx.fillRect(x, cy - Math.floor(greenH / 2), w, greenH);
+        }
+        // 2) Mid Blazing Yellow core
+        const yellowH = Math.round(env * 11);
+        if (yellowH >= 2) {
+          ctx.fillStyle = (Math.floor(x / 5 + phase * 14) % 2 === 0) ? '#F2B800' : '#FEF08A';
+          ctx.fillRect(x, cy - Math.floor(yellowH / 2), w, yellowH);
+        }
+        // 3) Pure White incandescent spine — narrows cleanly all the way to a crisp 1px line at BOTH tips!
+        const whiteH = Math.max(1, Math.round(env * 5));
+        if (env > 0.02 || (u > 0.02 && u < 0.98 && intensity > 0.40)) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(x, cy - Math.floor(whiteH / 2), w, whiteH);
+        }
+      }
+      // Crisp electric sparks popping around the spinning waist
+      if (intensity > 0.55) {
+        const sparks = [
+          [72, baseY - 11, '#4ADE80'], [114, baseY + 12, '#FEF08A'],
+          [148, baseY - 13, '#FFFFFF'], [180, baseY + 10, '#24BD45'],
+        ];
+        for (const [sx, sy, col] of sparks) {
+          ctx.fillStyle = col;
+          ctx.fillRect(Math.round(sx + Math.sin(phase * 15 + sx) * 5), Math.round(sy), 3, 3);
+        }
+      }
+    }
+  }
+
+  // Draw crisp same-skin CN/EN switch pulse: diamond sparkle ring + ear glints symmetrically framed on the pet!
+  function drawSameSkinSwitchPulse(ctx, p, s) {
+    if (p <= 0.02 || p >= 0.96) return;
+    const cx = 23, cy = 26;
+    if (p >= 0.12 && p < 0.72) {
+      const k = (p - 0.12) / 0.60;
+      const rad = 7 + k * 10;
+      const alpha = Math.sin(k * Math.PI);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      const dirs = [
+        [1, 0, '#38BDF8'], [-1, 0, '#38BDF8'], [0, -1, '#FDE047'], [0, 1, '#FDE047'],
+        [0.72, -0.72, '#FFFFFF'], [-0.72, -0.72, '#FFFFFF'],
+        [0.72, 0.72, '#38BDF8'], [-0.72, 0.72, '#FDE047'],
+      ];
+      for (const [dx, dy, col] of dirs) {
+        const gx = Math.round(cx + dx * rad);
+        const gy = Math.round(cy + dy * rad * 0.72);
+        px(ctx, gx, gy, 1, 1, col, s);
+        if (k < 0.55) {
+          px(ctx, gx + Math.sign(dx), gy, 1, 1, '#FFFFFF', s);
+        }
+      }
+      // Two bright 4-point pixel stars framing the cat symmetrically!
+      const starSpots = [[11, 15, '#FDE047'], [35, 16, '#38BDF8']];
+      for (const [sx, sy, col] of starSpots) {
+        px(ctx, sx, sy - 1, 1, 3, col, s);
+        px(ctx, sx - 1, sy, 3, 1, col, s);
+        px(ctx, sx, sy, 1, 1, '#FFFFFF', s);
+      }
+      ctx.restore();
+    }
+  }
+
+  function renderB3b(m, maskMode = false) {
     const ctx = ctxB;
     ctx.clearRect(0, 0, canvasB.width, canvasB.height);
     const s = 5; // 58 x 43 grid inside 290 x 215
-    const K = '#5A3219', T = '#5B6B80', O = '#EE9040', D = '#B85A1E';
-    const W = '#FFFFFF', TD = '#E8EEF5', G = '#DCE4EE', C = '#FFF3E4', E = '#C8E287', P = '#1E1A16';
+    const OCC = MASK_PAL.OCCLUDER;
+    // Cat semantic colors (mapped to unique ID colors in maskMode; canonical orange tabby otherwise)
+    const K   = maskMode ? MASK_PAL.OUTLINE     : '#5A3219';
+    const O   = maskMode ? MASK_PAL.FUR_PRIMARY : '#EE9040';
+    const D   = maskMode ? MASK_PAL.FUR_STRIPE  : '#B85A1E';
+    const C   = maskMode ? MASK_PAL.FUR_BELLY   : '#FFF3E4';
+    const N   = maskMode ? MASK_PAL.NOSE        : '#B85A1E';
+    const PT  = maskMode ? MASK_PAL.POINT       : '#EE9040';
+    const PH  = maskMode ? MASK_PAL.PATCH       : '#EE9040';
+    const EL  = maskMode ? MASK_PAL.EYE_LEFT    : '#C8E287';
+    const ER  = maskMode ? MASK_PAL.EYE_RIGHT   : '#C8E287';
+    const PAD = maskMode ? MASK_PAL.PAW_PAD     : '#F4A096';
+    // Non-cat colors (opaque occluder in maskMode so foreground toaster/props mask out cat behind them!)
+    const TK  = maskMode ? OCC : '#5A3219'; // toast/wood outline (NOT cat!)
+    const T   = maskMode ? OCC : '#5B6B80';
+    const W   = maskMode ? OCC : '#FFFFFF';
+    const TD  = maskMode ? OCC : '#E8EEF5';
+    const G   = maskMode ? OCC : '#DCE4EE';
+    const P   = maskMode ? OCC : '#1E1A16';
+    const nc  = (col) => maskMode ? OCC : col;
+    const drawMaskSafeGrid = (rows, pal, ox, oy, scale) => {
+      if (!maskMode) { drawGridCanvas(ctx, rows, pal, ox, oy, scale); return; }
+      const occPal = {};
+      for (const k of Object.keys(pal)) occPal[k] = OCC;
+      drawGridCanvas(ctx, rows, occPal, ox, oy, scale);
+    };
 
     // 0. Gojo Pixel Circular Black Hole Domain (true pixel circle + glowing event horizon!)
-    if (m.gojo.domainOp > 0.01) {
+    if (m.gojo.domainOp > 0.01 && !maskMode) {
       ctx.save();
       ctx.globalAlpha = m.gojo.domainOp;
       const cxG = 26, cyG = 22, rad = 16.5 * m.gojo.domainScale;
@@ -2049,14 +2284,14 @@
     }
 
     // Ground shadow
-    if (!m.hideMainPet) px(ctx, 13 + Math.round(m.bodyX * 0.16), 37, Math.round(17 * m.shadowScale), 1, 'rgba(15,23,42,0.14)', s);
+    if (!m.hideMainPet && !maskMode) px(ctx, 13 + Math.round(m.bodyX * 0.16), 37, Math.round(17 * m.shadowScale), 1, 'rgba(15,23,42,0.14)', s);
 
     // 0b. Minecraft Pixel Props + Standing Pixel Cat + Unified Iron Golem (Idle ⑨)
     if (m.mc.visible) {
       // 3 stacked MC pixel blocks (Dirt, Dirt, Grass — 26x26px each, x=80..106, y=114..192)
       for (let i = 0; i < m.mc.blocks; i++) {
         const blk = i === 2 ? PIXEL_ART.mcBlock : PIXEL_ART.mcDirt;
-        drawGridCanvas(ctx, blk.rows, blk.pal, 80, 166 - i * 26, 2.6);
+        drawMaskSafeGrid(blk.rows, blk.pal, 80, 166 - i * 26, 2.6);
       }
       // Standing Pixel TriFecta Toaster Cat perched SQUARELY on top of the 3-block pillar!
       if (m.hideMainPet) {
@@ -2070,54 +2305,54 @@
         // Upper torso + toaster vest (crouches down + leans right on Shift sneak!)
         const uy = feetY - 12 + sn * 7, ux = 76 + sn * 3;
         // 3 mini pixel toasts peeking behind collar
-        ctx.fillStyle = '#F03329'; ctx.fillRect(ux + 5, uy - 34, 7, 8);
-        ctx.fillStyle = '#F2B800'; ctx.fillRect(ux + 14, uy - 35, 7, 8);
-        ctx.fillStyle = '#24BD45'; ctx.fillRect(ux + 23, uy - 34, 7, 8);
+        ctx.fillStyle = nc('#F03329'); ctx.fillRect(ux + 5, uy - 34, 7, 8);
+        ctx.fillStyle = nc('#F2B800'); ctx.fillRect(ux + 14, uy - 35, 7, 8);
+        ctx.fillStyle = nc('#24BD45'); ctx.fillRect(ux + 23, uy - 34, 7, 8);
         // White Toaster Vest
         ctx.fillStyle = T; ctx.fillRect(ux, uy - 28, 34, 28);
         ctx.fillStyle = W; ctx.fillRect(ux + 3, uy - 25, 28, 22);
-        ctx.fillStyle = '#F03329'; ctx.fillRect(ux + 7, uy - 11, 4, 4);
-        ctx.fillStyle = '#F2B800'; ctx.fillRect(ux + 15, uy - 11, 4, 4);
-        ctx.fillStyle = '#24BD45'; ctx.fillRect(ux + 23, uy - 11, 4, 4);
+        ctx.fillStyle = nc('#F03329'); ctx.fillRect(ux + 7, uy - 11, 4, 4);
+        ctx.fillStyle = nc('#F2B800'); ctx.fillRect(ux + 15, uy - 11, 4, 4);
+        ctx.fillStyle = nc('#24BD45'); ctx.fillRect(ux + 23, uy - 11, 4, 4);
         // Pixel Cat Head on top (exact B3-b 11x8 silhouette & tabby stripes at compact 3.4px scale!)
         const mps = 3.4, mhx = ux + 17 - (11 * mps) / 2, mhy = uy - 28 - 8 * mps;
         // Ears
         ctx.fillStyle = K; ctx.fillRect(mhx + mps, mhy - mps, 2 * mps, 2 * mps); ctx.fillRect(mhx + 8 * mps, mhy - mps, 2 * mps, 2 * mps);
-        ctx.fillStyle = O; ctx.fillRect(mhx + mps, mhy, mps, mps); ctx.fillRect(mhx + 9 * mps, mhy, mps, mps);
+        ctx.fillStyle = PT; ctx.fillRect(mhx + mps, mhy, mps, mps); ctx.fillStyle = PH; ctx.fillRect(mhx + 9 * mps, mhy, mps, mps);
         drawGridCanvas(ctx, [
-          '.KKKKKKKKK.','KOODODDOOOK','KOOOOOOOOOK','KOEEOOEEOOK','KOEEOOEEOOK','KOOCCCCOOOK','.KCCCCCCCK.','..KKKKKKK..',
-        ], { K, O, D, C, E }, mhx, mhy, mps);
+          '.KKKKKKKKK.','KPODODDHHHK','KOOOOOOOHHK','KOLLOO RROOK'.replace(' ',''),'KOLLOO RROOK'.replace(' ',''),'KOOCCCCOOOK','.KCCCCCCCK.','..KKKKKKK..',
+        ], { K, O, D, C, P: PT, H: PH, L: EL, R: ER }, mhx, mhy, mps);
         if (m.mc.golemAngry) {
           // Smug ^ ^ taunt eyes
           ctx.fillStyle = K; ctx.fillRect(mhx + 2 * mps, mhy + 3 * mps, 2 * mps, mps); ctx.fillRect(mhx + 6 * mps, mhy + 3 * mps, 2 * mps, mps);
         } else {
           ctx.fillStyle = P; ctx.fillRect(mhx + 3 * mps, mhy + 3 * mps, mps, 2 * mps); ctx.fillRect(mhx + 7 * mps, mhy + 3 * mps, mps, 2 * mps);
         }
-        ctx.fillStyle = D; ctx.fillRect(mhx + 5 * mps, mhy + 5 * mps, mps, mps);
+        ctx.fillStyle = N; ctx.fillRect(mhx + 5 * mps, mhy + 5 * mps, mps, mps);
         // Pixel MC Wooden Sword swinging down at Iron Golem!
         if (m.mc.catSword > 0.05) {
           ctx.save();
           const swx = ux + 32, swy = uy - 18;
           ctx.translate(swx, swy); ctx.rotate(((-30 + m.mc.catSword * 95) * Math.PI) / 180); ctx.translate(-swx, -swy);
-          drawGridCanvas(ctx, PIXEL_ART.mcSword.rows, PIXEL_ART.mcSword.pal, swx + 2, swy - 18, 3.2);
+          drawMaskSafeGrid(PIXEL_ART.mcSword.rows, PIXEL_ART.mcSword.pal, swx + 2, swy - 18, 3.2);
           ctx.restore();
         }
         ctx.restore();
       }
       // Pixel Iron Golem right beside pillar (unified attached-arms sprite!)
       if (m.mc.golemOp > 0.01) {
-        ctx.save(); ctx.globalAlpha = m.mc.golemOp;
+        ctx.save(); if (!maskMode) ctx.globalAlpha = m.mc.golemOp;
         const gx = 136 + m.mc.golemX;
         const gy = 100 + (m.mc.golemAngry ? Math.round(m.mc.armSwing * 4.5) : 0);
         if (m.mc.golemHit > 0.3) {
-          drawGridCanvas(ctx, PIXEL_ART.mcGolem.rows, PIXEL_ART.mcGolemHit.pal, gx, 100, 4.2);
+          drawMaskSafeGrid(PIXEL_ART.mcGolem.rows, PIXEL_ART.mcGolemHit.pal, gx, 100, 4.2);
         } else if (m.mc.golemAngry) {
-          drawGridCanvas(ctx, PIXEL_ART.mcGolemAngry.rows, PIXEL_ART.mcGolemAngry.pal, gx, gy, 4.2);
-          ctx.fillStyle = '#EF4444'; ctx.fillRect(gx + 48, gy + 6, 5, 5); ctx.fillRect(gx + 56, gy + 6, 5, 5); ctx.fillRect(gx + 52, gy + 10, 5, 5);
+          drawMaskSafeGrid(PIXEL_ART.mcGolemAngry.rows, PIXEL_ART.mcGolemAngry.pal, gx, gy, 4.2);
+          if (!maskMode) { ctx.fillStyle = '#EF4444'; ctx.fillRect(gx + 48, gy + 6, 5, 5); ctx.fillRect(gx + 56, gy + 6, 5, 5); ctx.fillRect(gx + 52, gy + 10, 5, 5); }
         } else {
-          drawGridCanvas(ctx, PIXEL_ART.mcGolem.rows, PIXEL_ART.mcGolem.pal, gx, 100, 4.2);
+          drawMaskSafeGrid(PIXEL_ART.mcGolem.rows, PIXEL_ART.mcGolem.pal, gx, 100, 4.2);
         }
-        if (m.mc.bonkSpark > 0.1) {
+        if (m.mc.bonkSpark > 0.1 && !maskMode) {
           ctx.fillStyle = '#FEF08A'; ctx.fillRect(gx + 6, 104, 6, 6);
           ctx.fillStyle = '#FFFFFF'; ctx.fillRect(gx + 18, 96, 6, 6);
           ctx.fillStyle = '#EF4444'; ctx.fillRect(gx - 2, 116, 6, 6);
@@ -2127,7 +2362,7 @@
     }
 
     // 0c. Zelda Wide Pixel Table + Water Cup (Table drawn behind pet so paws stand squarely ON it!)
-    if (m.zelda.visible && m.zelda.tableOp > 0.01) {
+    if (m.zelda.visible && m.zelda.tableOp > 0.01 && !maskMode) {
       ctx.save(); ctx.globalAlpha = m.zelda.tableOp;
       // Wide desk surface gx=20..46 (x=100..230), tabletop at gy=30 (y=150)
       px(ctx, 20, 30, 26, 2, '#5A3219', s); px(ctx, 20.5, 30.2, 25, 1.4, '#B67A45', s);
@@ -2150,7 +2385,11 @@
     // ===== MAIN B3-b PET =====
     if (!m.hideMainPet) {
       ctx.save();
-      const pivX = 21 * s, pivY = 34 * s;
+      // Spin around the true horizontal body axis center (y = 28*s) during axial barrel-roll transform;
+      // otherwise pivot cleanly at ground feet (y = 34*s)!
+      const isAxialSpin = m.switchFx.kind === 'transform' && m.switchFx.p >= 0.20 && m.switchFx.p < 0.62;
+      const pivX = (isAxialSpin ? 24 : 21) * s;
+      const pivY = (isAxialSpin ? 28 : 34) * s;
       ctx.translate(pivX + Math.round(m.bodyX * 0.22) * s, pivY + Math.round(m.bodyY * 0.20) * s);
       ctx.rotate((m.bodyRot * Math.PI) / 180);
       ctx.scale(m.bodySX, m.bodySY);
@@ -2158,7 +2397,7 @@
 
       const bx = 11, by = 21;
 
-      if (m.healAura > 0) {
+      if (m.healAura > 0 && !maskMode) {
         const pulse = 0.24 + 0.1 * Math.sin(sim.time * 10);
         px(ctx, bx - 2, by + 4, 29, 13, `rgba(34,255,102,${pulse.toFixed(2)})`, s);
         px(ctx, bx - 1, by + 5, 27, 11, 'rgba(134,239,172,0.42)', s);
@@ -2167,46 +2406,63 @@
       // Tail
       if (!m.hideCatFromToaster) {
         const tailShift = Math.round(m.tailRot * 0.08);
-        if (m.puffedMode) drawGrid(ctx, ['..KKK.','.KOOKK','KODDKK','KOOOK.','KDDK..','KOOK..','.KK...'], { K, O, D }, bx - 5, by + 7, s);
+        if (m.puffedMode) drawGrid(ctx, ['..KKK.','.KPPKK','KODDKK','KOOOK.','KDDK..','KOOK..','.KK...'], { K, O, D, P: PT }, bx - 5, by + 7, s);
         else {
           const tailW = m.tailPuff > 1.1 ? 3 : 2;
           px(ctx, bx - 2, by + 6 + tailShift, 3, 2, K, s); px(ctx, bx - 3, by + 2 + tailShift, tailW + 1, 5, K, s);
-          px(ctx, bx - 2, by + 3 + tailShift, tailW - 1, 3, O, s); px(ctx, bx - 2, by + 4 + tailShift, tailW - 1, 1, D, s);
+          px(ctx, bx - 2, by + 3 + tailShift, tailW - 1, 3, O, s);
+          px(ctx, bx - 2, by + 3 + tailShift, tailW - 1, 1, PT, s);
+          px(ctx, bx - 2, by + 4 + tailShift, tailW - 1, 1, D, s);
         }
       }
 
-      // Top Deck + 3 Staggered Slots
+      // Top Deck + 3 Staggered Slots (occluder in maskMode so toasts/toaster properly mask cat behind them)
       px(ctx, bx + 2, by, 14, 1, T, s); px(ctx, bx + 1, by + 1, 16, 6, T, s); px(ctx, bx + 2, by + 1, 14, 5, TD, s);
-      px(ctx, bx + 2, by + 2, 9, 1, '#263245', s);
-      drawJamPixelToast(ctx, bx + 2 + Math.round(m.toast[0].x * 0.18), by - 3 + Math.round(m.toast[0].y * 0.24), 'red', s, K, by + 2.5);
-      px(ctx, bx + 2, by + 3, 14, 1, TD, s); px(ctx, bx + 5, by + 4, 9, 1, '#263245', s);
+      px(ctx, bx + 2, by + 2, 9, 1, nc('#263245'), s);
+      if (!maskMode) {
+        drawJamPixelToast(ctx, bx + 2 + Math.round(m.toast[0].x * 0.18), by - 3 + Math.round(m.toast[0].y * 0.24), 'red', s, TK, by + 2.5);
+      } else {
+        px(ctx, bx + 2 + Math.round(m.toast[0].x * 0.18), by - 3 + Math.round(m.toast[0].y * 0.24), 9, 6, OCC, s);
+      }
+      px(ctx, bx + 2, by + 3, 14, 1, TD, s); px(ctx, bx + 5, by + 4, 9, 1, nc('#263245'), s);
       const ydx = Math.round(m.toast[1].x * 0.18), ydy = Math.round(m.toast[1].y * 0.24);
       ctx.save();
-      if (Math.abs(m.toast[1].rot) > 8) {
-        const ycx = (bx + 9.5 + ydx) * s, ycy = (by + 1 + ydy) * s;
-        ctx.translate(ycx, ycy); ctx.rotate((m.toast[1].rot * Math.PI) / 180); ctx.translate(-ycx, -ycy);
-        drawJamPixelToast(ctx, bx + 5 + ydx, by - 1 + ydy, 'yellow', s, K, by + 99);
-      } else drawJamPixelToast(ctx, bx + 5 + ydx, by - 1 + ydy, 'yellow', s, K, by + 4.5);
+      if (!maskMode) {
+        if (Math.abs(m.toast[1].rot) > 8) {
+          const ycx = (bx + 9.5 + ydx) * s, ycy = (by + 1 + ydy) * s;
+          ctx.translate(ycx, ycy); ctx.rotate((m.toast[1].rot * Math.PI) / 180); ctx.translate(-ycx, -ycy);
+          drawJamPixelToast(ctx, bx + 5 + ydx, by - 1 + ydy, 'yellow', s, TK, by + 99);
+        } else drawJamPixelToast(ctx, bx + 5 + ydx, by - 1 + ydy, 'yellow', s, TK, by + 4.5);
+      } else {
+        px(ctx, bx + 5 + ydx, by - 1 + ydy, 9, 6, OCC, s);
+      }
       ctx.restore();
-      px(ctx, bx + 2, by + 5, 14, 1, TD, s); px(ctx, bx + 8, by + 6, 9, 1, '#263245', s);
+      px(ctx, bx + 2, by + 5, 14, 1, TD, s); px(ctx, bx + 8, by + 6, 9, 1, nc('#263245'), s);
       const gdx = Math.round(m.toast[2].x * 0.18), gdy = Math.round(m.toast[2].y * 0.24);
       ctx.save();
-      if (Math.abs(m.toast[2].rot) > 6) {
-        const gcx = (bx + 12.5 + gdx) * s, gcy = (by + 3 + gdy) * s;
-        ctx.translate(gcx, gcy); ctx.rotate((m.toast[2].rot * Math.PI) / 180); ctx.translate(-gcx, -gcy);
-        drawJamPixelToast(ctx, bx + 8 + gdx, by + 1 + gdy, 'green', s, K, by + 99);
-      } else drawJamPixelToast(ctx, bx + 8 + gdx, by + 1 + gdy, 'green', s, K, by + 6.5);
+      if (!maskMode) {
+        if (Math.abs(m.toast[2].rot) > 6) {
+          const gcx = (bx + 12.5 + gdx) * s, gcy = (by + 3 + gdy) * s;
+          ctx.translate(gcx, gcy); ctx.rotate((m.toast[2].rot * Math.PI) / 180); ctx.translate(-gcx, -gcy);
+          drawJamPixelToast(ctx, bx + 8 + gdx, by + 1 + gdy, 'green', s, TK, by + 99);
+        } else drawJamPixelToast(ctx, bx + 8 + gdx, by + 1 + gdy, 'green', s, TK, by + 6.5);
+      } else {
+        px(ctx, bx + 8 + gdx, by + 1 + gdy, 9, 6, OCC, s);
+      }
       ctx.restore();
 
       // Front White Toaster Shell
       px(ctx, bx + 1, by + 6, 16, 1, T, s); px(ctx, bx, by + 7, 18, 7, T, s); px(ctx, bx + 1, by + 14, 16, 1, T, s);
-      px(ctx, bx + 1, by + 7, 16, 7, W, s); px(ctx, bx + 1, by + 12, 16, 2, G, s); px(ctx, bx + 2, by + 8, 10, 1, '#F1F5F9', s);
-      const ledCols = ['#F03329', '#F2B800', '#24BD45'];
-      for (let i = 0; i < 3; i++) {
-        ctx.globalAlpha = (m.healAura > 0 ? i === 2 : sim.sliderGroup === i) ? 1 : 0.28;
-        px(ctx, bx + 3 + i * 3, by + 10, 2, 2, ledCols[i], s);
+      px(ctx, bx + 1, by + 7, 16, 7, W, s); px(ctx, bx + 1, by + 12, 16, 2, G, s); px(ctx, bx + 2, by + 8, 10, 1, nc('#F1F5F9'), s);
+      if (!maskMode) {
+        const ledCols = ['#F03329', '#F2B800', '#24BD45'];
+        const pulseAllLEDs = m.switchFx.kind === 'pulse' && m.switchFx.p > 0.08 && m.switchFx.p < 0.72;
+        for (let i = 0; i < 3; i++) {
+          ctx.globalAlpha = (pulseAllLEDs || (m.healAura > 0 ? i === 2 : sim.sliderGroup === i)) ? 1 : 0.28;
+          px(ctx, bx + 3 + i * 3, by + 10, 2, 2, ledCols[i], s);
+        }
+        ctx.globalAlpha = 1;
       }
-      ctx.globalAlpha = 1;
       px(ctx, bx + 14, by + 8, 1, 5, T, s);
       const ldy = Math.round(m.leverY * 0.16);
       px(ctx, bx + 13, by + 8 + ldy, 3, 2, T, s); px(ctx, bx + 14, by + 8 + ldy, 1, 1, W, s);
@@ -2234,55 +2490,62 @@
         }
 
         if (m.earSpread > 14) {
-          px(ctx, hx - 1, hy + 2, 3, 2, K, s); px(ctx, hx, hy + 2, 1, 1, O, s);
-          px(ctx, hx + 9, hy + 2, 3, 2, K, s); px(ctx, hx + 10, hy + 2, 1, 1, O, s);
+          px(ctx, hx - 1, hy + 2, 3, 2, K, s); px(ctx, hx, hy + 2, 1, 1, PT, s);
+          px(ctx, hx + 9, hy + 2, 3, 2, K, s); px(ctx, hx + 10, hy + 2, 1, 1, PH, s);
         } else {
           const el = m.earSpread < -6 ? -1 : 0;
-          px(ctx, hx + 1, hy + el, 2, 2, K, s); px(ctx, hx + 1, hy + 1 + el, 1, 1, O, s);
-          px(ctx, hx + 8, hy + el, 2, 2, K, s); px(ctx, hx + 9, hy + 1 + el, 1, 1, O, s);
+          px(ctx, hx + 1, hy + el, 2, 2, K, s); px(ctx, hx + 1, hy + 1 + el, 1, 1, PT, s);
+          px(ctx, hx + 8, hy + el, 2, 2, K, s); px(ctx, hx + 9, hy + 1 + el, 1, 1, PH, s);
         }
 
         drawGrid(ctx, [
-          '.KKKKKKKKK.','KOODODDOOOK','KOOOOOOOOOK','KOEEOOEEOOK','KOEEOOEEOOK','KOOCCCCOOOK','.KCCCCCCCK.','..KKKKKKK..',
-        ], { K, O, D, C, E }, hx, hy + 1, s);
+          '.KKKKKKKKK.',
+          'KPODODDHHHK',
+          'KOOOOOOOHHK',
+          'KOLLOORROOK',
+          'KOLLOORROOK',
+          'KOOCCCCOOOK',
+          '.KCCCCCCCK.',
+          '..KKKKKKK..',
+        ], { K, O, D, C, P: PT, H: PH, L: EL, R: ER }, hx, hy + 1, s);
 
-        if (m.eyeMode === 'blink' || m.eyeMode === 'sleepy') { px(ctx, hx + 2, hy + 5, 2, 1, K, s); px(ctx, hx + 6, hy + 5, 2, 1, K, s); }
-        else if (m.eyeMode === 'happy') { px(ctx, hx + 2, hy + 4, 2, 1, K, s); px(ctx, hx + 6, hy + 4, 2, 1, K, s); }
-        else if (m.eyeMode === 'squint') { px(ctx, hx + 2, hy + 4, 2, 1, K, s); px(ctx, hx + 3, hy + 5, 1, 1, K, s); px(ctx, hx + 6, hy + 4, 2, 1, K, s); px(ctx, hx + 6, hy + 5, 1, 1, K, s); }
-        else if (m.eyeMode === 'wink') { px(ctx, hx + 2, hy + 4, 2, 1, K, s); px(ctx, hx + 7, hy + 4, 1, 2, P, s); }
+        if (m.eyeMode === 'blink' || m.eyeMode === 'sleepy') { px(ctx, hx + 2, hy + 5, 2, 1, K, s); px(ctx, hx + 6, hy + 5, 2, 1, K, s); px(ctx, hx + 2, hy + 4, 2, 1, O, s); px(ctx, hx + 6, hy + 4, 2, 1, O, s); }
+        else if (m.eyeMode === 'happy') { px(ctx, hx + 2, hy + 4, 2, 1, K, s); px(ctx, hx + 6, hy + 4, 2, 1, K, s); px(ctx, hx + 2, hy + 5, 2, 1, O, s); px(ctx, hx + 6, hy + 5, 2, 1, O, s); }
+        else if (m.eyeMode === 'squint') { px(ctx, hx + 2, hy + 4, 2, 2, O, s); px(ctx, hx + 6, hy + 4, 2, 2, O, s); px(ctx, hx + 2, hy + 4, 2, 1, K, s); px(ctx, hx + 3, hy + 5, 1, 1, K, s); px(ctx, hx + 6, hy + 4, 2, 1, K, s); px(ctx, hx + 6, hy + 5, 1, 1, K, s); }
+        else if (m.eyeMode === 'wink') { px(ctx, hx + 2, hy + 4, 2, 2, O, s); px(ctx, hx + 2, hy + 4, 2, 1, K, s); px(ctx, hx + 7, hy + 4, 1, 2, P, s); }
         else if (m.eyeMode === 'angry') { px(ctx, hx + 2, hy + 4, 2, 1, O, s); px(ctx, hx + 2, hy + 5, 2, 1, P, s); px(ctx, hx + 6, hy + 4, 2, 1, O, s); px(ctx, hx + 6, hy + 5, 2, 1, P, s); }
         else if (m.eyeMode === 'sixEyes') {
-          px(ctx, hx + 2, hy + 4, 2, 2, '#38BDF8', s); px(ctx, hx + 2, hy + 4, 1, 1, '#FFFFFF', s);
-          px(ctx, hx + 6, hy + 4, 2, 2, '#38BDF8', s); px(ctx, hx + 6, hy + 4, 1, 1, '#FFFFFF', s);
+          px(ctx, hx + 2, hy + 4, 2, 2, nc('#38BDF8'), s); px(ctx, hx + 2, hy + 4, 1, 1, nc('#FFFFFF'), s);
+          px(ctx, hx + 6, hy + 4, 2, 2, nc('#38BDF8'), s); px(ctx, hx + 6, hy + 4, 1, 1, nc('#FFFFFF'), s);
         } else if (m.eyeMode === 'intense') {
-          px(ctx, hx + 2, hy + 4, 2, 2, P, s); px(ctx, hx + 2, hy + 4, 1, 1, '#D1FAE5', s);
-          px(ctx, hx + 6, hy + 4, 2, 2, P, s); px(ctx, hx + 6, hy + 4, 1, 1, '#D1FAE5', s);
+          px(ctx, hx + 2, hy + 4, 2, 2, P, s); px(ctx, hx + 2, hy + 4, 1, 1, nc('#D1FAE5'), s);
+          px(ctx, hx + 6, hy + 4, 2, 2, P, s); px(ctx, hx + 6, hy + 4, 1, 1, nc('#D1FAE5'), s);
         } else if (m.eyeMode === 'wide' || m.eyeMode === 'star') {
-          px(ctx, hx + 2, hy + 4, 2, 2, P, s); px(ctx, hx + 2, hy + 4, 1, 1, m.eyeMode === 'star' ? '#FFE66D' : W, s);
-          px(ctx, hx + 6, hy + 4, 2, 2, P, s); px(ctx, hx + 6, hy + 4, 1, 1, m.eyeMode === 'star' ? '#FFE66D' : W, s);
+          px(ctx, hx + 2, hy + 4, 2, 2, P, s); px(ctx, hx + 2, hy + 4, 1, 1, nc(m.eyeMode === 'star' ? '#FFE66D' : '#FFFFFF'), s);
+          px(ctx, hx + 6, hy + 4, 2, 2, P, s); px(ctx, hx + 6, hy + 4, 1, 1, nc(m.eyeMode === 'star' ? '#FFE66D' : '#FFFFFF'), s);
         } else { px(ctx, hx + 3, hy + 4, 1, 2, P, s); px(ctx, hx + 7, hy + 4, 1, 2, P, s); }
 
         // Gojo Pixel White Wig & Sliding Blindfold!
         if (m.gojo.wigOp > 0.1) {
-          ctx.globalAlpha = m.gojo.wigOp;
-          px(ctx, hx, hy - 1, 11, 3, '#F8FAFC', s); px(ctx, hx + 1, hy - 2, 2, 2, '#F8FAFC', s); px(ctx, hx + 5, hy - 3, 2, 3, '#F8FAFC', s); px(ctx, hx + 8, hy - 2, 2, 2, '#F8FAFC', s);
+          if (!maskMode) ctx.globalAlpha = m.gojo.wigOp;
+          px(ctx, hx, hy - 1, 11, 3, nc('#F8FAFC'), s); px(ctx, hx + 1, hy - 2, 2, 2, nc('#F8FAFC'), s); px(ctx, hx + 5, hy - 3, 2, 3, nc('#F8FAFC'), s); px(ctx, hx + 8, hy - 2, 2, 2, nc('#F8FAFC'), s);
           ctx.globalAlpha = 1;
         }
         if (m.gojo.blindfoldOp > 0.1) {
-          ctx.globalAlpha = m.gojo.blindfoldOp;
+          if (!maskMode) ctx.globalAlpha = m.gojo.blindfoldOp;
           const bd = Math.round(m.gojo.blindfoldDrop * 0.2);
-          px(ctx, hx, hy + 4 + bd, 11, 2, '#0F172A', s);
+          px(ctx, hx, hy + 4 + bd, 11, 2, nc('#0F172A'), s);
           ctx.globalAlpha = 1;
         }
 
-        px(ctx, hx + 5, hy + 6, 1, 1, D, s);
+        px(ctx, hx + 5, hy + 6, 1, 1, N, s);
         if (m.mouthMode === 'chew') {
-          if (m.chewPhase > 0.45) { px(ctx, hx + 4, hy + 7, 3, 1, '#E87A7A', s); px(ctx, hx + 3, hy + 8, 5, 1, C, s); px(ctx, hx + 3, hy + 9, 5, 1, K, s); }
+          if (m.chewPhase > 0.45) { px(ctx, hx + 4, hy + 7, 3, 1, nc('#E87A7A'), s); px(ctx, hx + 3, hy + 8, 5, 1, C, s); px(ctx, hx + 3, hy + 9, 5, 1, K, s); }
           else px(ctx, hx + 4, hy + 7, 3, 1, K, s);
         } else if (m.mouthMode === 'grumpy') {
-          px(ctx, hx + 3, hy + 7, 5, 1, W, s); if (Math.sin(sim.time * 11) > 0) px(ctx, hx + 5, hy + 7, 1, 2, '#D96B6B', s);
-        } else if (m.mouthMode === 'yawn') px(ctx, hx + 4, hy + 7, 3, 2, '#E87A7A', s);
-        else if (m.mouthMode === 'o') px(ctx, hx + 5, hy + 7, 1, 1, '#D96B6B', s);
+          px(ctx, hx + 3, hy + 7, 5, 1, W, s); if (Math.sin(sim.time * 11) > 0) px(ctx, hx + 5, hy + 7, 1, 2, nc('#D96B6B'), s);
+        } else if (m.mouthMode === 'yawn') px(ctx, hx + 4, hy + 7, 3, 2, nc('#E87A7A'), s);
+        else if (m.mouthMode === 'o') px(ctx, hx + 5, hy + 7, 1, 1, nc('#D96B6B'), s);
         ctx.restore();
 
         // Foreground Raised Hero Paws (IN FRONT OF Head! High-contrast white sock + dark brown outline!)
@@ -2290,7 +2553,7 @@
           const gx = Math.round(Math.cos(m.pawPhase) * 1.4), gy = Math.round(Math.sin(m.pawPhase) * 1.4);
           px(ctx, bx + 15, by + 11, 3, 4, K, s); px(ctx, bx + 16, by + 12, 1, 2, O, s);
           const pxX = bx + 16 + gx, pxY = by + 8 + gy;
-          px(ctx, pxX, pxY, 5, 4, K, s); px(ctx, pxX + 1, pxY + 1, 3, 2, '#FFFFFF', s); px(ctx, pxX + 2, pxY + 2, 1, 1, '#F4A096', s);
+          px(ctx, pxX, pxY, 5, 4, K, s); px(ctx, pxX + 1, pxY + 1, 3, 2, C, s); px(ctx, pxX + 2, pxY + 2, 1, 1, PAD, s);
         } else if (m.pawMode === 'bat') {
           const bt = Math.round(Math.sin(m.pawPhase) * 1.3);
           px(ctx, bx + 15, by + 9, 2, 5, K, s); px(ctx, bx + 15, by + 10, 1, 3, O, s);
@@ -2299,57 +2562,89 @@
           // Crossed pixel finger sign 🤞!
           px(ctx, bx + 19, by + 11, 5, 2, K, s); px(ctx, bx + 19, by + 11, 4, 1, O, s);
           px(ctx, bx + 23, by + 9, 3, 3, K, s); px(ctx, bx + 23, by + 10, 2, 2, C, s);
-          px(ctx, bx + 24, by + 5, 1, 4, '#FFFFFF', s); px(ctx, bx + 25, by + 6, 1, 3, '#38BDF8', s);
+          px(ctx, bx + 24, by + 5, 1, 4, nc('#FFFFFF'), s); px(ctx, bx + 25, by + 6, 1, 3, nc('#38BDF8'), s);
         }
       }
 
-      // Overheat smoke
-      if (m.overheatSmoke > 0.1) {
-        ctx.globalAlpha = m.overheatSmoke;
-        px(ctx, bx + 6, by - 5, 4, 3, '#475569', s); px(ctx, bx + 9, by - 8, 5, 3, '#64748B', s); px(ctx, bx + 7, by - 2, 2, 2, '#F97316', s);
-        ctx.globalAlpha = 1;
+      // Overheat smoke & FX (skipped in maskMode — FX are never recolored)
+      if (!maskMode) {
+        if (m.overheatSmoke > 0.1) {
+          ctx.globalAlpha = m.overheatSmoke;
+          px(ctx, bx + 6, by - 5, 4, 3, '#475569', s); px(ctx, bx + 9, by - 8, 5, 3, '#64748B', s); px(ctx, bx + 7, by - 2, 2, 2, '#F97316', s);
+          ctx.globalAlpha = 1;
+        }
+        if (m.healAura > 0) {
+          const f = Math.floor(sim.time * 12) % 2;
+          (f === 0 ? [[bx-3,by+8],[bx-1,by+3],[bx+18,by+3],[bx+25,by+8]] : [[bx-2,by+12],[bx+1,by+1],[bx+24,by+5],[bx+12,by+16]]).forEach(([sx, sy]) => {
+            px(ctx, sx, sy, 1, 1, '#4ADE80', s); px(ctx, sx + 1, sy - 1, 1, 1, '#DCFCE7', s);
+          });
+          [[bx+1, by+11], [bx+9, by+9], [bx+17, by+13], [bx+23, by+7]].forEach(([ax, ay], i) => {
+            const ph = (sim.time * 0.9 + i * 0.25) % 1; ctx.globalAlpha = Math.sin(ph * Math.PI);
+            const ry = ay - Math.round(ph * 9);
+            px(ctx, ax + 1, ry, 1, 3, '#22C55E', s); px(ctx, ax, ry + 1, 3, 1, '#22C55E', s); px(ctx, ax + 1, ry + 1, 1, 1, '#DCFCE7', s);
+          });
+          ctx.globalAlpha = 1;
+        }
+        if (m.fxLeftSlam > 0) { ctx.globalAlpha = m.fxLeftSlam; px(ctx, bx+22, by+13, 2, 1, '#F03329', s); px(ctx, bx+21, by+11, 2, 1, '#F2B800', s); ctx.globalAlpha = 1; }
+        if (m.fxDragSweat > 0) { const bob = Math.round(Math.sin(sim.time * 12)); px(ctx, bx+25, by+7+bob, 1, 2, '#60A5FA', s); }
+        if (m.fxSliderFwd > 0) { ctx.globalAlpha = Math.sin(m.fxSliderFwd * Math.PI); const sx = Math.round(m.fxSliderFwd * 3); px(ctx, bx-5+sx, by+9, 2, 1, '#F2B800', s); px(ctx, bx-4+sx, by+10, 2, 1, '#F2B800', s); px(ctx, bx-5+sx, by+11, 2, 1, '#F2B800', s); ctx.globalAlpha = 1; }
+        if (m.fxSliderBack > 0) { ctx.globalAlpha = Math.sin(m.fxSliderBack * Math.PI); const sx = Math.round(m.fxSliderBack * 3); px(ctx, bx+22-sx, by+1, 3, 1, '#24BD45', s); px(ctx, bx+21-sx, by+2, 1, 2, '#24BD45', s); ctx.globalAlpha = 1; }
+        if (m.fxIdleZzz > 0) { ctx.globalAlpha = Math.sin(m.fxIdleZzz * Math.PI); const zy = Math.round(m.fxIdleZzz * 4); px(ctx, bx+23, by+2-zy, 2, 1, '#64748B', s); px(ctx, bx+23, by+4-zy, 2, 1, '#64748B', s); ctx.globalAlpha = 1; }
+        if (m.fxIdleShake > 0.15) {
+          ctx.globalAlpha = Math.min(1, m.fxIdleShake);
+          px(ctx, bx + 11, by + 5, 1, 3, '#94A3B8', s);
+          px(ctx, bx + 26, by + 5, 1, 3, '#94A3B8', s);
+          px(ctx, bx - 4, by + 4, 1, 2, '#CBD5E1', s);
+          ctx.globalAlpha = 1;
+        }
       }
-
-      // Pixel Heal FX & Toast Pop FX
-      if (m.healAura > 0) {
-        const f = Math.floor(sim.time * 12) % 2;
-        (f === 0 ? [[bx-3,by+8],[bx-1,by+3],[bx+18,by+3],[bx+25,by+8]] : [[bx-2,by+12],[bx+1,by+1],[bx+24,by+5],[bx+12,by+16]]).forEach(([sx, sy]) => {
-          px(ctx, sx, sy, 1, 1, '#4ADE80', s); px(ctx, sx + 1, sy - 1, 1, 1, '#DCFCE7', s);
-        });
-        [[bx+1, by+11], [bx+9, by+9], [bx+17, by+13], [bx+23, by+7]].forEach(([ax, ay], i) => {
-          const ph = (sim.time * 0.9 + i * 0.25) % 1; ctx.globalAlpha = Math.sin(ph * Math.PI);
-          const ry = ay - Math.round(ph * 9);
-          px(ctx, ax + 1, ry, 1, 3, '#22C55E', s); px(ctx, ax, ry + 1, 3, 1, '#22C55E', s); px(ctx, ax + 1, ry + 1, 1, 1, '#DCFCE7', s);
-        });
-        ctx.globalAlpha = 1;
-      }
-      if (m.fxLeftSlam > 0) { ctx.globalAlpha = m.fxLeftSlam; px(ctx, bx+22, by+13, 2, 1, '#F03329', s); px(ctx, bx+21, by+11, 2, 1, '#F2B800', s); ctx.globalAlpha = 1; }
-      if (m.fxDragSweat > 0) { const bob = Math.round(Math.sin(sim.time * 12)); px(ctx, bx+25, by+7+bob, 1, 2, '#60A5FA', s); }
-      if (m.fxSliderFwd > 0) { ctx.globalAlpha = Math.sin(m.fxSliderFwd * Math.PI); const sx = Math.round(m.fxSliderFwd * 3); px(ctx, bx-5+sx, by+9, 2, 1, '#F2B800', s); px(ctx, bx-4+sx, by+10, 2, 1, '#F2B800', s); px(ctx, bx-5+sx, by+11, 2, 1, '#F2B800', s); ctx.globalAlpha = 1; }
-      if (m.fxSliderBack > 0) { ctx.globalAlpha = Math.sin(m.fxSliderBack * Math.PI); const sx = Math.round(m.fxSliderBack * 3); px(ctx, bx+22-sx, by+1, 3, 1, '#24BD45', s); px(ctx, bx+21-sx, by+2, 1, 2, '#24BD45', s); ctx.globalAlpha = 1; }
-      if (m.fxIdleZzz > 0) { ctx.globalAlpha = Math.sin(m.fxIdleZzz * Math.PI); const zy = Math.round(m.fxIdleZzz * 4); px(ctx, bx+23, by+2-zy, 2, 1, '#64748B', s); px(ctx, bx+23, by+4-zy, 2, 1, '#64748B', s); ctx.globalAlpha = 1; }
       ctx.restore();
+    }
+
+    // ===== SWITCH ANIMATION FOREGROUND FX (non-masked electric lightning & pulse sparkles!) =====
+    if (!maskMode && m.switchFx.kind === 'transform') {
+      const p = m.switchFx.p;
+      if (p >= 0.08 && p < 0.20) {
+        // Subtle compact charge crackle sparks tightly around the compressed crouching cat
+        ctx.fillStyle = '#FEF08A'; ctx.fillRect(62, 134, 6, 2); ctx.fillRect(166, 136, 6, 2);
+        ctx.fillStyle = '#4ADE80'; ctx.fillRect(88, 122, 4, 2); ctx.fillRect(142, 152, 4, 2);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(114, 138, 8, 2);
+      } else if (p >= 0.20 && p < 0.62) {
+        // Full twin horizontal tapered White + Yellow + Green spindle lightning centered directly on the spinning cat!
+        const k = (p - 0.20) / 0.42;
+        const env = Math.pow(Math.sin(k * Math.PI), 0.50);
+        drawHorizontalSpindleLightning(ctx, env, p, 132);
+      } else if (p >= 0.62 && p < 0.74) {
+        // Crisp fading spark dots on touchdown
+        const k = 1 - (p - 0.62) / 0.12;
+        ctx.save(); ctx.globalAlpha = k;
+        ctx.fillStyle = '#4ADE80'; ctx.fillRect(28, 134, 6, 2); ctx.fillRect(216, 134, 6, 2);
+        ctx.fillStyle = '#FEF08A'; ctx.fillRect(46, 140, 4, 2); ctx.fillRect(202, 128, 4, 2);
+        ctx.restore();
+      }
+    } else if (!maskMode && m.switchFx.kind === 'pulse') {
+      drawSameSkinSwitchPulse(ctx, m.switchFx.p, s);
     }
 
     // ===== PIXEL STANDING BIPEDAL STRETCHING CAT (Idle ⑥ — Exact 1:1 B3-b Head & Outline Language!) =====
     if (m.standCat.visible) {
-      ctx.save(); ctx.globalAlpha = m.standCat.opacity;
+      ctx.save(); if (!maskMode) ctx.globalAlpha = m.standCat.opacity;
       const hx = 33 + Math.round(m.standCat.x * 0.22); // 11-wide head sits cleanly at hx..hx+10
       const st = Math.round(m.standCat.stretch * 2);   // 0..2 grid rows natural stretch elongation
       const hy = 17 - st;                              // head top y (chin row lands cleanly at 25-st)
 
       // Ground shadow under standing cat (aligned with empty toaster shadow at y=37)
-      px(ctx, hx + 1, 37, 9, 1, 'rgba(15,23,42,0.14)', s);
+      if (!maskMode) px(ctx, hx + 1, 37, 9, 1, 'rgba(15,23,42,0.14)', s);
 
       // Ringed Orange Tail curling up on left side (exact B3-b K outline + D tabby stripe!)
       drawGrid(ctx, [
         '.KKK..',
-        'KOOK..',
+        'KPPK..',
         'KDDK..',
         'KOOK..',
         '.KOOK.',
         '..KKK.',
-      ], { K, O, D }, hx - 3, 27, s);
+      ], { K, O, D, P: PT }, hx - 3, 27, s);
 
       // Properly K-outlined Raised Stretching Arms (\o/ reaching up outside the 11-wide head!)
       const armTopY = 14 - st * 2;
@@ -2390,32 +2685,32 @@
       ], { K, O, C }, hx, 33, s);
 
       // EXACT 1:1 B3-b NORMAL CAT HEAD (11x8 + ears, forehead stripes, cream bib, ZERO compression!)
-      px(ctx, hx + 1, hy, 2, 2, K, s); px(ctx, hx + 1, hy + 1, 1, 1, O, s);
-      px(ctx, hx + 8, hy, 2, 2, K, s); px(ctx, hx + 9, hy + 1, 1, 1, O, s);
+      px(ctx, hx + 1, hy, 2, 2, K, s); px(ctx, hx + 1, hy + 1, 1, 1, PT, s);
+      px(ctx, hx + 8, hy, 2, 2, K, s); px(ctx, hx + 9, hy + 1, 1, 1, PH, s);
       drawGrid(ctx, [
         '.KKKKKKKKK.',
-        'KOODODDOOOK',
-        'KOOOOOOOOOK',
-        'KOEEOOEEOOK',
-        'KOEEOOEEOOK',
+        'KPODODDHHHK',
+        'KOOOOOOOHHK',
+        'KOLLOORROOK',
+        'KOLLOORROOK',
         'KOOCCCCOOOK',
         '.KCCCCCCCK.',
         '..KKKKKKK..',
-      ], { K, O, D, C, E }, hx, hy + 1, s);
+      ], { K, O, D, C, P: PT, H: PH, L: EL, R: ER }, hx, hy + 1, s);
 
       // Face expression on exact B3-b head: cozy closed happy eyes + pink stretch yawn at peak!
       if (m.standCat.stretch > 0.42) {
         px(ctx, hx + 2, hy + 4, 2, 2, O, s); px(ctx, hx + 6, hy + 4, 2, 2, O, s);
         px(ctx, hx + 2, hy + 4, 2, 1, K, s); px(ctx, hx + 6, hy + 4, 2, 1, K, s);
-        px(ctx, hx + 5, hy + 6, 1, 1, D, s);
-        px(ctx, hx + 4, hy + 7, 3, 1, '#E87A7A', s);
+        px(ctx, hx + 5, hy + 6, 1, 1, N, s);
+        px(ctx, hx + 4, hy + 7, 3, 1, nc('#E87A7A'), s);
       } else {
         px(ctx, hx + 3, hy + 4, 1, 2, P, s); px(ctx, hx + 7, hy + 4, 1, 2, P, s);
-        px(ctx, hx + 5, hy + 6, 1, 1, D, s);
+        px(ctx, hx + 5, hy + 6, 1, 1, N, s);
       }
 
       // Golden pixel sparkle beside raised right paw
-      if (m.standCat.stretch > 0.35) {
+      if (m.standCat.stretch > 0.35 && !maskMode) {
         px(ctx, hx + 15, armTopY + 1, 1, 1, '#F2B800', s);
         px(ctx, hx + 14, armTopY + 2, 3, 1, '#FDE047', s);
         px(ctx, hx + 15, armTopY + 3, 1, 1, '#F2B800', s);
@@ -2425,39 +2720,40 @@
 
     // ===== PIXEL FOOD-TRUCK RV (Idle ⑦) =====
     if (m.truck.visible) {
-      ctx.save(); ctx.globalAlpha = m.truck.opacity;
+      ctx.save(); if (!maskMode) ctx.globalAlpha = m.truck.opacity;
       const tcx = 28 * s, tcy = 34 * s;
       ctx.translate(tcx + Math.round(m.truck.x * 0.25) * s, tcy);
       ctx.rotate((m.truck.rot * Math.PI) / 180);
       ctx.scale(m.truck.scale, m.truck.scale);
       ctx.translate(-tcx, -tcy);
       // Roof Signboard with crisp pixel toast emblem + lettering!
-      px(ctx, 16, 9, 24, 6, K, s); px(ctx, 17, 10, 22, 4, '#FFFBEB', s);
-      // Tiny 3-color toast pixel emblem + crisp "TOAST" sign bars on board
-      px(ctx, 18, 11, 2, 2, '#F03329', s); px(ctx, 21, 11, 2, 2, '#F2B800', s); px(ctx, 24, 11, 2, 2, '#24BD45', s);
-      ctx.fillStyle = '#9A3412'; ctx.font = '900 11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('吐司铺', 27 * s, 12.1 * s);
+      px(ctx, 16, 9, 24, 6, TK, s); px(ctx, 17, 10, 22, 4, nc('#FFFBEB'), s);
+      if (!maskMode) {
+        px(ctx, 18, 11, 2, 2, '#F03329', s); px(ctx, 21, 11, 2, 2, '#F2B800', s); px(ctx, 24, 11, 2, 2, '#24BD45', s);
+        ctx.fillStyle = '#9A3412'; ctx.font = '900 11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('吐司铺', 27 * s, 12.1 * s);
+      }
       // RV Body
       px(ctx, 9, 15, 38, 19, T, s); px(ctx, 10, 16, 36, 17, W, s);
-      px(ctx, 10, 29, 36, 4, G, s); px(ctx, 10, 28, 36, 1, '#F2B800', s);
+      px(ctx, 10, 29, 36, 4, G, s); px(ctx, 10, 28, 36, 1, nc('#F2B800'), s);
       // Cab Windshield
-      px(ctx, 38, 18, 7, 7, '#BAE6FD', s);
+      px(ctx, 38, 18, 7, 7, nc('#BAE6FD'), s);
       // Window + Cat Vendor with White Chef Hat inside!
-      px(ctx, 14, 20, 22, 8, '#334155', s);
+      px(ctx, 14, 20, 22, 8, nc('#334155'), s);
       px(ctx, 22, 20, 5, 1, W, s); // mini chef hat!
-      px(ctx, 21, 22, 7, 5, O, s); px(ctx, 21, 21, 2, 1, O, s); px(ctx, 26, 21, 2, 1, O, s);
+      px(ctx, 21, 22, 7, 5, O, s); px(ctx, 21, 21, 2, 1, PT, s); px(ctx, 26, 21, 2, 1, PH, s);
       px(ctx, 22, 25, 5, 2, C, s); px(ctx, 22, 23, 1, 1, K, s); px(ctx, 26, 23, 1, 1, K, s);
       // Prominent waving paw!
       px(ctx, 29, 22 + Math.round(m.truck.wave), 3, 3, K, s);
-      px(ctx, 29.5, 22.5 + Math.round(m.truck.wave), 2, 2, '#FFFFFF', s);
+      px(ctx, 29.5, 22.5 + Math.round(m.truck.wave), 2, 2, C, s);
       // 3 Color Toasts on counter
-      px(ctx, 15, 25, 3, 3, '#F03329', s); px(ctx, 18, 25, 3, 3, '#F2B800', s); px(ctx, 32, 25, 3, 3, '#24BD45', s);
+      px(ctx, 15, 25, 3, 3, nc('#F03329'), s); px(ctx, 18, 25, 3, 3, nc('#F2B800'), s); px(ctx, 32, 25, 3, 3, nc('#24BD45'), s);
       // Tri-Color Awning
-      px(ctx, 12, 17, 26, 3, W, s); px(ctx, 13, 17, 5, 3, '#F03329', s); px(ctx, 22, 17, 5, 3, '#F2B800', s); px(ctx, 31, 17, 5, 3, '#24BD45', s);
+      px(ctx, 12, 17, 26, 3, W, s); px(ctx, 13, 17, 5, 3, nc('#F03329'), s); px(ctx, 22, 17, 5, 3, nc('#F2B800'), s); px(ctx, 31, 17, 5, 3, nc('#24BD45'), s);
       // Wheels
-      px(ctx, 14, 32, 6, 6, '#1E293B', s); px(ctx, 16, 34, 2, 2, '#E2E8F0', s);
-      px(ctx, 37, 32, 6, 6, '#1E293B', s); px(ctx, 39, 34, 2, 2, '#E2E8F0', s);
+      px(ctx, 14, 32, 6, 6, nc('#1E293B'), s); px(ctx, 16, 34, 2, 2, nc('#E2E8F0'), s);
+      px(ctx, 37, 32, 6, 6, nc('#1E293B'), s); px(ctx, 39, 34, 2, 2, nc('#E2E8F0'), s);
       ctx.restore();
     }
 
@@ -2467,34 +2763,34 @@
       const scx = 24 * s, scy = 32 * s;
       ctx.translate(scx, scy); ctx.rotate((m.swap.wig * Math.PI) / 180); ctx.translate(-scx, -scy);
       // Power Cord Tail with metallic plug prongs!
-      px(ctx, 6, 27, 5, 1, '#334155', s); px(ctx, 6, 23, 1, 5, '#334155', s);
-      px(ctx, 5, 21, 3, 2, '#475569', s); px(ctx, 5, 19, 1, 2, '#94A3B8', s); px(ctx, 7, 19, 1, 2, '#94A3B8', s);
+      px(ctx, 6, 27, 5, 1, nc('#334155'), s); px(ctx, 6, 23, 1, 5, nc('#334155'), s);
+      px(ctx, 5, 21, 3, 2, nc('#475569'), s); px(ctx, 5, 19, 1, 2, nc('#94A3B8'), s); px(ctx, 7, 19, 1, 2, nc('#94A3B8'), s);
       // White rubber toaster feet
-      px(ctx, 13, 34, 3, 3, '#94A3B8', s); px(ctx, 25, 34, 3, 3, '#94A3B8', s);
+      px(ctx, 13, 34, 3, 3, nc('#94A3B8'), s); px(ctx, 25, 34, 3, 3, nc('#94A3B8'), s);
       // 3 Toasts with crisp brown pixel crusts popping out of Cat-Toaster Back!
       const py = Math.round(m.swap.popY * 0.2);
       [[14, 18, '#F03329'], [18, 19, '#F2B800'], [22, 20, '#24BD45']].forEach(([tx, ty, col]) => {
-        px(ctx, tx, ty + py, 5, 5, K, s); px(ctx, tx + 1, ty + 1 + py, 3, 4, col, s);
+        px(ctx, tx, ty + py, 5, 5, TK, s); px(ctx, tx + 1, ty + 1 + py, 3, 4, nc(col), s);
       });
-      // Orange Cat-Toaster Body + Cat Ears!
-      px(ctx, 12, 20, 3, 3, K, s); px(ctx, 13, 21, 2, 2, O, s);
-      px(ctx, 26, 20, 3, 3, K, s); px(ctx, 26, 21, 2, 2, O, s);
+      // Cat-Toaster Body + Cat Ears! (recolors with chosen cat coat!)
+      px(ctx, 12, 20, 3, 3, K, s); px(ctx, 13, 21, 2, 2, PT, s);
+      px(ctx, 26, 20, 3, 3, K, s); px(ctx, 26, 21, 2, 2, PH, s);
       px(ctx, 11, 23, 19, 11, K, s); px(ctx, 12, 24, 17, 9, O, s); px(ctx, 15, 25, 1, 3, D, s); px(ctx, 18, 25, 1, 3, D, s); px(ctx, 14, 31, 13, 2, C, s);
       // White Toaster Head!
       px(ctx, 28, 22, 11, 10, T, s); px(ctx, 29, 23, 9, 8, W, s);
-      px(ctx, 31, 24, 5, 1, '#334155', s);
+      px(ctx, 31, 24, 5, 1, nc('#334155'), s);
       px(ctx, 31, 26, 1, 2, P, s); px(ctx, 35, 26, 1, 2, P, s);
-      px(ctx, 30, 29, 1, 1, '#F03329', s); px(ctx, 32, 29, 1, 1, '#F2B800', s); px(ctx, 34, 29, 1, 1, '#24BD45', s);
+      px(ctx, 30, 29, 1, 1, nc('#F03329'), s); px(ctx, 32, 29, 1, 1, nc('#F2B800'), s); px(ctx, 34, 29, 1, 1, nc('#24BD45'), s);
       ctx.restore();
     }
-    if (m.swap.flash > 0.1) {
+    if (m.swap.flash > 0.1 && !maskMode) {
       ctx.save(); ctx.globalAlpha = m.swap.flash * 0.7;
       px(ctx, 14, 18, 22, 18, '#FEF08A', s);
       ctx.restore();
     }
 
     // ===== 5 OBSIDIAN PRISM AI MASCOTS ON PIXEL CANVAS (Idle ⑫-⑯) =====
-    if (m.collab.kind) {
+    if (m.collab.kind && !maskMode) {
       ctx.save(); ctx.globalAlpha = m.collab.opacity;
       const gx = 198 + m.collab.x, gy = 148 + m.collab.y;
       const k = m.collab.kind, act = m.collab.action > 0;
@@ -2531,7 +2827,7 @@
     }
 
     // ===== FOREGROUND HUD OVERLAYS (MC SHIFT / ZELDA TRIFORCE / "?" — NEVER OCCLUDED!) =====
-    if (m.mc.visible && m.mc.shiftBadge > 0.1) {
+    if (m.mc.visible && m.mc.shiftBadge > 0.1 && !maskMode) {
       ctx.save(); ctx.globalAlpha = m.mc.shiftBadge;
       ctx.fillStyle = '#0F172A'; ctx.fillRect(6, 14, 66, 24);
       ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2.2; ctx.strokeRect(6, 14, 66, 24);
@@ -2539,7 +2835,7 @@
       ctx.fillText('⇧ SHIFT', 39, 26);
       ctx.restore();
     }
-    if (m.zelda.visible && m.zelda.triforceOp > 0.01) {
+    if (m.zelda.visible && m.zelda.triforceOp > 0.01 && !maskMode) {
       ctx.save(); ctx.globalAlpha = m.zelda.triforceOp;
       const ty = 3 + Math.round(Math.sin(sim.time * 8) * 0.6);
       // Soft golden halo + crisp Pixel Triforce in pure open sky on upper-right!
@@ -2558,7 +2854,7 @@
       ctx.fillText('⏪', 250, (ty + 3.5) * s);
       ctx.restore();
     }
-    if (m.zelda.visible && m.zelda.qMark > 0.1) {
+    if (m.zelda.visible && m.zelda.qMark > 0.1 && !maskMode) {
       ctx.save(); ctx.globalAlpha = m.zelda.qMark;
       ctx.font = '900 22px sans-serif'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4;
       ctx.strokeText('??', 142, 74); ctx.fillStyle = '#F03329'; ctx.fillText('??', 142, 74);
@@ -2567,20 +2863,20 @@
 
     // ===== PIXEL MIRROR (Idle ⑤) =====
     if (m.mirror.visible && m.mirror.opacity > 0.01) {
-      ctx.save(); ctx.globalAlpha = m.mirror.opacity;
+      ctx.save(); if (!maskMode) ctx.globalAlpha = m.mirror.opacity;
       const mx = 42, my = 21 + Math.round(m.mirror.y * 0.16);
-      px(ctx, mx, 37, 8, 1, 'rgba(15,23,42,0.16)', s);
-      px(ctx, mx + 8, my + 8, 2, 7, '#5A3219', s); px(ctx, mx, my, 8, 15, '#5A3219', s);
-      px(ctx, mx + 1, my + 1, 6, 13, '#D4955A', s); px(ctx, mx + 2, my + 2, 4, 11, '#BAE6FD', s);
+      if (!maskMode) px(ctx, mx, 37, 8, 1, 'rgba(15,23,42,0.16)', s);
+      px(ctx, mx + 8, my + 8, 2, 7, TK, s); px(ctx, mx, my, 8, 15, TK, s);
+      px(ctx, mx + 1, my + 1, 6, 13, nc('#D4955A'), s); px(ctx, mx + 2, my + 2, 4, 11, nc('#BAE6FD'), s);
       const refY = my + 6 + (m.mirror.angryRef ? -1 : 0);
-      px(ctx, mx + 2, refY, 4, 4, O, s); px(ctx, mx + 2, refY - 1, 1, 1, O, s); px(ctx, mx + 5, refY - 1, 1, 1, O, s);
+      px(ctx, mx + 2, refY, 4, 4, O, s); px(ctx, mx + 2, refY - 1, 1, 1, PT, s); px(ctx, mx + 5, refY - 1, 1, 1, PH, s);
       px(ctx, mx + 2, refY + 3, 3, 1, C, s); px(ctx, mx + 2, refY + 2, 1, 1, P, s); px(ctx, mx + 4, refY + 2, 1, 1, P, s);
-      px(ctx, mx + 1, my + 15, 2, 1, '#5A3219', s); px(ctx, mx + 5, my + 15, 2, 1, '#5A3219', s);
+      px(ctx, mx + 1, my + 15, 2, 1, TK, s); px(ctx, mx + 5, my + 15, 2, 1, TK, s);
       ctx.restore();
     }
 
     // ===== GOJO PIXEL SPEECH BUBBLE =====
-    if (m.gojo.bubbleOp > 0.05) {
+    if (m.gojo.bubbleOp > 0.05 && !maskMode) {
       ctx.save(); ctx.globalAlpha = m.gojo.bubbleOp;
       const txt = '领域展开 · 无量空处！';
       ctx.font = '900 16px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
@@ -2593,7 +2889,7 @@
     }
 
     // ===== BIGGER, BOLDER PIXEL FIGHT BUBBLES =====
-    if (m.fxFightBubbles) {
+    if (m.fxFightBubbles && !maskMode) {
       const period = 1.65;
       for (let b = 0; b < 2; b++) {
         const raw = (sim.stressElapsed + b * (period * 0.5)) / period;
@@ -2637,6 +2933,7 @@
     sim.blinkProg = blinkProg;
     sim.popAnim = { color: null, t: 99 };
     sim.sliderAnim = { dir: 0, t: 99 };
+    sim.switchAnim = { kind: null, t: 99 };
     sim.idleRoutine = { type: null, t: 99 };
 
     let computedTime = timeSec !== null ? timeSec : (1.2 + progress * 3);
@@ -2656,6 +2953,12 @@
     } else if (action === 'sliderNext' || action === 'sliderPrev') {
       sim.sliderAnim = { dir: action === 'sliderNext' ? 1 : -1, t: 0.33 * progress };
       computedTime = timeSec !== null ? timeSec : 0.33 * progress;
+    } else if (action === 'switchTransform') {
+      sim.switchAnim = { kind: 'transform', t: 0.42 * progress };
+      computedTime = timeSec !== null ? timeSec : 0.42 * progress;
+    } else if (action === 'switchPulse') {
+      sim.switchAnim = { kind: 'pulse', t: 0.33 * progress };
+      computedTime = timeSec !== null ? timeSec : 0.33 * progress;
     } else if (state === 'leftHold') {
       computedStress = stressElapsed !== null ? stressElapsed : 1.65 * progress;
       computedTime = timeSec !== null ? timeSec : 1.65 * progress;
@@ -2665,9 +2968,68 @@
     sim.stressElapsed = computedStress;
 
     const m = computeMotion();
+    window.__lastExportMotion = m;
     updateA1b(m);
-    renderB3b(m);
+    renderB3b(m, false);
     return { state, idle, action, sliderGroup: sim.sliderGroup, progress, time: sim.time, ok: true };
+  };
+
+  // Capture Group B Pixel PNG (290*scale x 215*scale) + discrete snapped Semantic Part Mask PNG (R = id * 24, A = id>0 ? 255 : 0)
+  const __expMaskB = document.createElement('canvas');
+  window.__captureB3bWithMask = function (scale = 1) {
+    const w = Math.round(290 * scale), h = Math.round(215 * scale);
+    if (__expCanvasB.width !== w || __expCanvasB.height !== h) { __expCanvasB.width = w; __expCanvasB.height = h; }
+    if (__expMaskB.width !== w || __expMaskB.height !== h) { __expMaskB.width = w; __expMaskB.height = h; }
+
+    // 1) Color frame (already rendered by __setExportFrame)
+    const cB = __expCanvasB.getContext('2d');
+    cB.clearRect(0, 0, w, h);
+    cB.imageSmoothingEnabled = false;
+    cB.drawImage(canvasB, 0, 0, w, h);
+    const b3b = __expCanvasB.toDataURL('image/png').split(',')[1];
+
+    // 2) Semantic mask pass on canvasB -> snap every pixel to exact discrete ID (0..10)
+    const m = window.__lastExportMotion || computeMotion();
+    renderB3b(m, true);
+    const cM = __expMaskB.getContext('2d');
+    cM.clearRect(0, 0, w, h);
+    cM.imageSmoothingEnabled = false;
+    cM.drawImage(canvasB, 0, 0, w, h);
+    const imgData = cM.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i + 3];
+      if (a < 96) {
+        d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; d[i + 3] = 0;
+        continue;
+      }
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const mx = Math.max(r, g, b);
+      if (mx < 64) {
+        // Occluder (non-cat toaster/props/FX) -> transparent ID 0
+        d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; d[i + 3] = 0;
+        continue;
+      }
+      // Normalize hue direction so rotated anti-aliased edge pixels still map to their exact part ID
+      const nr = (r * 255) / mx, ng = (g * 255) / mx, nb = (b * 255) / mx;
+      let bestId = 0, bestDist = 1e9;
+      for (let k = 0; k < MASK_ID_RGB.length; k++) {
+        const ref = MASK_ID_RGB[k];
+        const dr = nr - ref[0], dg = ng - ref[1], db = nb - ref[2];
+        const dist = dr * dr + dg * dg + db * db;
+        if (dist < bestDist) { bestDist = dist; bestId = k + 1; }
+      }
+      d[i] = bestId * 24;
+      d[i + 1] = 0;
+      d[i + 2] = 0;
+      d[i + 3] = 255;
+    }
+    cM.putImageData(imgData, 0, 0);
+    const mask = __expMaskB.toDataURL('image/png').split(',')[1];
+
+    // Restore visual canvasB back to color mode
+    renderB3b(m, false);
+    return { b3b, mask, width: w, height: h };
   };
 
   window.__setPreviewState = function ({ state = 'normal', idle = null, progress = 0.5 } = {}) {

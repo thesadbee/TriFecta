@@ -25,6 +25,10 @@ public struct PetClipDescriptor: Equatable, Sendable {
   public let frameCount: Int
   public let fallback: String
   public let source: PetClipSource
+  /// 可选：与切片逐帧对齐的语义分色遮罩 APNG（供 B 组模块化毛色/瞳孔换肤）
+  public let maskSource: PetClipSource?
+  /// 可选：中英变身动画（switch_transform）在峰值闪电处的换色切换帧索引
+  public let swapFrameIndex: Int?
 
   public init(
     id: String,
@@ -33,7 +37,9 @@ public struct PetClipDescriptor: Equatable, Sendable {
     fps: Double,
     frameCount: Int,
     fallback: String = "normal",
-    source: PetClipSource
+    source: PetClipSource,
+    maskSource: PetClipSource? = nil,
+    swapFrameIndex: Int? = nil
   ) {
     self.id = id
     self.category = category
@@ -42,20 +48,24 @@ public struct PetClipDescriptor: Equatable, Sendable {
     self.frameCount = frameCount
     self.fallback = fallback
     self.source = source
+    self.maskSource = maskSource
+    self.swapFrameIndex = swapFrameIndex
   }
 }
 
 public struct PetSkinDescriptor: Identifiable, Equatable, Sendable {
   public let id: String
-  /// 分组标签：内置为「B 组」「A 组」，自定义导入依次为「C 组」「D 组」「E 组」……
+  /// 分组标签：内置为「B 组」（v1.2.0 起隐藏 A 组作后续彩蛋），自定义导入依次为「C 组」「D 组」「E 组」……
   public let groupLabel: String
   public let displayName: String
   public let note: String
   public let interpolation: PetInterpolation
   public let isBuiltIn: Bool
+  public let supportsModularRecolor: Bool
   public let rootDir: URL
   public let previewImageURL: URL?
   public let staticShortcuts: [String: URL]
+  public let staticMasks: [String: URL]
   public let clips: [String: PetClipDescriptor]
   public let idlePool: [String]
 
@@ -66,9 +76,11 @@ public struct PetSkinDescriptor: Identifiable, Equatable, Sendable {
     note: String,
     interpolation: PetInterpolation,
     isBuiltIn: Bool,
+    supportsModularRecolor: Bool = false,
     rootDir: URL,
     previewImageURL: URL?,
     staticShortcuts: [String: URL],
+    staticMasks: [String: URL] = [:],
     clips: [String: PetClipDescriptor],
     idlePool: [String]
   ) {
@@ -78,9 +90,11 @@ public struct PetSkinDescriptor: Identifiable, Equatable, Sendable {
     self.note = note
     self.interpolation = interpolation
     self.isBuiltIn = isBuiltIn
+    self.supportsModularRecolor = supportsModularRecolor
     self.rootDir = rootDir
     self.previewImageURL = previewImageURL
     self.staticShortcuts = staticShortcuts
+    self.staticMasks = staticMasks
     self.clips = clips
     self.idlePool = idlePool
   }
@@ -104,14 +118,17 @@ public enum PetSkinImportError: LocalizedError, Equatable {
 }
 
 public enum PetSkinCatalog {
-  /// 内置皮肤 ID（固定顺序：B 组默认在前，A 组次之）
-  public static let builtInOrder = [PetConfig.defaultSkinId, PetConfig.smoothSkinId]
+  /// 内置皮肤 ID：v1.2.0 仅展示 B 组像素风；A 组（PetConfig.smoothSkinId）素材暂留仓库中隐藏，后续可作彩蛋开启
+  public static let builtInOrder = [PetConfig.defaultSkinId /* , PetConfig.smoothSkinId */]
+  /// 保留的内置 ID（自定义皮肤导入时仍避开这些保留 ID）
+  public static let reservedBuiltInIDs: Set<String> = [PetConfig.defaultSkinId, PetConfig.smoothSkinId]
 
   /// 全部可自动识别的标准切片 ID（无 manifest.json 时按目录/文件名自动匹配）
   public static let recognizedClipIDs: Set<String> = [
     "normal", "normal_yellow", "normal_green",
     "leftDown", "leftHold", "rightDown", "drag",
     "pop_red", "pop_yellow", "pop_green", "slider_next", "slider_prev",
+    "switch_transform", "switch_pulse",
     "top", "bottom", "left", "right", "leftTop", "leftBottom", "rightTop", "rightBottom",
     "time0601", "time0901", "time1201", "time1401", "time1901",
   ]
@@ -152,6 +169,8 @@ public enum PetSkinCatalog {
 
     for skinId in orderedIds {
       guard let rawSkin = manifest.skins[skinId] else { continue }
+      // v1.2.0: 隐藏标记为 hidden 的内置皮肤（例如暂存作彩蛋的 a1b_smooth）
+      if rawSkin.hidden == true || skinId == PetConfig.smoothSkinId { continue }
       let groupLabel = rawSkin.groupBadge ?? (skinId == PetConfig.defaultSkinId ? "B 组" : "A 组")
       let interp = PetInterpolation(rawValue: rawSkin.interpolation ?? "linear") ?? .linear
 
@@ -160,6 +179,14 @@ public enum PetSkinCatalog {
         let u = dir.appendingPathComponent(rel)
         if FileManager.default.fileExists(atPath: u.path) {
           statics[k] = u
+        }
+      }
+
+      var staticMasks: [String: URL] = [:]
+      for (k, rel) in (rawSkin.staticMasks ?? [:]) {
+        let u = dir.appendingPathComponent(rel)
+        if FileManager.default.fileExists(atPath: u.path) {
+          staticMasks[k] = u
         }
       }
 
@@ -172,6 +199,7 @@ public enum PetSkinCatalog {
 
       let idlePool = defaultIdlePool.filter { clips[$0] != nil }
       let preview = statics["normal"] ?? firstPreviewURL(in: clips)
+      let modular = (rawSkin.modularMask == true) || !staticMasks.isEmpty
       skins.append(PetSkinDescriptor(
         id: skinId,
         groupLabel: groupLabel,
@@ -179,9 +207,11 @@ public enum PetSkinCatalog {
         note: rawSkin.note ?? "",
         interpolation: interp,
         isBuiltIn: true,
+        supportsModularRecolor: modular,
         rootDir: dir,
         previewImageURL: preview,
         staticShortcuts: statics,
+        staticMasks: staticMasks,
         clips: clips,
         idlePool: idlePool
       ))
@@ -206,7 +236,7 @@ public enum PetSkinCatalog {
       var isDir: ObjCBool = false
       guard fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else { continue }
       let id = url.lastPathComponent
-      guard !builtInOrder.contains(id) else { continue }
+      guard !reservedBuiltInIDs.contains(id) else { continue }
       dirsById[id] = url
     }
 
@@ -494,6 +524,13 @@ public enum PetSkinCatalog {
     let fps = raw.fps ?? defaultFPS(for: clipId)
     let fallback = raw.fallback ?? "normal"
 
+    var maskSrc: PetClipSource? = nil
+    if let maskRel = raw.maskFile,
+       let maskURL = safeResolve(relative: maskRel, under: baseDir),
+       fm.fileExists(atPath: maskURL.path) {
+      maskSrc = .animatedFile(maskURL, cropHeight: nil)
+    }
+
     if let animRel = raw.animatedFile,
        let url = safeResolve(relative: animRel, under: baseDir),
        fm.fileExists(atPath: url.path) {
@@ -508,7 +545,9 @@ public enum PetSkinCatalog {
         fps: fps,
         frameCount: count,
         fallback: fallback,
-        source: .animatedFile(url, cropHeight: cropH)
+        source: .animatedFile(url, cropHeight: cropH),
+        maskSource: maskSrc,
+        swapFrameIndex: raw.swapFrameIndex
       )
     }
 
@@ -566,7 +605,7 @@ public enum PetSkinCatalog {
 
   private static func defaultCategory(for clipId: String) -> String {
     if clipId.hasPrefix("idle_") { return "idle" }
-    if clipId.hasPrefix("pop_") || clipId.hasPrefix("slider_") { return "ime" }
+    if clipId.hasPrefix("pop_") || clipId.hasPrefix("slider_") || clipId.hasPrefix("switch_") { return "ime" }
     if clipId.hasPrefix("time") { return "time" }
     if ["top", "bottom", "left", "right", "leftTop", "leftBottom", "rightTop", "rightBottom"].contains(clipId) {
       return "edge"
@@ -575,14 +614,17 @@ public enum PetSkinCatalog {
   }
 
   private static func defaultLoop(for clipId: String) -> Bool {
-    if clipId == "leftDown" || clipId.hasPrefix("pop_") || clipId.hasPrefix("slider_") || clipId.hasPrefix("idle_") {
+    if clipId == "leftDown" || clipId.hasPrefix("pop_") || clipId.hasPrefix("slider_") || clipId.hasPrefix("switch_") || clipId.hasPrefix("idle_") {
       return false
     }
     return true
   }
 
   private static func defaultFPS(for clipId: String) -> Double {
-    if clipId == "leftDown" || clipId.hasPrefix("pop_") || clipId.hasPrefix("slider_") {
+    if clipId.hasPrefix("switch_") || clipId.hasPrefix("pop_") || clipId.hasPrefix("slider_") {
+      return 24
+    }
+    if clipId == "leftDown" {
       return 15
     }
     return 12
@@ -634,9 +676,9 @@ public enum PetSkinCatalog {
 
   private static func makeUniqueSkinId(base: String, in dir: URL) -> String {
     let fm = FileManager.default
-    var candidate = builtInOrder.contains(base) ? "\(base)_custom" : base
+    var candidate = reservedBuiltInIDs.contains(base) ? "\(base)_custom" : base
     var suffix = 2
-    while fm.fileExists(atPath: dir.appendingPathComponent(candidate).path) || builtInOrder.contains(candidate) {
+    while fm.fileExists(atPath: dir.appendingPathComponent(candidate).path) || reservedBuiltInIDs.contains(candidate) {
       candidate = "\(base)_\(suffix)"
       suffix += 1
     }
@@ -696,7 +738,10 @@ private struct RawPackedSkin: Decodable {
   let displayName: String?
   let interpolation: String?
   let note: String?
+  let hidden: Bool?
+  let modularMask: Bool?
   let staticShortcuts: [String: String]?
+  let staticMasks: [String: String]?
   let clips: [String: RawPackedClip]
 }
 
@@ -717,6 +762,8 @@ private struct RawPackedClip: Decodable {
   let frameCount: Int?
   let fallback: String?
   let animatedFile: String?
+  let maskFile: String?
+  let swapFrameIndex: Int?
   let format: String?
   let sourcePixelHeight: Int?
   let frames: [String]?

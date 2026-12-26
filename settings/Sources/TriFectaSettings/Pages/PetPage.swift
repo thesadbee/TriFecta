@@ -18,6 +18,15 @@ struct PetPage: View {
   @State private var copiedPrompt = false
   @State private var showingPromptSheet = false
   @State private var skinPendingDelete: PetSkinDescriptor?
+  @State private var editingEnglishAppearance = false
+
+  private var activeSkin: PetSkinDescriptor? {
+    skins.first(where: { $0.id == config.skinId }) ?? skins.first
+  }
+
+  private var editingAppearance: CatAppearance {
+    editingEnglishAppearance ? config.enAppearance : config.zhAppearance
+  }
 
   private let gridColumns = [
     GridItem(.flexible(), spacing: 12),
@@ -54,14 +63,14 @@ struct PetPage: View {
         }
       }
 
-      // 2. 皮肤候选区（内置 B 组像素默认、A 组流畅，自定义依次显示为 C 组、D 组……）
+      // 2. 皮肤候选区（v1.2.0 起默认 B 组像素风 + 自定义 C 组、D 组……；旧 A 组已隐藏留作后续彩蛋）
       SettingCard {
         VStack(alignment: .leading, spacing: 12) {
           HStack {
             VStack(alignment: .leading, spacing: 2) {
-              Text("动画皮肤（共 \(skins.count) 组）")
+              Text("动画模板（共 \(skins.count) 组）")
                 .font(.system(size: 13, weight: .semibold))
-              Text("默认启用 B 组彩线像素风，可随时切换 A 组或导入自定义 C 组、D 组……")
+              Text("内置 B 组模块化像素吐司猫，可导入自定义 ZIP 动画包（依次显示为 C 组、D 组……）")
                 .font(.system(size: 11))
                 .foregroundColor(.secondary)
             }
@@ -89,6 +98,11 @@ struct PetPage: View {
           }
         }
         .padding(14)
+      }
+
+      // 2b. 模块化猫猫换肤工坊（仅 B 组像素风启用：毛色皮肤 × 瞳孔颜色自由混搭，中/英文状态独立配色）
+      if let modularSkin = activeSkin, modularSkin.supportsModularRecolor {
+        modularAppearanceCard(for: modularSkin)
       }
 
       // 3. 尺寸缩放与光标距离
@@ -265,11 +279,12 @@ struct PetPage: View {
 
         SettingRow(
           "动作试玩预览",
-          subtitle: "立即让桌宠演示一次动作，切换皮肤后可快速检查效果",
+          subtitle: "立即让桌宠演示一次动作，切换皮肤或中/英配色后可快速检查效果",
           icon: "play.circle",
           divider: false
         ) {
           HStack(spacing: 6) {
+            Button("中/英切换") { triggerPreview("previewLangSwitch") }
             Button("红吐司") { triggerPreview("pop_red") }
             Button("黄吐司") { triggerPreview("pop_yellow") }
             Button("绿吐司") { triggerPreview("pop_green") }
@@ -298,6 +313,11 @@ struct PetPage: View {
     .onAppear {
       reloadSkinsAndConfig()
     }
+    .onChange(of: state.showingOnboarding) { isShowing in
+      if !isShowing {
+        reloadSkinsAndConfig()
+      }
+    }
     .sheet(isPresented: $showingPromptSheet) {
       PromptPreviewSheet(
         prompt: PetSkinPrompt.template,
@@ -321,6 +341,244 @@ struct PetPage: View {
   }
 
   // MARK: - Subviews
+
+  private func modularAppearanceCard(for skin: PetSkinDescriptor) -> some View {
+    let sameAppearance = (config.zhAppearance == config.enAppearance)
+    return SettingCard {
+      VStack(alignment: .leading, spacing: 14) {
+        HStack(alignment: .top) {
+          VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+              Image(systemName: "swatchpalette.fill")
+                .foregroundColor(theme.accent)
+              Text("模块化猫猫换肤（中 / 英文独立配色）")
+                .font(.system(size: 13, weight: .semibold))
+            }
+            Text("基于单一像素动画骨架实时着色（零额外功耗）：可为中文与英文分别搭配毛色与瞳孔；按 Shift 切换时将触发\(sameAppearance ? "星芒快切提示" : "轴向旋转白黄绿闪电变身")")
+              .font(.system(size: 11))
+              .foregroundColor(.secondary)
+          }
+          Spacer()
+          HStack(spacing: 6) {
+            Button("预览切换") {
+              triggerPreview("previewLangSwitch")
+            }
+            .disabled(!config.enabled)
+            Button("恢复默认") {
+              config.zhAppearance = .defaultChinese
+              config.enAppearance = .defaultEnglish
+              applyConfigChange()
+              showBanner("已恢复默认配色：中文经典橘猫 / 英文英短蓝猫")
+            }
+            .disabled(config.zhAppearance == .defaultChinese && config.enAppearance == .defaultEnglish)
+          }
+        }
+
+        // 中文 / 英文双预览卡片（点选即切换当前编辑目标，并让桌面小宠物同步切到对应语言色预览）
+        HStack(spacing: 12) {
+          languageAppearancePreviewCard(
+            title: "中文状态",
+            badge: "中",
+            skin: skin,
+            appearance: config.zhAppearance,
+            selected: !editingEnglishAppearance
+          ) {
+            editingEnglishAppearance = false
+            triggerPreview("setLangZH")
+          }
+
+          Image(systemName: sameAppearance ? "sparkles" : "bolt.fill")
+            .font(.system(size: 15, weight: .bold))
+            .foregroundColor(sameAppearance ? .cyan : .yellow)
+            .help(sameAppearance ? "当前中英文同色：切换时触发星芒快切动画" : "当前中英文异色：切换时触发白黄绿闪电变身")
+
+          languageAppearancePreviewCard(
+            title: "英文状态",
+            badge: "EN",
+            skin: skin,
+            appearance: config.enAppearance,
+            selected: editingEnglishAppearance
+          ) {
+            editingEnglishAppearance = true
+            triggerPreview("setLangEN")
+          }
+        }
+
+        Divider()
+
+        // 毛色皮肤网格（9 套）
+        VStack(alignment: .leading, spacing: 8) {
+          Text("为「\(editingEnglishAppearance ? "英文" : "中文")状态」选择猫猫毛色（共 \(PetModularCatalog.coats.count) 套）")
+            .font(.system(size: 12, weight: .semibold))
+          LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            ForEach(PetModularCatalog.coats) { coat in
+              let isPicked = editingAppearance.coatId == coat.id
+              Button {
+                updateEditingAppearance { $0.coatId = coat.id }
+              } label: {
+                HStack(spacing: 7) {
+                  HStack(spacing: 2) {
+                    ForEach(Array(coat.swatchColors.enumerated()), id: \.offset) { _, rgb in
+                      Circle()
+                        .fill(Color(red: Double(rgb.r) / 255, green: Double(rgb.g) / 255, blue: Double(rgb.b) / 255))
+                        .frame(width: 9, height: 9)
+                        .overlay(Circle().stroke(Color.primary.opacity(0.22), lineWidth: 0.5))
+                    }
+                  }
+                  VStack(alignment: .leading, spacing: 1) {
+                    Text(coat.name)
+                      .font(.system(size: 11.5, weight: isPicked ? .semibold : .medium))
+                      .foregroundColor(.primary)
+                      .lineLimit(1)
+                    Text(coat.subtitle)
+                      .font(.system(size: 9.5))
+                      .foregroundColor(.secondary)
+                      .lineLimit(1)
+                  }
+                  Spacer(minLength: 0)
+                  if isPicked {
+                    Image(systemName: "checkmark.circle.fill")
+                      .font(.system(size: 12))
+                      .foregroundColor(theme.accent)
+                  }
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 7)
+                .background(
+                  RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(isPicked ? theme.accent.opacity(0.12) : Color.primary.opacity(0.035))
+                )
+                .overlay(
+                  RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(isPicked ? theme.accent : Color.primary.opacity(0.08), lineWidth: isPicked ? 1.5 : 1)
+                )
+              }
+              .buttonStyle(.plain)
+            }
+          }
+        }
+
+        // 瞳孔颜色网格（6 套，含异瞳）
+        VStack(alignment: .leading, spacing: 8) {
+          Text("为「\(editingEnglishAppearance ? "英文" : "中文")状态」选择瞳孔颜色（共 \(PetModularCatalog.eyes.count) 套）")
+            .font(.system(size: 12, weight: .semibold))
+          LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            ForEach(PetModularCatalog.eyes) { eye in
+              let isPicked = editingAppearance.eyeId == eye.id
+              Button {
+                updateEditingAppearance { $0.eyeId = eye.id }
+              } label: {
+                HStack(spacing: 6) {
+                  HStack(spacing: 2) {
+                    Circle()
+                      .fill(Color(red: Double(eye.leftIris.r) / 255, green: Double(eye.leftIris.g) / 255, blue: Double(eye.leftIris.b) / 255))
+                      .frame(width: 10, height: 10)
+                      .overlay(Circle().stroke(Color.primary.opacity(0.25), lineWidth: 0.6))
+                    Circle()
+                      .fill(Color(red: Double(eye.rightIris.r) / 255, green: Double(eye.rightIris.g) / 255, blue: Double(eye.rightIris.b) / 255))
+                      .frame(width: 10, height: 10)
+                      .overlay(Circle().stroke(Color.primary.opacity(0.25), lineWidth: 0.6))
+                  }
+                  Text(eye.name)
+                    .font(.system(size: 11.5, weight: isPicked ? .semibold : .regular))
+                    .foregroundColor(.primary)
+                    .lineLimit(1)
+                  Spacer(minLength: 0)
+                  if isPicked {
+                    Image(systemName: "checkmark.circle.fill")
+                      .font(.system(size: 12))
+                      .foregroundColor(theme.accent)
+                  }
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 6)
+                .background(
+                  RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(isPicked ? theme.accent.opacity(0.12) : Color.primary.opacity(0.035))
+                )
+                .overlay(
+                  RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(isPicked ? theme.accent : Color.primary.opacity(0.08), lineWidth: isPicked ? 1.5 : 1)
+                )
+              }
+              .buttonStyle(.plain)
+            }
+          }
+        }
+      }
+      .padding(14)
+    }
+  }
+
+  private func languageAppearancePreviewCard(
+    title: String,
+    badge: String,
+    skin: PetSkinDescriptor,
+    appearance: CatAppearance,
+    selected: Bool,
+    onTap: @escaping () -> Void
+  ) -> some View {
+    let coat = PetModularCatalog.coat(for: appearance.coatId)
+    let eye = PetModularCatalog.eye(for: appearance.eyeId)
+    return Button(action: onTap) {
+      HStack(spacing: 10) {
+        ZStack {
+          RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(Color.primary.opacity(0.05))
+          if let cg = PetModularRecolorer.renderPreview(skin: skin, appearance: appearance) {
+            Image(decorative: cg, scale: 1.0)
+              .interpolation(.none)
+              .resizable()
+              .aspectRatio(contentMode: .fit)
+              .padding(4)
+          }
+        }
+        .frame(width: 78, height: 58)
+
+        VStack(alignment: .leading, spacing: 3) {
+          HStack(spacing: 5) {
+            Text(badge)
+              .font(.system(size: 9.5, weight: .bold))
+              .padding(.horizontal, 5)
+              .padding(.vertical, 1.5)
+              .background(Capsule().fill(selected ? theme.accent : Color.primary.opacity(0.12)))
+              .foregroundColor(selected ? .white : .primary)
+            Text(title)
+              .font(.system(size: 12, weight: .semibold))
+              .foregroundColor(.primary)
+          }
+          Text("\(coat.name) · \(eye.name)")
+            .font(.system(size: 11))
+            .foregroundColor(.secondary)
+            .lineLimit(1)
+          Text(selected ? "正在编辑此状态" : "点击切换编辑")
+            .font(.system(size: 10))
+            .foregroundColor(selected ? theme.accent : .secondary)
+        }
+        Spacer(minLength: 0)
+      }
+      .padding(9)
+      .background(
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+          .fill(selected ? theme.accent.opacity(0.08) : theme.card)
+      )
+      .overlay(
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+          .stroke(selected ? theme.accent : Color.primary.opacity(0.10), lineWidth: selected ? 1.8 : 1)
+      )
+    }
+    .buttonStyle(.plain)
+  }
+
+  private func updateEditingAppearance(_ mutate: (inout CatAppearance) -> Void) {
+    if editingEnglishAppearance {
+      mutate(&config.enAppearance)
+    } else {
+      mutate(&config.zhAppearance)
+    }
+    applyConfigChange()
+    triggerPreview(editingEnglishAppearance ? "setLangEN" : "setLangZH")
+  }
 
   private func skinCard(_ skin: PetSkinDescriptor) -> some View {
     let selected = config.skinId == skin.id

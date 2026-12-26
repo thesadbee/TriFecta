@@ -148,6 +148,49 @@ struct InputPage: View {
           }
         }
       }
+
+      // 模糊拼音（Rime 原生 speller/algebra，默认开启平翘舌与前后鼻音）
+      SettingCard {
+        SettingRow("模糊拼音",
+                   subtitle: "基于 Rime 原生拼写运算，默认开启平翘舌（z/zh、c/ch、s/sh）与前后鼻音（an/ang、en/eng、in/ing）",
+                   icon: "waveform",
+                   divider: state.fuzzyPinyin.enabled) {
+          Toggle("", isOn: Binding(
+            get: { state.fuzzyPinyin.enabled },
+            set: { newVal in
+              state.fuzzyPinyin.enabled = newVal
+              if newVal && !state.fuzzyPinyin.hasAnyGroupEnabled {
+                state.fuzzyPinyin.zhZ = true
+                state.fuzzyPinyin.anAng = true
+                state.fuzzyPinyin.enEng = true
+              }
+            }
+          ))
+          .toggleStyle(.switch)
+          .labelsHidden()
+        }
+
+        if state.fuzzyPinyin.enabled {
+          VStack(alignment: .leading, spacing: 10) {
+            Text("可按口音习惯自由勾选需要启用的模糊音分组（保存后立即部署生效）：")
+              .font(.system(size: 11))
+              .foregroundColor(.secondary)
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+              fuzzyOptionToggle("平翘舌（z↔zh / c↔ch / s↔sh）", isOn: $state.fuzzyPinyin.zhZ)
+              fuzzyOptionToggle("前后鼻音（an↔ang）", isOn: $state.fuzzyPinyin.anAng)
+              fuzzyOptionToggle("前后鼻音（en↔eng / in↔ing）", isOn: $state.fuzzyPinyin.enEng)
+              fuzzyOptionToggle("边鼻音（l↔n）", isOn: $state.fuzzyPinyin.lN)
+              fuzzyOptionToggle("唇齿/舌根（f↔h）", isOn: $state.fuzzyPinyin.fH)
+              fuzzyOptionToggle("卷舌/边音（r↔l）", isOn: $state.fuzzyPinyin.rL)
+              fuzzyOptionToggle("复韵母（ian↔iang）", isOn: $state.fuzzyPinyin.ianIang)
+              fuzzyOptionToggle("复韵母（uan↔uang）", isOn: $state.fuzzyPinyin.uanUang)
+            }
+          }
+          .padding(.horizontal, 14)
+          .padding(.vertical, 10)
+        }
+      }
     }
     .onAppear {
       if selectedSchema == nil || !state.schemaList.contains(selectedSchema ?? "") {
@@ -246,6 +289,24 @@ struct InputPage: View {
 
   private func schemaName(_ id: String) -> String {
     state.schemas.first { $0.id == id }?.displayName ?? id
+  }
+
+  private func fuzzyOptionToggle(_ title: String, isOn: Binding<Bool>) -> some View {
+    Toggle(isOn: Binding(
+      get: { isOn.wrappedValue },
+      set: { newVal in
+        isOn.wrappedValue = newVal
+        if !newVal && !state.fuzzyPinyin.hasAnyGroupEnabled {
+          state.fuzzyPinyin.enabled = false
+        }
+      }
+    )) {
+      Text(title)
+        .font(.system(size: 12))
+        .lineLimit(1)
+    }
+    .toggleStyle(.checkbox)
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 

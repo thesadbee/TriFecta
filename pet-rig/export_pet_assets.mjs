@@ -23,10 +23,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function parseArgs(argv) {
   const opts = {
-    scale: 2,
-    html: path.resolve(__dirname, '..', 'trifecta_pet_final_preview.html'),
+    scale: 1,
+    html: path.resolve(__dirname, 'trifecta_pet_final_preview.html'),
     out: __dirname,
     only: null,
+    onlyB3bWithMasks: false,
   };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i];
@@ -34,6 +35,7 @@ function parseArgs(argv) {
     else if (k === '--html' && argv[i + 1]) opts.html = path.resolve(argv[++i]);
     else if (k === '--out' && argv[i + 1]) opts.out = path.resolve(argv[++i]);
     else if (k === '--only' && argv[i + 1]) opts.only = new Set(argv[++i].split(',').map(s => s.trim()).filter(Boolean));
+    else if (k === '--b3b-modular') opts.onlyB3bWithMasks = true;
   }
   return opts;
 }
@@ -117,6 +119,17 @@ const CLIPS = [
     id: 'slider_prev', category: 'keyboard', trigger: 'ime.sliderBackward (Tab) — snappy wheelie + rewind',
     loop: false, fps: 24, durationSec: 0.33, frameCount: 8, staticIndex: 3,
     sample: (i, n) => ({ state: 'normal', action: 'sliderPrev', sliderGroup: 0, progress: i / (n - 1) }),
+  },
+  // ---- CN/EN Language Switch Clips (v1.2.0) ----
+  {
+    id: 'switch_transform', category: 'keyboard', trigger: 'ime.langSwitch(differentAppearance) — crouch + axial spin + tapered white/yellow/green lightning + shake',
+    loop: false, fps: 24, durationSec: 0.42, frameCount: 10, staticIndex: 4, swapFrameIndex: 4,
+    sample: (i, n) => ({ state: 'normal', action: 'switchTransform', sliderGroup: 0, progress: i / (n - 1) }),
+  },
+  {
+    id: 'switch_pulse', category: 'keyboard', trigger: 'ime.langSwitch(sameAppearance) — snappy alert hop + star eyes + cyan/gold sparkle ring',
+    loop: false, fps: 24, durationSec: 0.33, frameCount: 8, staticIndex: 2,
+    sample: (i, n) => ({ state: 'normal', action: 'switchPulse', sliderGroup: 0, progress: i / (n - 1) }),
   },
 
   // ---- 5 Basic Idle Routines ----
@@ -252,8 +265,10 @@ async function main() {
     for (const clip of selectedClips) {
       const dirA = path.join(opts.out, 'skins', 'a1b_smooth', clip.id);
       const dirB = path.join(opts.out, 'skins', 'b3b_pixel', clip.id);
-      fs.mkdirSync(dirA, { recursive: true });
+      const dirBMask = path.join(opts.out, 'skins', 'b3b_pixel', 'masks', clip.id);
+      if (!opts.onlyB3bWithMasks) fs.mkdirSync(dirA, { recursive: true });
       fs.mkdirSync(dirB, { recursive: true });
+      if (opts.onlyB3bWithMasks) fs.mkdirSync(dirBMask, { recursive: true });
 
       const sampleFn = clip.sample || ((i, n) => ({
         state: 'normal',
@@ -264,37 +279,66 @@ async function main() {
 
       for (let i = 0; i < clip.frameCount; i++) {
         const frameArg = sampleFn(i, clip.frameCount);
-        const evalRes = await cdp.send('Runtime.evaluate', {
-          awaitPromise: true,
-          returnByValue: true,
-          expression: `(async () => {
-            window.__setExportFrame(${JSON.stringify(frameArg)});
-            return await window.__captureBothTransparentPNG(${opts.scale});
-          })()`,
-        });
-        if (evalRes.exceptionDetails) {
-          throw new Error(`Export exception on ${clip.id}#${i}: ` + JSON.stringify(evalRes.exceptionDetails));
-        }
-        const { a1b, b3b } = evalRes.result.value;
-        const bufA = Buffer.from(a1b, 'base64');
-        const bufB = Buffer.from(b3b, 'base64');
         const fname = `frame_${pad3(i)}.png`;
-        fs.writeFileSync(path.join(dirA, fname), bufA);
-        fs.writeFileSync(path.join(dirB, fname), bufB);
-        totalFiles += 2;
-        totalBytes += bufA.length + bufB.length;
+        if (opts.onlyB3bWithMasks) {
+          const evalRes = await cdp.send('Runtime.evaluate', {
+            awaitPromise: true,
+            returnByValue: true,
+            expression: `(() => {
+              window.__setExportFrame(${JSON.stringify(frameArg)});
+              return window.__captureB3bWithMask(${opts.scale});
+            })()`,
+          });
+          if (evalRes.exceptionDetails) {
+            throw new Error(`Export exception on ${clip.id}#${i}: ` + JSON.stringify(evalRes.exceptionDetails));
+          }
+          const { b3b, mask } = evalRes.result.value;
+          const bufB = Buffer.from(b3b, 'base64');
+          const bufM = Buffer.from(mask, 'base64');
+          fs.writeFileSync(path.join(dirB, fname), bufB);
+          fs.writeFileSync(path.join(dirBMask, fname), bufM);
+          totalFiles += 2;
+          totalBytes += bufB.length + bufM.length;
+        } else {
+          const evalRes = await cdp.send('Runtime.evaluate', {
+            awaitPromise: true,
+            returnByValue: true,
+            expression: `(async () => {
+              window.__setExportFrame(${JSON.stringify(frameArg)});
+              return await window.__captureBothTransparentPNG(${opts.scale});
+            })()`,
+          });
+          if (evalRes.exceptionDetails) {
+            throw new Error(`Export exception on ${clip.id}#${i}: ` + JSON.stringify(evalRes.exceptionDetails));
+          }
+          const { a1b, b3b } = evalRes.result.value;
+          const bufA = Buffer.from(a1b, 'base64');
+          const bufB = Buffer.from(b3b, 'base64');
+          fs.writeFileSync(path.join(dirA, fname), bufA);
+          fs.writeFileSync(path.join(dirB, fname), bufB);
+          totalFiles += 2;
+          totalBytes += bufA.length + bufB.length;
+        }
       }
 
       // Copy canonical single-frame shortcut for ultra-low-CPU event-driven static mode
       if (STATIC_SHORTCUT_CLIPS.includes(clip.id)) {
-        const staticA = path.join(opts.out, 'skins', 'a1b_smooth', 'static');
         const staticB = path.join(opts.out, 'skins', 'b3b_pixel', 'static');
-        fs.mkdirSync(staticA, { recursive: true });
         fs.mkdirSync(staticB, { recursive: true });
         const keyFile = `frame_${pad3(clip.staticIndex)}.png`;
-        fs.copyFileSync(path.join(dirA, keyFile), path.join(staticA, `${clip.id}.png`));
         fs.copyFileSync(path.join(dirB, keyFile), path.join(staticB, `${clip.id}.png`));
-        totalFiles += 2;
+        totalFiles += 1;
+        if (opts.onlyB3bWithMasks) {
+          const staticBMask = path.join(opts.out, 'skins', 'b3b_pixel', 'static_masks');
+          fs.mkdirSync(staticBMask, { recursive: true });
+          fs.copyFileSync(path.join(dirBMask, keyFile), path.join(staticBMask, `${clip.id}.png`));
+          totalFiles += 1;
+        } else {
+          const staticA = path.join(opts.out, 'skins', 'a1b_smooth', 'static');
+          fs.mkdirSync(staticA, { recursive: true });
+          fs.copyFileSync(path.join(dirA, keyFile), path.join(staticA, `${clip.id}.png`));
+          totalFiles += 1;
+        }
       }
 
       process.stdout.write(`  ✓ ${clip.id.padEnd(20)} ${String(clip.frameCount).padStart(2)}f @ ${clip.fps}fps (${clip.durationSec}s)\n`);
@@ -328,11 +372,17 @@ async function main() {
         preventImmediateRepeat: true,
         pool: CLIPS.filter(c => c.category.startsWith('idle_')).map(c => c.id),
       },
-      skins: Object.fromEntries(Object.entries(skinsMeta).map(([skinId, meta]) => [
+      skins: Object.fromEntries(Object.entries(skinsMeta)
+        .filter(([skinId]) => !opts.onlyB3bWithMasks || skinId === 'b3b_pixel')
+        .map(([skinId, meta]) => [
         skinId,
         {
           ...meta,
+          modularMask: opts.onlyB3bWithMasks && skinId === 'b3b_pixel',
           staticShortcuts: Object.fromEntries(STATIC_SHORTCUT_CLIPS.map(id => [id, `skins/${skinId}/static/${id}.png`])),
+          ...(opts.onlyB3bWithMasks && skinId === 'b3b_pixel' ? {
+            staticMasks: Object.fromEntries(STATIC_SHORTCUT_CLIPS.map(id => [id, `skins/${skinId}/static_masks/${id}.png`])),
+          } : {}),
           clips: Object.fromEntries(CLIPS.map(c => [
             c.id,
             {
@@ -345,6 +395,10 @@ async function main() {
               fallback: 'normal',
               staticFrame: `skins/${skinId}/${c.id}/frame_${pad3(c.staticIndex)}.png`,
               frames: Array.from({ length: c.frameCount }, (_, i) => `skins/${skinId}/${c.id}/frame_${pad3(i)}.png`),
+              ...(opts.onlyB3bWithMasks && skinId === 'b3b_pixel' ? {
+                maskFrames: Array.from({ length: c.frameCount }, (_, i) => `skins/${skinId}/masks/${c.id}/frame_${pad3(i)}.png`),
+              } : {}),
+              ...(typeof c.swapFrameIndex === 'number' ? { swapFrameIndex: c.swapFrameIndex } : {}),
               ...(c.attribution ? { attribution: c.attribution } : {}),
             },
           ])),

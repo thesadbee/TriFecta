@@ -14,6 +14,7 @@ final class PetController {
     case rightDown
     case drag
     case imeAction(String)
+    case langSwitch(clipId: String, from: CatAppearance, to: CatAppearance)
     case idle(String)
   }
 
@@ -23,11 +24,17 @@ final class PetController {
   private let window: PetWindow
 
   private var state: State = .normal
+  /// 当前输入法语言状态：false = 中文，true = 英文（决定模块化猫猫毛色与瞳孔）
+  private var isEnglishMode = false
   /// 当前预热的三色分组：0 = 红（normal）、1 = 黄（normal_yellow）、2 = 绿（normal_green）
   private var activeGroup: Int = 0
   private var currentEdgeDirection: PetEdgeDirection = .none
   private var flippedX = false
   private var flippedY = false
+
+  private var activeAppearance: CatAppearance {
+    isEnglishMode ? config.enAppearance : config.zhAppearance
+  }
 
   private var currentClip: PetClipDescriptor?
   private var frameIndex = 0
@@ -95,7 +102,10 @@ final class PetController {
       id: config.skinId,
       builtInDir: paths.petBuiltInAssetsDir,
       customSkinsDir: paths.petCustomSkinsDir,
-      customOrder: config.customSkinOrder
+      customOrder: config.customSkinOrder,
+      zhAppearance: config.zhAppearance,
+      enAppearance: config.enAppearance,
+      currentAppearance: activeAppearance
     )
     window.canvasView.applyInterpolation(assets.interpolation)
     window.updateSize(PetGeometry.windowSize(scale: config.scale))
@@ -112,7 +122,8 @@ final class PetController {
       return
     }
 
-    let skinChanged = (old.skinId != latest.skinId) || (old.customSkinOrder != latest.customSkinOrder)
+    let appearanceChanged = (old.zhAppearance != latest.zhAppearance) || (old.enAppearance != latest.enAppearance)
+    let skinChanged = (old.skinId != latest.skinId) || (old.customSkinOrder != latest.customSkinOrder) || appearanceChanged
     if skinChanged {
       loadActiveSkin()
     }
@@ -312,7 +323,20 @@ final class PetController {
     case .rightDown: return "rightDown"
     case .drag: return "drag"
     case .imeAction(let id): return id
+    case .langSwitch(let clipId, _, _): return clipId
     case .idle(let id): return id
+    }
+  }
+
+  private func appearancePair(for targetState: State) -> (primary: CatAppearance, secondary: CatAppearance?) {
+    switch targetState {
+    case .langSwitch(let clipId, let from, let to):
+      if clipId == "switch_transform" && from != to {
+        return (from, to)
+      }
+      return (to, nil)
+    default:
+      return (activeAppearance, nil)
     }
   }
 
@@ -331,31 +355,36 @@ final class PetController {
       assets.finishCurrentStream()
     }
 
+    let (primaryApp, secondaryApp) = appearancePair(for: newState)
+
     // 省电静态模式：完全事件驱动，零常驻定时器
     if config.staticMode {
       stopFrameTimer()
       currentClip = assets.resolveClip(targetClipId)
-      window.showImage(assets.staticImage(for: targetClipId))
-      if case .imeAction = newState {
+      window.showImage(assets.staticImage(for: targetClipId, appearance: secondaryApp ?? primaryApp))
+      switch newState {
+      case .imeAction, .langSwitch:
         let restore = DispatchWorkItem { [weak self] in
           self?.enterState(.normal, forceRestart: true)
         }
         staticRestoreTimer = restore
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: restore)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: restore)
+      default:
+        break
       }
       return
     }
 
     guard let clip = assets.resolveClip(targetClipId) else {
       stopFrameTimer()
-      window.showImage(assets.staticImage(for: "normal"))
+      window.showImage(assets.staticImage(for: "normal", appearance: activeAppearance))
       return
     }
 
     currentClip = clip
     frameIndex = 0
-    assets.beginClip(clip)
-    window.showImage(assets.frame(for: clip, index: 0))
+    assets.beginClip(clip, appearance: primaryApp, transitionTo: secondaryApp)
+    window.showImage(assets.frame(for: clip, index: 0, appearance: primaryApp, transitionTo: secondaryApp))
 
     if clip.frameCount <= 1 {
       stopFrameTimer()
@@ -364,7 +393,7 @@ final class PetController {
           self?.enterState(.normal, forceRestart: true)
         }
         staticRestoreTimer = restore
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: restore)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: restore)
       }
       return
     }
@@ -410,7 +439,8 @@ final class PetController {
         return
       }
     }
-    window.showImage(assets.frame(for: clip, index: frameIndex))
+    let (primaryApp, secondaryApp) = appearancePair(for: state)
+    window.showImage(assets.frame(for: clip, index: frameIndex, appearance: primaryApp, transitionTo: secondaryApp))
   }
 
   // MARK: - Idle Scheduler (16 random clips, no immediate repeat)
@@ -523,17 +553,64 @@ final class PetController {
       }
 
       switch eventName {
+      case "lang_switch":
+        let newASCII: Bool
+        if let b = info?["asciiMode"] as? Bool {
+          newASCII = b
+        } else if let n = info?["asciiMode"] as? NSNumber {
+          newASCII = n.boolValue
+        } else {
+          return
+        }
+        let shouldAnimate: Bool
+        if let a = info?["animate"] as? Bool {
+          shouldAnimate = a
+        } else if let n = info?["animate"] as? NSNumber {
+          shouldAnimate = n.boolValue
+        } else {
+          shouldAnimate = false
+        }
+        self.applyLanguageSwitch(toEnglish: newASCII, animate: shouldAnimate)
       case "pop_red", "pop_yellow", "pop_green", "slider_next", "slider_prev":
         self.enterState(.imeAction(eventName), forceRestart: true)
       case "preheat":
         if case .imeAction = self.state {
           // 正在播弹吐司/滑块动画时，等它播完自动落入新的 activeGroup 预热态
+        } else if case .langSwitch = self.state {
+          // 正在播中英变身/切换提示时，等它播完自动落入新状态
         } else {
           self.enterState(.normal, forceRestart: true)
         }
       default:
         break
       }
+    }
+  }
+
+  /// 处理中/英文状态切换：
+  /// - 绝不排队：若用户在极短时间内连续按 Shift 切换多次，立刻打断前一次动画，直接从当前视觉色切向最新目标色；
+  /// - 不同配色：播放 0.42s 轴向压缩旋转 + 白黄绿尖梭闪电变身（switch_transform）；
+  /// - 相同配色：播放 0.33s 竖耳弹跳 + 星芒眼 + 青金光环快切提示（switch_pulse）。
+  private func applyLanguageSwitch(toEnglish: Bool, animate: Bool) {
+    let oldAppearance = activeAppearance
+    let changed = (isEnglishMode != toEnglish)
+    isEnglishMode = toEnglish
+    let newAppearance = activeAppearance
+    assets.setCurrentAppearance(newAppearance)
+
+    if !animate {
+      if changed, state == .normal {
+        enterState(.normal, forceRestart: true)
+      }
+      return
+    }
+
+    if assets.supportsModularRecolor, oldAppearance != newAppearance, assets.hasOptionalClip("switch_transform") {
+      enterState(.langSwitch(clipId: "switch_transform", from: oldAppearance, to: newAppearance), forceRestart: true)
+    } else if assets.hasOptionalClip("switch_pulse") {
+      enterState(.langSwitch(clipId: "switch_pulse", from: newAppearance, to: newAppearance), forceRestart: true)
+    } else {
+      enterState(.normal, forceRestart: true)
     }
   }
 
@@ -557,6 +634,12 @@ final class PetController {
         let clip = notification.userInfo?["clip"] as? String ?? "randomIdle"
         if clip == "randomIdle" {
           self.triggerRandomIdle()
+        } else if clip == "previewLangSwitch" {
+          self.applyLanguageSwitch(toEnglish: !self.isEnglishMode, animate: true)
+        } else if clip == "setLangZH" {
+          self.applyLanguageSwitch(toEnglish: false, animate: false)
+        } else if clip == "setLangEN" {
+          self.applyLanguageSwitch(toEnglish: true, animate: false)
         } else if clip.hasPrefix("idle_") {
           self.enterState(.idle(clip), forceRestart: true)
         } else {

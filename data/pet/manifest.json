@@ -26,7 +26,7 @@
   },
   "defaultSkinId" : "b3b_pixel",
   "exporter" : "pet-rig\/export_pet_assets.mjs -> pet-rig\/pack_pet_assets.swift",
-  "generatedAt" : "2026-12-24T06:52:56Z",
+  "generatedAt" : "2026-12-26T17:02:33Z",
   "idleScheduler" : {
     "defaultIdleThresholdSec" : 5,
     "pool" : [
@@ -50,10 +50,9 @@
     "preventImmediateRepeat" : true
   },
   "project" : "TriFecta Desktop Pet",
-  "schemaVersion" : "1.1.0",
+  "schemaVersion" : "1.2.0",
   "skinOrder" : [
-    "b3b_pixel",
-    "a1b_smooth"
+    "b3b_pixel"
   ],
   "skins" : {
     "a1b_smooth" : {
@@ -397,6 +396,7 @@
       },
       "displayName" : "流畅线条 · 吐司猫 (A1-b)",
       "groupBadge" : "A 组",
+      "hidden" : true,
       "id" : "a1b_smooth",
       "interpolation" : "linear",
       "note" : "Smooth vector tabby cat & toaster; Minecraft & Obsidian Prism crossover elements intentionally retain crisp pixel styling.",
@@ -420,6 +420,7 @@
           "fps" : 12,
           "frameCount" : 12,
           "loop" : true,
+          "maskFile" : "skins\/b3b_pixel\/masks\/drag.png",
           "sourcePixelHeight" : 215,
           "trigger" : "mouse.leftDragged (dangling paw kick + sweat)"
         },
@@ -432,6 +433,7 @@
           "fps" : 12,
           "frameCount" : 48,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_collabClawd.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -444,6 +446,7 @@
           "fps" : 12,
           "frameCount" : 50,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_collabDragon.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -456,6 +459,7 @@
           "fps" : 12,
           "frameCount" : 48,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_collabGemini.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -468,6 +472,7 @@
           "fps" : 12,
           "frameCount" : 53,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_collabMinis.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -480,6 +485,7 @@
           "fps" : 12,
           "frameCount" : 50,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_collabWhale.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -492,6 +498,7 @@
           "fps" : 12,
           "frameCount" : 58,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_gojoDomain.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -504,6 +511,7 @@
           "fps" : 12,
           "frameCount" : 29,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_groom.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -516,6 +524,7 @@
           "fps" : 12,
           "frameCount" : 65,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_mcGolem.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -528,6 +537,7 @@
           "fps" : 12,
           "frameCount" : 54,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_mirror.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -540,6 +550,7 @@
           "fps" : 12,
           "frameCount" : 37,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_nap.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -552,6 +563,7 @@
           "fps" : 12,
           "frameCount" : 48,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_roleSwap.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -564,6 +576,7 @@
           "fps" : 12,
           "frameCount" : 23,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_shake.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -576,6 +589,7 @@
           "fps" : 12,
           "frameCount" : 43,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_standStretch.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -588,6 +602,7 @@
           "fps" : 12,
           "frameCount" : 55,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_toastTruck.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -600,6 +615,7 @@
           "fps" : 12,
           "frameCount" : 28,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_yawn.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -612,6 +628,7 @@
           "fps" : 12,
           "frameCount" : 65,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/idle_zeldaCup.png",
           "sourcePixelHeight" : 215,
           "trigger" : "idle.random"
         },
@@ -624,6 +641,7 @@
           "fps" : 15,
           "frameCount" : 8,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/leftDown.png",
           "sourcePixelHeight" : 215,
           "trigger" : "mouse.leftDown (quick click slam)"
         },
@@ -636,6 +654,7 @@
           "fps" : 12,
           "frameCount" : 20,
           "loop" : true,
+          "maskFile" : "skins\/b3b_pixel\/masks\/leftHold.png",
           "sourcePixelHeight" : 215,
           "trigger" : "mouse.leftHold >= 0.35s (arched-back stress + bold bubbles)"
         },
@@ -648,6 +667,7 @@
           "fps" : 12,
           "frameCount" : 12,
           "loop" : true,
+          "maskFile" : "skins\/b3b_pixel\/masks\/normal.png",
           "sourcePixelHeight" : 215,
           "trigger" : "default \/ sliderGroup=0 (Red preheat)"
         },
@@ -660,6 +680,7 @@
           "fps" : 12,
           "frameCount" : 12,
           "loop" : true,
+          "maskFile" : "skins\/b3b_pixel\/masks\/normal_green.png",
           "sourcePixelHeight" : 215,
           "trigger" : "default \/ sliderGroup=2 (Green preheat)"
         },
@@ -672,6 +693,7 @@
           "fps" : 12,
           "frameCount" : 12,
           "loop" : true,
+          "maskFile" : "skins\/b3b_pixel\/masks\/normal_yellow.png",
           "sourcePixelHeight" : 215,
           "trigger" : "default \/ sliderGroup=1 (Yellow preheat)"
         },
@@ -684,6 +706,7 @@
           "fps" : 24,
           "frameCount" : 10,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/pop_green.png",
           "sourcePixelHeight" : 215,
           "trigger" : "ime.candidateSelect(green) — crisp boomerang + paw-bat"
         },
@@ -696,6 +719,7 @@
           "fps" : 24,
           "frameCount" : 10,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/pop_red.png",
           "sourcePixelHeight" : 215,
           "trigger" : "ime.candidateSelect(red) — crisp rocket launch + steam"
         },
@@ -708,6 +732,7 @@
           "fps" : 24,
           "frameCount" : 10,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/pop_yellow.png",
           "sourcePixelHeight" : 215,
           "trigger" : "ime.candidateSelect(yellow) — crisp 360 flip hop"
         },
@@ -720,6 +745,7 @@
           "fps" : 12,
           "frameCount" : 12,
           "loop" : true,
+          "maskFile" : "skins\/b3b_pixel\/masks\/rightDown.png",
           "sourcePixelHeight" : 215,
           "trigger" : "mouse.rightDown (green lightning heal + deadpan gum chew)"
         },
@@ -732,6 +758,7 @@
           "fps" : 24,
           "frameCount" : 8,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/slider_next.png",
           "sourcePixelHeight" : 215,
           "trigger" : "ime.sliderForward (~) — snappy hop + wink"
         },
@@ -744,15 +771,51 @@
           "fps" : 24,
           "frameCount" : 8,
           "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/slider_prev.png",
           "sourcePixelHeight" : 215,
           "trigger" : "ime.sliderBackward (Tab) — snappy wheelie + rewind"
+        },
+        "switch_pulse" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/switch_pulse.png",
+          "category" : "keyboard",
+          "durationSec" : 0.33000000000000002,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 24,
+          "frameCount" : 8,
+          "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/switch_pulse.png",
+          "sourcePixelHeight" : 215,
+          "trigger" : "ime.langSwitch(sameAppearance) — snappy alert hop + star eyes + cyan\/gold sparkle ring"
+        },
+        "switch_transform" : {
+          "animatedFile" : "skins\/b3b_pixel\/clips\/switch_transform.png",
+          "category" : "keyboard",
+          "durationSec" : 0.41999999999999998,
+          "fallback" : "normal",
+          "format" : "apng",
+          "fps" : 24,
+          "frameCount" : 10,
+          "loop" : false,
+          "maskFile" : "skins\/b3b_pixel\/masks\/switch_transform.png",
+          "sourcePixelHeight" : 215,
+          "swapFrameIndex" : 4,
+          "trigger" : "ime.langSwitch(differentAppearance) — crouch + axial spin + tapered white\/yellow\/green lightning + shake"
         }
       },
       "displayName" : "彩线像素 · 吐司猫 (B3-b)",
       "groupBadge" : "B 组",
       "id" : "b3b_pixel",
       "interpolation" : "nearest",
+      "modularMask" : true,
       "note" : "Integer nearest-neighbor upscaled colored-outline pixel art; render with nearest\/pixelated filtering in macOS CALayer\/NSImageView.",
+      "staticMasks" : {
+        "drag" : "skins\/b3b_pixel\/static_masks\/drag.png",
+        "leftDown" : "skins\/b3b_pixel\/static_masks\/leftDown.png",
+        "leftHold" : "skins\/b3b_pixel\/static_masks\/leftHold.png",
+        "normal" : "skins\/b3b_pixel\/static_masks\/normal.png",
+        "rightDown" : "skins\/b3b_pixel\/static_masks\/rightDown.png"
+      },
       "staticShortcuts" : {
         "drag" : "skins\/b3b_pixel\/static\/drag.png",
         "leftDown" : "skins\/b3b_pixel\/static\/leftDown.png",

@@ -283,6 +283,20 @@ struct ShortcutsPage: View {
           }
         }
       }
+
+      // 通用快捷键保护：屏蔽短按 macOS Caps Lock 误切系统 ABC，保留长按大写锁定
+      SettingCard {
+        SettingRow(
+          "屏蔽短按 Caps Lock（中/英键）误切系统英文",
+          subtitle: "在 TriFecta 内盲按到 Caps Lock 时自动拦截并保持在 TriFecta（继续使用 Shift 一键切换中/英）；长按 Caps Lock 锁定持续大写、⌃Control + 空格与菜单栏手动切换均正常保留",
+          icon: "capslock",
+          divider: false
+        ) {
+          Toggle("", isOn: $state.groupColors.blockCapsLockABCSwitch)
+            .toggleStyle(.switch)
+            .labelsHidden()
+        }
+      }
     }
   }
 }

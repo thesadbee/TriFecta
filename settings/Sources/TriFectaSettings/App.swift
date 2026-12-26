@@ -3,13 +3,16 @@
 //
 import SwiftUI
 import AppKit
+import TriFectaSettingsCore
 
 /// 负责让设置窗口快速复现，并在全屏应用 Space 下也能第一时间浮现到最前方。
 final class SettingsAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   static let showNotificationName = Notification.Name("TriFectaSettingsShowNotification")
+  static let openOnboardingNotificationName = Notification.Name("TriFectaSettingsOpenOnboardingNotification")
 
   private weak var mainWindow: NSWindow?
   var onRequestedShow: (() -> Void)?
+  var onRequestedOnboarding: ((Bool) -> Void)?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     NSApp.setActivationPolicy(.accessory)
@@ -17,6 +20,13 @@ final class SettingsAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
       self,
       selector: #selector(handleExternalShowRequest),
       name: Self.showNotificationName,
+      object: nil,
+      suspensionBehavior: .deliverImmediately
+    )
+    DistributedNotificationCenter.default().addObserver(
+      self,
+      selector: #selector(handleExternalOnboardingRequest(_:)),
+      name: Self.openOnboardingNotificationName,
       object: nil,
       suspensionBehavior: .deliverImmediately
     )
@@ -53,6 +63,14 @@ final class SettingsAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     DispatchQueue.main.async { [weak self] in
       self?.presentMainWindow()
       self?.onRequestedShow?()
+    }
+  }
+
+  @objc private func handleExternalOnboardingRequest(_ notification: Notification) {
+    let firstInstall = (notification.userInfo?["firstInstall"] as? Bool) ?? false
+    DispatchQueue.main.async { [weak self] in
+      self?.presentMainWindow()
+      self?.onRequestedOnboarding?(firstInstall)
     }
   }
 
@@ -117,8 +135,22 @@ struct TriFectaSettingsApp: App {
               appState?.reloadAsync()
             }
           }
+          appDelegate.onRequestedOnboarding = { [weak appState] firstInstall in
+            appState?.openOnboarding(firstInstall: firstInstall)
+          }
           appDelegate.presentMainWindow()
           state.reloadAsync(force: true)
+          let args = CommandLine.arguments
+          if args.contains("--onboarding") {
+            let isFirst = args.contains("--first-install")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+              state.openOnboarding(firstInstall: isFirst)
+            }
+          } else if OnboardingStore.shouldAutoPresentFirstInstall(paths: state.repo.paths) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.20) {
+              state.openOnboarding(firstInstall: true)
+            }
+          }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
           if !state.isDirty {

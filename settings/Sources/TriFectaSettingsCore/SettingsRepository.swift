@@ -7,6 +7,7 @@ import Yams
 public struct ChangeSet: Equatable {
   public var style: StyleValues?
   public var groupColors: GroupColorsValues?
+  public var fuzzyPinyin: FuzzyPinyinConfig?
   public var schemaList: [String]?
   public var switchResets: [String: [Int: Int]]?
   /// 自定义短语（custom_phrase.txt）整表快照；非 nil 时覆盖写文件
@@ -14,11 +15,13 @@ public struct ChangeSet: Equatable {
 
   public init(style: StyleValues? = nil,
               groupColors: GroupColorsValues? = nil,
+              fuzzyPinyin: FuzzyPinyinConfig? = nil,
               schemaList: [String]? = nil,
               switchResets: [String: [Int: Int]]? = nil,
               customPhrases: [CustomPhrase]? = nil) {
     self.style = style
     self.groupColors = groupColors
+    self.fuzzyPinyin = fuzzyPinyin
     self.schemaList = schemaList
     self.switchResets = switchResets
     self.customPhrases = customPhrases
@@ -96,6 +99,7 @@ public final class SettingsRepository {
         if cur.dwellUseDefaultKeysInGroup != gc.dwellUseDefaultKeysInGroup { vals.append(("dwell_use_default_keys_in_group", .bool(gc.dwellUseDefaultKeysInGroup))) }
         if cur.sliderTriggerKey != gc.sliderTriggerKey { vals.append(("slider_trigger_key", .number(String(gc.sliderTriggerKey)))) }
         if cur.sliderBackKey != gc.sliderBackKey { vals.append(("slider_back_key", .number(String(gc.sliderBackKey)))) }
+        if cur.blockCapsLockABCSwitch != gc.blockCapsLockABCSwitch { vals.append(("block_caps_lock_abc_switch", .bool(gc.blockCapsLockABCSwitch))) }
         if !vals.isEmpty {
           try editor.setSectionValues(section: "group_colors", values: vals)
         }
@@ -147,6 +151,29 @@ public final class SettingsRepository {
       written.append(url)
     }
 
+    // 3b. 模糊拼音（speller/algebra 写入 luna_pinyin 与 luna_pinyin_simp 及用户启用的 luna_pinyin* 方案）
+    if let fuzzy = changes.fuzzyPinyin {
+      let activeList = schemaListToWrite ?? (try? RimeModel.readSchemaList(paths: paths)) ?? RimeModel.recommendedSchemaList
+      var targetSchemas = Set(["luna_pinyin", "luna_pinyin_simp"])
+      for id in activeList where id.hasPrefix("luna_pinyin") {
+        targetSchemas.insert(id)
+      }
+      let rules = fuzzy.resolvedAlgebraRules()
+      let items = rules.map { "- \"\($0)\"" }
+      for schemaID in targetSchemas.sorted() {
+        let url = paths.userSchemaCustomYaml(schemaID)
+        let (text, _) = try readOrCreate(url)
+        var editor = YamlLineEditor(text: text)
+        try editor.replaceBlockList(path: ["patch", "speller/algebra"], items: items)
+        let newText = editor.text
+        try validateCustomText(newText, fileName: "\(schemaID).custom.yaml", changes: nil)
+        try atomicWrite(url, text: newText)
+        if !written.contains(url) {
+          written.append(url)
+        }
+      }
+    }
+
     // 4. custom_phrase.txt（自定义短语）
     if let phrases = changes.customPhrases {
       let url = try CustomPhraseStore.save(phrases, to: paths.userDir)
@@ -193,6 +220,7 @@ public final class SettingsRepository {
       try assertWritten("group_colors/dwell_use_default_keys_in_group", before: before.dwellUseDefaultKeysInGroup, expected: gc.dwellUseDefaultKeysInGroup, after: after.dwellUseDefaultKeysInGroup)
       try assertWritten("group_colors/slider_trigger_key", before: before.sliderTriggerKey, expected: gc.sliderTriggerKey, after: after.sliderTriggerKey)
       try assertWritten("group_colors/slider_back_key", before: before.sliderBackKey, expected: gc.sliderBackKey, after: after.sliderBackKey)
+      try assertWritten("group_colors/block_caps_lock_abc_switch", before: before.blockCapsLockABCSwitch, expected: gc.blockCapsLockABCSwitch, after: after.blockCapsLockABCSwitch)
     }
   }
 

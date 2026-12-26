@@ -20,6 +20,7 @@ final class AppState: ObservableObject {
 
   @Published var style = StyleValues.defaults
   @Published var groupColors = GroupColorsValues.defaults
+  @Published var fuzzyPinyin = FuzzyPinyinConfig.defaults
   @Published var schemaList: [String] = []
   @Published var customizedResets: [String: [Int: Int]] = [:]
   /// 自定义短语（custom_phrase.txt 内容）
@@ -31,8 +32,15 @@ final class AppState: ObservableObject {
   @Published var status: Status = .idle
   @Published var lastError: String?
   @Published var showingError = false
+  @Published var showingOnboarding = false
+  @Published var onboardingIsFirstInstall = false
   private var reloadGeneration: Int = 0
   private var lastLoadedAt: Date = .distantPast
+
+  func openOnboarding(firstInstall: Bool) {
+    onboardingIsFirstInstall = firstInstall
+    showingOnboarding = true
+  }
 
   var schemas: [SchemaInfo] { loaded?.schemas ?? [] }
   var schemaListCustomized: Bool { loaded?.schemaListCustomized ?? false }
@@ -43,6 +51,7 @@ final class AppState: ObservableObject {
     guard let loaded = loaded else { return false }
     if style != loaded.style { return true }
     if groupColors != loaded.groupColors { return true }
+    if fuzzyPinyin != loaded.fuzzyPinyin { return true }
     if schemaList != loaded.schemaList { return true }
     if customPhrases != loadedCustomPhrases { return true }
     if !userResetOverrides.isEmpty { return true }
@@ -91,6 +100,7 @@ final class AppState: ObservableObject {
     loaded = model
     style = model.style
     groupColors = model.groupColors
+    fuzzyPinyin = model.fuzzyPinyin
     schemaList = model.schemaList
     customizedResets = model.switchResets
     userResetOverrides = [:]
@@ -104,6 +114,7 @@ final class AppState: ObservableObject {
     if let loaded = loaded {
       style = loaded.style
       groupColors = loaded.groupColors
+      fuzzyPinyin = loaded.fuzzyPinyin
       schemaList = loaded.schemaList
       customizedResets = loaded.switchResets
       userResetOverrides = [:]
@@ -118,6 +129,7 @@ final class AppState: ObservableObject {
     var changeSet = ChangeSet()
     if style != loaded.style { changeSet.style = style }
     if groupColors != loaded.groupColors { changeSet.groupColors = groupColors }
+    if fuzzyPinyin != loaded.fuzzyPinyin { changeSet.fuzzyPinyin = fuzzyPinyin }
     if schemaList != loaded.schemaList { changeSet.schemaList = schemaList }
     if customPhrases != loadedCustomPhrases { changeSet.customPhrases = customPhrases }
     var resetDiff = diffResets(customizedResets, vs: loaded.switchResets)
