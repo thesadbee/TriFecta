@@ -31,6 +31,10 @@ public struct PetConfig: Codable, Equatable, Sendable {
   public var staticMode: Bool
   /// 用户导入的自定义皮肤顺序（用于稳定分配 C 组、D 组、E 组……）
   public var customSkinOrder: [String]
+  /// 中文输入状态下的模块化猫猫外貌（默认：经典橘猫 + 黄绿瞳）
+  public var zhAppearance: CatAppearance
+  /// 英文输入状态下的模块化猫猫外貌（默认：英短蓝猫灰毛 + 黄绿瞳）
+  public var enAppearance: CatAppearance
 
   public init(
     enabled: Bool = true,
@@ -41,10 +45,17 @@ public struct PetConfig: Codable, Equatable, Sendable {
     idleEnabled: Bool = true,
     idleThresholdSec: Double = 5.0,
     staticMode: Bool = false,
-    customSkinOrder: [String] = []
+    customSkinOrder: [String] = [],
+    zhAppearance: CatAppearance = .defaultChinese,
+    enAppearance: CatAppearance = .defaultEnglish
   ) {
     self.enabled = enabled
-    self.skinId = skinId.isEmpty ? PetConfig.defaultSkinId : skinId
+    // v1.2.0: 隐藏旧 A 组顺滑风，若老配置指向 a1b_smooth 则平滑回退到默认 B 组像素风
+    if skinId.isEmpty || skinId == PetConfig.smoothSkinId {
+      self.skinId = PetConfig.defaultSkinId
+    } else {
+      self.skinId = skinId
+    }
     self.scale = Self.clampScale(scale)
     self.cursorOffset = Self.clampCursorOffset(cursorOffset)
     self.imeLinkEnabled = imeLinkEnabled
@@ -52,6 +63,8 @@ public struct PetConfig: Codable, Equatable, Sendable {
     self.idleThresholdSec = max(2.0, idleThresholdSec)
     self.staticMode = staticMode
     self.customSkinOrder = customSkinOrder
+    self.zhAppearance = zhAppearance
+    self.enAppearance = enAppearance
   }
 
   public static let defaults = PetConfig()
@@ -75,6 +88,8 @@ public struct PetConfig: Codable, Equatable, Sendable {
     let idleThresholdSec = try c.decodeIfPresent(Double.self, forKey: .idleThresholdSec) ?? 5.0
     let staticMode = try c.decodeIfPresent(Bool.self, forKey: .staticMode) ?? false
     let customSkinOrder = try c.decodeIfPresent([String].self, forKey: .customSkinOrder) ?? []
+    let zhAppearance = try c.decodeIfPresent(CatAppearance.self, forKey: .zhAppearance) ?? .defaultChinese
+    let enAppearance = try c.decodeIfPresent(CatAppearance.self, forKey: .enAppearance) ?? .defaultEnglish
     self.init(
       enabled: enabled,
       skinId: skinId,
@@ -84,7 +99,9 @@ public struct PetConfig: Codable, Equatable, Sendable {
       idleEnabled: idleEnabled,
       idleThresholdSec: idleThresholdSec,
       staticMode: staticMode,
-      customSkinOrder: customSkinOrder
+      customSkinOrder: customSkinOrder,
+      zhAppearance: zhAppearance,
+      enAppearance: enAppearance
     )
   }
 }

@@ -24,8 +24,10 @@ final class SquirrelInputController: IMKInputController {
   // 三色分组递进选字：`~` 是否开启（切换，而非长按）、当前选中的组号(0/1/2)
   private var tildeDown = false
   private var tildeGroup: Int?
-  // 滑块模式：当前聚焦的三色组号(0/1/2)。候选变化时重置为 0。
+  // 滑块模式：当前聚焦的三色组号(0/1/2)。候选或拼音变化时重置为 0。
   private var sliderGroupIndex = 0
+  // 上一次 Rime 原始拼音缓冲，用于检测增/删/编辑拼音后立刻将滑块退回第一组。
+  private var lastCompositionInput: String = ""
   // 用 Shift+字母 输出大写后，临时屏蔽 Shift 的中英切换一小段，防止松开 Shift 时误切换。
   private var shiftSupressedUntil: Date = .distantPast
   private var chordKeyCodes: [UInt32] = .init(repeating: 0, count: SquirrelInputController.keyRollOver)
@@ -76,6 +78,11 @@ final class SquirrelInputController: IMKInputController {
         keyCode = inferred
       }
       let rimeKeycode: UInt32 = SquirrelKeycode.osxKeycodeToRime(keycode: keyCode, keychar: nil, shift: false, caps: false)
+
+      if modifiers.contains(.control) || modifiers.contains(.command)
+          || modifiers.contains(.option) || modifiers.contains(.function) {
+        NSApp.squirrelAppDelegate.noteIntentionalSwitchModifier()
+      }
 
       if changes.contains(.capsLock) {
         // Rime expects XK_Caps_Lock before the lock mask changes; NSFlagsChanged has already applied it.
@@ -231,11 +238,15 @@ final class SquirrelInputController: IMKInputController {
       lastModifiers.remove(.capsLock)
     }
     preedit = ""
+    lastCompositionInput = ""
+    sliderGroupIndex = 0
     if session != 0 {
       let state = rimeAPI.get_option(session, "ascii_mode")
       let label = rimeAPI.get_state_label_abbreviated(session, "ascii_mode", state, true).asString
       NSApp.squirrelAppDelegate.updateStatusIcon(asciiMode: state, schemaLabel: label)
+      NSApp.squirrelAppDelegate.postPetLanguageChange(asciiMode: state, animate: false)
     }
+    NSApp.squirrelAppDelegate.launchFirstInstallOnboardingIfPending()
   }
 
   override init!(server: IMKServer!, delegate: Any!, client: Any!) {
@@ -263,6 +274,8 @@ final class SquirrelInputController: IMKInputController {
   override func deactivateServer(_ sender: Any!) {
     hidePalettes()
     commitComposition(sender)
+    lastCompositionInput = ""
+    sliderGroupIndex = 0
     client = nil
   }
 
@@ -710,12 +723,26 @@ private extension SquirrelInputController {
       tildeDown = false
       tildeGroup = nil
       sliderGroupIndex = 0   // 滑块模式：拼音清空时滑块回到初始组
+      lastCompositionInput = ""
       NSApp.squirrelAppDelegate.panel?.setGroupMode(false)
     }
     if clearReservedComments {
       specialCommentIndices = [:]
     }
     rimeConsumeCommittedText()
+
+    // 滑块模式：只要在已有拼音基础上增/删/编辑了拼音字符，候选排序会变化，滑块必须立刻退回第一组。
+    // 注：翻页（change_page）不会改变 get_input(session)，因此不会干扰滑块翻页回退到末组的逻辑。
+    let currentInput = (session != 0) ? (rimeAPI.get_input(session).map { String(cString: $0) } ?? "") : ""
+    if currentInput != lastCompositionInput {
+      lastCompositionInput = currentInput
+      if NSApp.squirrelAppDelegate.config?.getString("group_colors/mode") == "slider",
+         sliderGroupIndex != 0 {
+        sliderGroupIndex = 0
+        NSApp.squirrelAppDelegate.panel?.setSelectedGroup(0)
+        NSApp.squirrelAppDelegate.postPetIMEEvent("preheat", group: 0)
+      }
+    }
 
     var status = RimeStatus_stdbool.rimeStructInit()
     if rimeAPI.get_status(session, &status) {
@@ -846,6 +873,8 @@ private extension SquirrelInputController {
 
     client.insertText(string, replacementRange: .empty)
     preedit = ""
+    lastCompositionInput = ""
+    sliderGroupIndex = 0
     hidePalettes()
   }
 

@@ -34,7 +34,9 @@ struct RawSkin: Decodable {
   let style: String
   let interpolation: String
   let note: String
+  let modularMask: Bool?
   let staticShortcuts: [String: String]
+  let staticMasks: [String: String]?
   let clips: [String: RawClip]
 }
 
@@ -48,6 +50,8 @@ struct RawClip: Decodable {
   let fallback: String
   let staticFrame: String
   let frames: [String]
+  let maskFrames: [String]?
+  let swapFrameIndex: Int?
 }
 
 // Lightweight JSON wrapper for pass-through metadata
@@ -183,13 +187,14 @@ func writeHEICS(_ images: [CGImage], quality: Double, to url: URL) {
   }
 }
 
-guard CommandLine.arguments.count == 3 else {
-  fputs("Usage: swift pack_pet_assets.swift <source_export_dir> <output_data_pet_dir>\n", stderr)
+guard CommandLine.arguments.count >= 3 else {
+  fputs("Usage: swift pack_pet_assets.swift <source_export_dir> <output_data_pet_dir> [--preserve-existing-skins]\n", stderr)
   exit(2)
 }
 
 let srcRoot = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 let dstRoot = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
+let preserveExisting = CommandLine.arguments.contains("--preserve-existing-skins")
 let fm = FileManager.default
 
 let rawData = try Data(contentsOf: srcRoot.appendingPathComponent("manifest.json"))
@@ -198,28 +203,44 @@ let raw = try JSONDecoder().decode(RawManifest.self, from: rawData)
 let targetW = 290
 let targetH = 215
 
-if fm.fileExists(atPath: dstRoot.path) {
+// Load existing packed manifest skins if preserving (e.g. keeping a1b_smooth untouched & hidden as future Easter egg)
+var existingPackedSkins: [String: Any] = [:]
+if preserveExisting,
+   let oldData = try? Data(contentsOf: dstRoot.appendingPathComponent("manifest.json")),
+   let oldObj = try? JSONSerialization.jsonObject(with: oldData) as? [String: Any],
+   let oldSkins = oldObj["skins"] as? [String: Any] {
+  existingPackedSkins = oldSkins
+}
+
+if !preserveExisting && fm.fileExists(atPath: dstRoot.path) {
   try fm.removeItem(at: dstRoot)
 }
 try fm.createDirectory(at: dstRoot, withIntermediateDirectories: true)
 
-var packedSkins: [String: Any] = [:]
+var packedSkins: [String: Any] = existingPackedSkins
 var totalFiles = 0
 var totalBytes: Int64 = 0
 
-// Keep deterministic skin order: B (default pixel) and A (smooth)
-let skinOrder = ["b3b_pixel", "a1b_smooth"]
-for skinId in skinOrder {
-  guard let skin = raw.skins[skinId] else {
-    fatalError("Missing expected skin \(skinId) in source manifest")
-  }
+// Keep deterministic skin order: B (default pixel) active; A preserved hidden if present
+let skinIdsToPack = ["b3b_pixel", "a1b_smooth"].filter { raw.skins[$0] != nil }
+for skinId in skinIdsToPack {
+  guard let skin = raw.skins[skinId] else { continue }
   let isPixel = (skin.interpolation == "nearest")
   let useHEICS = !isPixel
   let skinDir = dstRoot.appendingPathComponent("skins/\(skinId)", isDirectory: true)
+  if fm.fileExists(atPath: skinDir.path) {
+    try fm.removeItem(at: skinDir)
+  }
   let staticDir = skinDir.appendingPathComponent("static", isDirectory: true)
+  let staticMaskDir = skinDir.appendingPathComponent("static_masks", isDirectory: true)
   let clipsDir = skinDir.appendingPathComponent("clips", isDirectory: true)
+  let masksDir = skinDir.appendingPathComponent("masks", isDirectory: true)
   try fm.createDirectory(at: staticDir, withIntermediateDirectories: true)
   try fm.createDirectory(at: clipsDir, withIntermediateDirectories: true)
+  if skin.modularMask == true {
+    try fm.createDirectory(at: staticMaskDir, withIntermediateDirectories: true)
+    try fm.createDirectory(at: masksDir, withIntermediateDirectories: true)
+  }
 
   var skinBytes: Int64 = 0
   var skinFiles = 0
@@ -238,7 +259,24 @@ for skinId in skinOrder {
     outStatics[key] = outRel
   }
 
-  // 2. Pack each clip into a single APNG (pixel) or HEICS (smooth)
+  var outStaticMasks: [String: String] = [:]
+  if let rawStaticMasks = skin.staticMasks {
+    for (key, relPath) in rawStaticMasks.sorted(by: { $0.key < $1.key }) {
+      let img = loadCGImage(at: srcRoot.appendingPathComponent(relPath))
+      let scaled = (img.width == targetW && img.height == targetH)
+        ? img
+        : downscale(img, targetWidth: targetW, targetHeight: targetH, padBottomToEvenHeight: false, nearest: true)
+      let outRel = "skins/\(skinId)/static_masks/\(key).png"
+      let outURL = dstRoot.appendingPathComponent(outRel)
+      writePNG(scaled, to: outURL)
+      let sz = (try? fm.attributesOfItem(atPath: outURL.path)[.size] as? Int64) ?? 0
+      skinBytes += sz
+      skinFiles += 1
+      outStaticMasks[key] = outRel
+    }
+  }
+
+  // 2. Pack each clip into a single APNG (pixel) or HEICS (smooth), plus optional semantic mask APNG
   var outClips: [String: Any] = [:]
   for clipId in skin.clips.keys.sorted() {
     let clip = skin.clips[clipId]!
@@ -246,13 +284,15 @@ for skinId in skinOrder {
     scaledFrames.reserveCapacity(clip.frames.count)
     for relFrame in clip.frames {
       let cg = loadCGImage(at: srcRoot.appendingPathComponent(relFrame))
-      let scaled = downscale(
-        cg,
-        targetWidth: targetW,
-        targetHeight: targetH,
-        padBottomToEvenHeight: useHEICS,
-        nearest: isPixel
-      )
+      let scaled = (cg.width == targetW && cg.height == targetH && !useHEICS)
+        ? cg
+        : downscale(
+          cg,
+          targetWidth: targetW,
+          targetHeight: targetH,
+          padBottomToEvenHeight: useHEICS,
+          nearest: isPixel
+        )
       scaledFrames.append(scaled)
     }
 
@@ -275,7 +315,7 @@ for skinId in skinOrder {
     skinBytes += sz
     skinFiles += 1
 
-    outClips[clipId] = [
+    var clipDict: [String: Any] = [
       "category": clip.category,
       "trigger": clip.trigger,
       "loop": clip.loop,
@@ -286,25 +326,65 @@ for skinId in skinOrder {
       "animatedFile": outRel,
       "format": useHEICS ? "heics" : "apng",
       "sourcePixelHeight": useHEICS ? (targetH + (targetH % 2)) : targetH
-    ] as [String: Any]
+    ]
+
+    if let swapIdx = clip.swapFrameIndex {
+      clipDict["swapFrameIndex"] = swapIdx
+    }
+
+    if let maskPaths = clip.maskFrames, !maskPaths.isEmpty {
+      var maskImgs: [CGImage] = []
+      maskImgs.reserveCapacity(maskPaths.count)
+      for relMask in maskPaths {
+        let cg = loadCGImage(at: srcRoot.appendingPathComponent(relMask))
+        let scaled = (cg.width == targetW && cg.height == targetH)
+          ? cg
+          : downscale(cg, targetWidth: targetW, targetHeight: targetH, padBottomToEvenHeight: false, nearest: true)
+        maskImgs.append(scaled)
+      }
+      let outMaskRel = "skins/\(skinId)/masks/\(clipId).png"
+      let outMaskURL = dstRoot.appendingPathComponent(outMaskRel)
+      writeAPNG(maskImgs, fps: clip.fps, loop: clip.loop, to: outMaskURL)
+      guard let verifyMask = CGImageSourceCreateWithURL(outMaskURL as CFURL, nil),
+            CGImageSourceGetCount(verifyMask) == maskImgs.count else {
+        fatalError("Mask verification failed for \(outMaskRel)")
+      }
+      let msz = (try? fm.attributesOfItem(atPath: outMaskURL.path)[.size] as? Int64) ?? 0
+      skinBytes += msz
+      skinFiles += 1
+      clipDict["maskFile"] = outMaskRel
+    }
+
+    outClips[clipId] = clipDict
   }
 
   let groupBadge = (skinId == "b3b_pixel") ? "B 组" : "A 组"
-  packedSkins[skinId] = [
+  var skinEntry: [String: Any] = [
     "id": skin.id,
     "groupBadge": groupBadge,
     "displayName": skin.displayName,
     "style": skin.style,
     "interpolation": skin.interpolation,
     "note": skin.note,
+    "modularMask": skin.modularMask == true,
     "staticShortcuts": outStatics,
     "clips": outClips
-  ] as [String: Any]
+  ]
+  if !outStaticMasks.isEmpty {
+    skinEntry["staticMasks"] = outStaticMasks
+  }
+  packedSkins[skinId] = skinEntry
 
   totalFiles += skinFiles
   totalBytes += skinBytes
   let mb = String(format: "%.2f", Double(skinBytes) / (1024 * 1024))
-  print("Packed \(skinId) (\(useHEICS ? "HEICS 0.90" : "Lossless APNG")): \(skinFiles) files, \(mb) MB")
+  print("Packed \(skinId) (\(useHEICS ? "HEICS 0.90" : "Lossless APNG + Masks")): \(skinFiles) files, \(mb) MB")
+}
+
+// Mark preserved a1b_smooth as hidden (retained on disk as future Easter egg per v1.2.0 spec)
+if var smoothSkin = packedSkins["a1b_smooth"] as? [String: Any] {
+  smoothSkin["hidden"] = true
+  packedSkins["a1b_smooth"] = smoothSkin
 }
 
 // Build final packed manifest.json
@@ -314,13 +394,14 @@ packedCanvas["pixelWidth"] = targetW
 packedCanvas["pixelHeight"] = targetH
 
 let outManifest: [String: Any] = [
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "project": raw.project,
   "generatedAt": ISO8601DateFormatter().string(from: Date()),
   "sourceRig": "pet-rig/trifecta_pet_final_preview.html",
   "exporter": "pet-rig/export_pet_assets.mjs -> pet-rig/pack_pet_assets.swift",
   "defaultSkinId": "b3b_pixel",
-  "skinOrder": skinOrder,
+  // v1.2.0: 仅展示 B 组像素风；a1b_smooth 资源保留在仓库中并标记 hidden: true 供后续彩蛋使用
+  "skinOrder": ["b3b_pixel"],
   "canvas": packedCanvas,
   "brandColors": raw.brandColors,
   "idleScheduler": raw.idleScheduler.mapValues(\.value),

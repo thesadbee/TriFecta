@@ -71,6 +71,47 @@ en_eng_bufen:
     - derive/([ei])n$/$1ng/            # en => eng, in => ing
     - derive/([ei])ng$/$1n/            # eng => en, ing => in
 
+# TriFecta 模糊音標準分組（雙向推導；置於 abbreviation 之前以同時支持簡拼）
+fuzzy_zh_z:
+  __append:
+    - derive/^([zcs])h/$1/             # zh, ch, sh => z, c, s
+    - derive/^([zcs])([^h])/$1h$2/     # z, c, s => zh, ch, sh
+
+fuzzy_an_ang:
+  __append:
+    - derive/^([bpmfdtnlgkhwy]|[zcs]h?|r)?an$/$1ang/
+    - derive/^([bpmfdtnlgkhwy]|[zcs]h?|r)?ang$/$1an/
+
+fuzzy_en_eng:
+  __append:
+    - derive/([ei])n$/$1ng/            # en => eng, in => ing
+    - derive/([ei])ng$/$1n/            # eng => en, ing => in
+
+fuzzy_l_n:
+  __append:
+    - derive/^n/l/
+    - derive/^l/n/
+
+fuzzy_f_h:
+  __append:
+    - derive/^f/h/
+    - derive/^h/f/
+
+fuzzy_r_l:
+  __append:
+    - derive/^r/l/
+    - derive/^l/r/
+
+fuzzy_ian_iang:
+  __append:
+    - derive/ian$/iang/
+    - derive/iang$/ian/
+
+fuzzy_uan_uang:
+  __append:
+    - derive/uan$/uang/
+    - derive/uang$/uan/
+
 # 「反模糊音」？
 # 誰說方言沒有普通話精確；有模糊音，就能有反模糊音。
 # 示例爲分尖團的中原官話。

@@ -112,6 +112,19 @@ struct AboutPage: View {
       }
 
       SettingCard {
+        SettingRow(
+          "交互与设置引导",
+          subtitle: "随时重新体验触发 / 常驻 / 滑块三模式、实时预览三色/透明与吐司猫桌宠（点退出可无痕还原当前设置）",
+          icon: "sparkles",
+          divider: false
+        ) {
+          Button("打开引导") {
+            state.openOnboarding(firstInstall: false)
+          }
+        }
+      }
+
+      SettingCard {
         SettingRow("GitHub 仓库", icon: "arrow.up.right.square") {
           Button("打开") { open(Links.repo) }
         }

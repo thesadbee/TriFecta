@@ -101,7 +101,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Squirrel is ready."
+            "value": "TriFecta is ready."
           }
         },
         "zh-Hans": {
@@ -194,16 +194,22 @@
     "Squirrel": {
       "comment": "Menu title",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TriFecta"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "鼠须管"
+            "value": "TriFecta"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "鼠鬚管"
+            "value": "TriFecta"
           }
         }
       }

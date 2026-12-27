@@ -9,7 +9,7 @@ public enum SquirrelYamlSource: Equatable {
   case shared(URL)
 }
 
-public struct StyleValues: Equatable, Codable {
+public struct StyleValues: Equatable, Codable, Sendable {
   public var colorScheme: String
   public var candidateListLayout: String   // 候选列表布局，linear 横排，vertical 竖排
   public var textOrientation: String       // 文字方向，horizontal 水平，vertical 垂直
@@ -40,13 +40,13 @@ public struct StyleValues: Equatable, Codable {
 }
 
 /// 三色分组的工作模式。
-public enum TriColorMode: String, Equatable, CaseIterable, Codable {
+public enum TriColorMode: String, Equatable, CaseIterable, Codable, Sendable {
   case trigger = "trigger"   // 触发键打开三色一级菜单
   case dwell = "dwell"       // 常驻：无触发键自动打开一级菜单
   case slider = "slider"     // 滑块：常驻显示某组二级菜单, 触发键平移组
 }
 
-public struct GroupColorsValues: Equatable, Codable {
+public struct GroupColorsValues: Equatable, Codable, Sendable {
   public var enabled: Bool
   public var red: UInt32
   public var yellow: UInt32
@@ -66,6 +66,8 @@ public struct GroupColorsValues: Equatable, Codable {
   public var sliderTriggerKey: Int
   /// 滑块模式：回退键（返回上一组，默认 48 = Tab）。
   public var sliderBackKey: Int
+  /// 是否屏蔽在 TriFecta 下短按 Caps Lock（中/英键）误切到系统 ABC（保留长按 Caps Lock 大写锁定）。默认关闭。
+  public var blockCapsLockABCSwitch: Bool
 
   public init(enabled: Bool, red: UInt32, yellow: UInt32, green: UInt32,
               triggerKey: Int = 50,
@@ -74,7 +76,8 @@ public struct GroupColorsValues: Equatable, Codable {
               dwellThirdKey: Int = 48,
               dwellUseDefaultKeysInGroup: Bool = false,
               sliderTriggerKey: Int = 50,
-              sliderBackKey: Int = 48) {
+              sliderBackKey: Int = 48,
+              blockCapsLockABCSwitch: Bool = false) {
     self.enabled = enabled
     self.red = red
     self.yellow = yellow
@@ -86,6 +89,7 @@ public struct GroupColorsValues: Equatable, Codable {
     self.dwellUseDefaultKeysInGroup = dwellUseDefaultKeysInGroup
     self.sliderTriggerKey = sliderTriggerKey
     self.sliderBackKey = sliderBackKey
+    self.blockCapsLockABCSwitch = blockCapsLockABCSwitch
   }
 
   /// 与 sources/SquirrelView.swift 硬编码值一致（0xAABBGGRR：alpha、blue、green、red）
@@ -94,10 +98,153 @@ public struct GroupColorsValues: Equatable, Codable {
   )
 }
 
+/// Rime 原生 `speller/algebra` 模糊拼音配置（默认开启平翘舌 + 前后鼻音）。
+public struct FuzzyPinyinConfig: Equatable, Codable, Sendable {
+  /// 总开关（默认开启）
+  public var enabled: Bool
+  /// 平翘舌：z↔zh, c↔ch, s↔sh（默认开启）
+  public var zhZ: Bool
+  /// 前后鼻音：an↔ang（默认开启）
+  public var anAng: Bool
+  /// 前后鼻音：en↔eng, in↔ing（默认开启）
+  public var enEng: Bool
+  /// 边鼻音：l↔n（默认关闭）
+  public var lN: Bool
+  /// 唇齿/舌根：f↔h（默认关闭）
+  public var fH: Bool
+  /// 卷舌/边音：r↔l（默认关闭）
+  public var rL: Bool
+  /// 复韵母：ian↔iang（默认关闭）
+  public var ianIang: Bool
+  /// 复韵母：uan↔uang（默认关闭）
+  public var uanUang: Bool
+
+  public init(
+    enabled: Bool = true,
+    zhZ: Bool = true,
+    anAng: Bool = true,
+    enEng: Bool = true,
+    lN: Bool = false,
+    fH: Bool = false,
+    rL: Bool = false,
+    ianIang: Bool = false,
+    uanUang: Bool = false
+  ) {
+    self.enabled = enabled
+    self.zhZ = zhZ
+    self.anAng = anAng
+    self.enEng = enEng
+    self.lN = lN
+    self.fH = fH
+    self.rL = rL
+    self.ianIang = ianIang
+    self.uanUang = uanUang
+  }
+
+  public static let defaults = FuzzyPinyinConfig()
+
+  public var hasAnyGroupEnabled: Bool {
+    zhZ || anAng || enEng || lN || fH || rL || ianIang || uanUang
+  }
+
+  /// 规则常量（与 data/plum/pinyin.yaml 保持严格一致）
+  public static let rulesZhZ = [
+    "derive/^([zcs])h/$1/",
+    "derive/^([zcs])([^h])/$1h$2/",
+  ]
+  public static let rulesAnAng = [
+    "derive/^([bpmfdtnlgkhwy]|[zcs]h?|r)?an$/$1ang/",
+    "derive/^([bpmfdtnlgkhwy]|[zcs]h?|r)?ang$/$1an/",
+  ]
+  public static let rulesEnEng = [
+    "derive/([ei])n$/$1ng/",
+    "derive/([ei])ng$/$1n/",
+  ]
+  public static let rulesLN = [
+    "derive/^n/l/",
+    "derive/^l/n/",
+  ]
+  public static let rulesFH = [
+    "derive/^f/h/",
+    "derive/^h/f/",
+  ]
+  public static let rulesRL = [
+    "derive/^r/l/",
+    "derive/^l/r/",
+  ]
+  public static let rulesIanIang = [
+    "derive/ian$/iang/",
+    "derive/iang$/ian/",
+  ]
+  public static let rulesUanUang = [
+    "derive/uan$/uang/",
+    "derive/uang$/uan/",
+  ]
+
+  /// luna_pinyin 基础非模糊音规则（简拼 + 容错拼写 + 按键纠错）
+  public static let baseNonFuzzyAlgebraRules = [
+    "abbrev/^([a-z]).+$/$1/",
+    "abbrev/^([zcs]h).+$/$1/",
+    "derive/^([nl])ve$/$1ue/correction",
+    "derive/^([jqxy])u/$1v/correction",
+    "derive/un$/uen/correction",
+    "derive/ui$/uei/correction",
+    "derive/iu$/iou/correction",
+    "derive/([aeiou])ng$/$1gn/correction",
+    "derive/([dtngkhrzcs])o(u|ng)$/$1o/correction",
+    "derive/ong$/on/correction",
+    "derive/ao$/oa/correction",
+    "derive/([iu])a(o|ng?)$/a$1$2/correction",
+  ]
+
+  /// 生成完整 `speller/algebra` 列表（模糊音规则在简拼之前，确保简拼也继承模糊音）。
+  public func resolvedAlgebraRules() -> [String] {
+    var rules: [String] = []
+    if enabled {
+      if zhZ { rules.append(contentsOf: Self.rulesZhZ) }
+      if anAng { rules.append(contentsOf: Self.rulesAnAng) }
+      if enEng { rules.append(contentsOf: Self.rulesEnEng) }
+      if lN { rules.append(contentsOf: Self.rulesLN) }
+      if fH { rules.append(contentsOf: Self.rulesFH) }
+      if rL { rules.append(contentsOf: Self.rulesRL) }
+      if ianIang { rules.append(contentsOf: Self.rulesIanIang) }
+      if uanUang { rules.append(contentsOf: Self.rulesUanUang) }
+    }
+    rules.append(contentsOf: Self.baseNonFuzzyAlgebraRules)
+    return rules
+  }
+
+  /// 从 YAML `speller/algebra` 规则列表中反解析当前模糊音状态。
+  public static func parse(fromRules rules: [String]) -> FuzzyPinyinConfig {
+    let set = Set(rules)
+    let zhZ = set.contains(rulesZhZ[0]) || set.contains("pinyin:/fuzzy_zh_z") || set.contains("pinyin:/zh_z_bufen")
+    let anAng = set.contains(rulesAnAng[0]) || set.contains("pinyin:/fuzzy_an_ang")
+    let enEng = set.contains(rulesEnEng[0]) || set.contains("pinyin:/fuzzy_en_eng") || set.contains("pinyin:/en_eng_bufen")
+    let lN = set.contains(rulesLN[0]) || set.contains("pinyin:/fuzzy_l_n") || set.contains("pinyin:/n_l_bufen")
+    let fH = set.contains(rulesFH[0]) || set.contains("pinyin:/fuzzy_f_h") || set.contains("pinyin:/hu_f_buhun")
+    let rL = set.contains(rulesRL[0]) || set.contains("pinyin:/fuzzy_r_l") || set.contains("pinyin:/r_l_bufen")
+    let ianIang = set.contains(rulesIanIang[0]) || set.contains("pinyin:/fuzzy_ian_iang")
+    let uanUang = set.contains(rulesUanUang[0]) || set.contains("pinyin:/fuzzy_uan_uang")
+    let anyOn = zhZ || anAng || enEng || lN || fH || rL || ianIang || uanUang
+    return FuzzyPinyinConfig(
+      enabled: anyOn,
+      zhZ: zhZ,
+      anAng: anAng,
+      enEng: enEng,
+      lN: lN,
+      fH: fH,
+      rL: rL,
+      ianIang: ianIang,
+      uanUang: uanUang
+    )
+  }
+}
+
 public struct EffectiveModel {
   public let style: StyleValues
   public let colorSchemes: [(id: String, name: String)]
   public let groupColors: GroupColorsValues
+  public let fuzzyPinyin: FuzzyPinyinConfig
   public let schemas: [SchemaInfo]
   public let schemaList: [String]
   /// 用户是否已自定义方案列表（未自定义时显示推荐默认：简中 + 繁中）
@@ -208,8 +355,30 @@ public enum RimeModel {
       dwellThirdKey: intScalar(gc?["dwell_third_key"]) ?? defaults.dwellThirdKey,
       dwellUseDefaultKeysInGroup: boolScalar(gc?["dwell_use_default_keys_in_group"]) ?? defaults.dwellUseDefaultKeysInGroup,
       sliderTriggerKey: intScalar(gc?["slider_trigger_key"]) ?? defaults.sliderTriggerKey,
-      sliderBackKey: intScalar(gc?["slider_back_key"]) ?? defaults.sliderBackKey
+      sliderBackKey: intScalar(gc?["slider_back_key"]) ?? defaults.sliderBackKey,
+      blockCapsLockABCSwitch: boolScalar(gc?["block_caps_lock_abc_switch"]) ?? defaults.blockCapsLockABCSwitch
     )
+  }
+
+  /// 读取模糊拼音有效配置：优先读取当前主拼音方案的 `<schema>.custom.yaml` 中 `patch.speller/algebra`，
+  /// 缺失时回退到 `luna_pinyin.custom.yaml` / `luna_pinyin_simp.custom.yaml`，再缺失则返回默认（开启）。
+  public static func readFuzzyPinyin(paths: ConfigPaths, schemaList: [String]) throws -> FuzzyPinyinConfig {
+    var candidates: [String] = schemaList.filter { $0.hasPrefix("luna_pinyin") }
+    for fallback in ["luna_pinyin", "luna_pinyin_simp"] where !candidates.contains(fallback) {
+      candidates.append(fallback)
+    }
+    for schemaID in candidates {
+      guard let patch = try readCustomPatch(paths: paths, fileName: "\(schemaID).custom.yaml") else { continue }
+      if let seq = patch["speller/algebra"]?.seqNodes {
+        let rules = seq.compactMap { $0.scalarString }
+        return FuzzyPinyinConfig.parse(fromRules: rules)
+      }
+      if let patchSeq = patch["speller/algebra"]?["__patch"]?.seqNodes {
+        let rules = patchSeq.compactMap { $0.scalarString }
+        return FuzzyPinyinConfig.parse(fromRules: rules)
+      }
+    }
+    return .defaults
   }
 
   // MARK: default.custom.yaml / default.yaml
@@ -285,10 +454,12 @@ public enum RimeModel {
       switchResets[schema.id] = resets
       if !patchKeys.isEmpty { userResetPatchKeys[schema.id] = patchKeys }
     }
+    let fuzzyPinyin = try readFuzzyPinyin(paths: paths, schemaList: schemaList)
     return EffectiveModel(
       style: readStyle(node),
       colorSchemes: readColorSchemes(node),
       groupColors: readGroupColors(node),
+      fuzzyPinyin: fuzzyPinyin,
       schemas: schemas,
       schemaList: schemaList,
       schemaListCustomized: schemaListCustomized,

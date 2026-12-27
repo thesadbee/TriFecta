@@ -58,7 +58,7 @@ if [ -x "${lsregister}" ]; then
     run_as_user "${lsregister}" -f "${squirrel_app_root}" >/dev/null 2>&1 || true
 fi
 
-"${squirrel_executable}" --register-input-source
+run_as_user "${squirrel_executable}" --register-input-source || "${squirrel_executable}" --register-input-source
 
 if [ -z "${RIME_NO_PREBUILD:-}" ]; then
     # 以登录用户身份部署 Rime 数据：让用户输入数据(~/)在安装时即被构建，
@@ -70,7 +70,15 @@ if [ -z "${RIME_NO_PREBUILD:-}" ]; then
 fi && (
     # 只启用输入源，不自动选中/启动。
     # 若在此 --select-input-source，会以安装器(非 GUI 会话)环境把 Squirrel 进程拉起，
-    # 得到一个连不上正常会话的「半死」实例并常驻；用户随后切换「鼠鬚管」时会复用它，
+    # 得到一个连不上正常会话的「半死」实例并常驻；用户随后切换「TriFecta」时会复用它，
     # 导致不弹候选框、吞键盘、点图标无设置，直到重启才恢复正常。
     /usr/bin/sudo -u "${login_user}" "${squirrel_executable}" --enable-input-source
 )
+
+# 刷新系统输入法状态栏、切换浮窗与键盘设置扩展的内存缓存，
+# 避免升级覆盖 Squirrel.app 后旧进程继续持有旧 rime.pdf 与旧名称（鼠须管），
+# 让新版吐司猫图标与「TriFecta」名称立即可见，无需注销或重启。
+# TextInputMenuAgent（KeepAlive）与 TextInputSwitcher（Mach 按需拉起）均由 launchd 自动重建。
+run_as_user /usr/bin/pkill -x TextInputMenuAgent >/dev/null 2>&1 || true
+run_as_user /usr/bin/pkill -x TextInputSwitcher >/dev/null 2>&1 || true
+run_as_user /usr/bin/pkill -x KeyboardSettings >/dev/null 2>&1 || true

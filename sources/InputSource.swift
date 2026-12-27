@@ -40,12 +40,14 @@ final class SquirrelInstaller {
   }
 
   func register() {
+    // Always re-register bundle URL so upgrades refresh TIS icon/name metadata
+    // without touching or disabling the user's already-enabled input modes.
+    TISRegisterInputSource(SquirrelApp.appDir as CFURL)
     let enabledInputModes = enabledModes()
     if !enabledInputModes.isEmpty {
-      print("User already registered Squirrel method(s): \(enabledInputModes.map { $0.rawValue })")
+      print("Refreshed registration for Squirrel method(s): \(enabledInputModes.map { $0.rawValue })")
       return
     }
-    TISRegisterInputSource(SquirrelApp.appDir as CFURL)
     print("Registered input source from \(SquirrelApp.appDir)")
   }
 

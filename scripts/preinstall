@@ -8,6 +8,27 @@ set -u
 
 login_user="$(/usr/bin/stat -f%Su /dev/console 2>/dev/null || true)"
 
+# 检测是否为全新首次安装（仅在既无旧版 Squirrel.app 也无用户历史配置时，写入一次首次引导标记；
+# 老用户覆盖升级绝不自动弹出引导，仍可在设置页手动重开）
+if [ -n "${login_user}" ] && [ "${login_user}" != "root" ]; then
+    user_home="$(/usr/bin/dscl . -read "/Users/${login_user}" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}')"
+    if [ -n "${user_home}" ]; then
+        user_rime="${user_home}/Library/Rime"
+        if [ -d "/Library/Input Methods/Squirrel.app" ] \
+            || [ -f "${user_rime}/squirrel.yaml" ] \
+            || [ -f "${user_rime}/default.custom.yaml" ] \
+            || [ -f "${user_rime}/trifecta_pet.json" ] \
+            || [ -f "${user_rime}/.trifecta_onboarding_done" ]; then
+            /usr/bin/sudo -u "${login_user}" /bin/mkdir -p "${user_rime}" >/dev/null 2>&1 || true
+            /usr/bin/sudo -u "${login_user}" /bin/rm -f "${user_rime}/.trifecta_onboarding_pending" >/dev/null 2>&1 || true
+            /usr/bin/sudo -u "${login_user}" /usr/bin/touch "${user_rime}/.trifecta_onboarding_done" >/dev/null 2>&1 || true
+        else
+            /usr/bin/sudo -u "${login_user}" /bin/mkdir -p "${user_rime}" >/dev/null 2>&1 || true
+            /usr/bin/sudo -u "${login_user}" /usr/bin/touch "${user_rime}/.trifecta_onboarding_pending" >/dev/null 2>&1 || true
+        fi
+    fi
+fi
+
 if [ -n "${login_user}" ] && [ "${login_user}" != "root" ]; then
     /usr/bin/sudo -u "${login_user}" /usr/bin/pkill -x TriFectaPet >/dev/null 2>&1 || true
     /usr/bin/sudo -u "${login_user}" /usr/bin/pkill -x TriFectaSettings >/dev/null 2>&1 || true

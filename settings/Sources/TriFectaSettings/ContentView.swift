@@ -85,6 +85,17 @@ struct ContentView: View {
     } message: {
       Text(state.lastError ?? "")
     }
+    .sheet(isPresented: $state.showingOnboarding) {
+      OnboardingSheetView(isFirstInstall: state.onboardingIsFirstInstall) { committed in
+        state.showingOnboarding = false
+        if committed {
+          state.reloadAsync(force: true)
+        }
+      }
+      .environmentObject(state)
+      .environment(\.appTheme, theme)
+      .interactiveDismissDisabled(true) // 必须走「退出」或「应用」按钮，保证严格执行快照回滚
+    }
   }
 
   /// 放大红绿灯（大屏友好）：把三个窗口按钮放大到 17pt、间距 6pt，并保持垂直居中。
@@ -127,6 +138,27 @@ struct ContentView: View {
           .padding(.horizontal, 14)
           .padding(.bottom, 6)
       }
+      Button {
+        state.openOnboarding(firstInstall: false)
+      } label: {
+        HStack(spacing: 6) {
+          Image(systemName: "sparkles")
+            .font(.system(size: 11, weight: .semibold))
+          Text("交互与设置引导")
+            .font(.system(size: 11.5, weight: .medium))
+          Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(
+          RoundedRectangle(cornerRadius: 7, style: .continuous)
+            .fill(theme.accent.opacity(0.11))
+        )
+        .foregroundColor(theme.accent)
+      }
+      .buttonStyle(.plain)
+      .padding(.horizontal, 10)
+      .padding(.bottom, 6)
       imeTestBox
     }
     .background(theme.canvas.opacity(0.85))

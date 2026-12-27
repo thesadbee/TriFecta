@@ -84,6 +84,9 @@ speller:
   delimiter: " '"
   algebra:
     __patch:
+      - pinyin:/fuzzy_zh_z
+      - pinyin:/fuzzy_an_ang
+      - pinyin:/fuzzy_en_eng
       - pinyin:/abbreviation
       - pinyin:/spelling_correction
       - pinyin:/key_correction

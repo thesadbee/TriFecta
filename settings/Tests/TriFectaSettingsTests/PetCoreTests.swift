@@ -26,25 +26,33 @@ final class PetCoreTests: XCTestCase {
 
     let cfg = PetConfig(
       enabled: false,
-      skinId: "a1b_smooth",
+      skinId: "my_cat",
       scale: 9.9,
       cursorOffset: 120.0,
       imeLinkEnabled: false,
       idleEnabled: true,
       idleThresholdSec: 15,
       staticMode: true,
-      customSkinOrder: ["my_cat", "my_dog"]
+      customSkinOrder: ["my_cat", "my_dog"],
+      zhAppearance: CatAppearance(coatId: "calico", eyeId: "amber_gold"),
+      enAppearance: CatAppearance(coatId: "void_black", eyeId: "heterochromia")
     )
     try PetConfigStore.save(cfg, to: file)
     let loaded = PetConfigStore.load(from: file)
     XCTAssertFalse(loaded.enabled)
-    XCTAssertEqual(loaded.skinId, "a1b_smooth")
+    XCTAssertEqual(loaded.skinId, "my_cat")
     XCTAssertEqual(loaded.scale, PetConfig.maxScale, accuracy: 0.001)
     XCTAssertEqual(loaded.cursorOffset, PetConfig.maxCursorOffset, accuracy: 0.001)
     XCTAssertFalse(loaded.imeLinkEnabled)
     XCTAssertEqual(loaded.idleThresholdSec, 15, accuracy: 0.001)
     XCTAssertTrue(loaded.staticMode)
     XCTAssertEqual(loaded.customSkinOrder, ["my_cat", "my_dog"])
+    XCTAssertEqual(loaded.zhAppearance, CatAppearance(coatId: "calico", eyeId: "amber_gold"))
+    XCTAssertEqual(loaded.enAppearance, CatAppearance(coatId: "void_black", eyeId: "heterochromia"))
+
+    // v1.2.0: 隐藏的旧 A 组配置在加载时应自动平滑回退到 B 组像素风
+    let migrated = PetConfig(skinId: PetConfig.smoothSkinId)
+    XCTAssertEqual(migrated.skinId, PetConfig.defaultSkinId)
   }
 
   // MARK: - Geometry & Edge Avoidance
@@ -169,22 +177,27 @@ final class PetCoreTests: XCTestCase {
       .deletingLastPathComponent() // repo root
     let builtInDir = repoRoot.appendingPathComponent("data/pet", isDirectory: true)
     let skins = PetSkinCatalog.loadBuiltInSkins(at: builtInDir)
-    XCTAssertEqual(skins.count, 2)
+    // v1.2.0: 仅暴露 B 组像素风（a1b_smooth 保留在磁盘但标记 hidden 供后续彩蛋使用）
+    XCTAssertEqual(skins.count, 1)
     XCTAssertEqual(skins[0].id, "b3b_pixel")
     XCTAssertEqual(skins[0].groupLabel, "B 组")
     XCTAssertEqual(skins[0].interpolation, .nearest)
-    XCTAssertEqual(skins[0].clips.count, 28)
+    XCTAssertTrue(skins[0].supportsModularRecolor)
+    XCTAssertNotNil(skins[0].staticMasks["normal"])
+    XCTAssertEqual(skins[0].clips.count, 30)
     XCTAssertEqual(skins[0].idlePool.count, 16)
     XCTAssertEqual(skins[0].clips["pop_red"]?.fps, 24)
     XCTAssertEqual(skins[0].clips["pop_red"]?.frameCount, 10)
     XCTAssertEqual(skins[0].clips["slider_next"]?.fps, 24)
     XCTAssertEqual(skins[0].clips["slider_next"]?.frameCount, 8)
-
-    XCTAssertEqual(skins[1].id, "a1b_smooth")
-    XCTAssertEqual(skins[1].groupLabel, "A 组")
-    XCTAssertEqual(skins[1].interpolation, .linear)
-    XCTAssertEqual(skins[1].clips.count, 28)
-    XCTAssertEqual(skins[1].idlePool.count, 16)
+    XCTAssertEqual(skins[0].clips["switch_transform"]?.fps, 24)
+    XCTAssertEqual(skins[0].clips["switch_transform"]?.frameCount, 10)
+    XCTAssertEqual(skins[0].clips["switch_transform"]?.swapFrameIndex, 4)
+    XCTAssertNotNil(skins[0].clips["switch_transform"]?.maskSource)
+    XCTAssertEqual(skins[0].clips["switch_pulse"]?.fps, 24)
+    XCTAssertEqual(skins[0].clips["switch_pulse"]?.frameCount, 8)
+    // 确认 a1b_smooth 仍完整保留在磁盘未删除
+    XCTAssertTrue(FileManager.default.fileExists(atPath: builtInDir.appendingPathComponent("skins/a1b_smooth/clips/normal.heics").path))
   }
 
   func testCustomGroupLabelsStartAtGroupC() {

@@ -8,6 +8,7 @@
 import UserNotifications
 import Sparkle
 import AppKit
+import Carbon.HIToolbox
 import InputMethodKit
 
 final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate, UNUserNotificationCenterDelegate {
@@ -20,9 +21,19 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
   var panel: SquirrelPanel?
   var enableNotifications = false
   var showStatusIcon: Bool = true
+  var blockCapsLockABCSwitch: Bool = false
   var statusItem: NSStatusItem?
   private var petEnabled: Bool = true
   private var petLinkEnabled: Bool = true
+  private var lastPostedASCIIMode: Bool?
+  private var lastSelectedInputSourceID: String?
+  private var lastSquirrelSourceID: String?
+  private var lastIntentionalSwitchModifierAt: Date = .distantPast
+  private var lastMouseDownAt: Date = .distantPast
+  private var lastAppActivatedAt: Date = .distantPast
+  private var lastCapsLockBounceRestoreAt: Date = .distantPast
+  private var globalGuardMonitor: Any?
+  private var onboardingCheckedThisLaunch = false
   let updateController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
   var supportsGentleScheduledUpdateReminders: Bool {
     true
@@ -59,15 +70,28 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
 
   func applicationWillFinishLaunching(_ notification: Notification) {
     panel = SquirrelPanel(position: .zero)
+    let currentID = SquirrelInstaller.currentInputSourceID()
+    lastSelectedInputSourceID = currentID
+    if let currentID, currentID.hasPrefix("im.rime.inputmethod.Squirrel") {
+      lastSquirrelSourceID = currentID
+    }
     refreshStatusItem()
     addObservers()
     refreshPetConfigAndLifecycle()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+      self?.launchFirstInstallOnboardingIfPending()
+    }
   }
 
   func applicationWillTerminate(_ notification: Notification) {
     // swiftlint:disable:next notification_center_detachment
     NotificationCenter.default.removeObserver(self)
     DistributedNotificationCenter.default().removeObserver(self)
+    NSWorkspace.shared.notificationCenter.removeObserver(self)
+    if let mon = globalGuardMonitor {
+      NSEvent.removeMonitor(mon)
+      globalGuardMonitor = nil
+    }
     panel?.hide()
     if let item = statusItem {
       NSStatusBar.system.removeStatusItem(item)
@@ -177,6 +201,7 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
 
     enableNotifications = config!.getString("show_notifications_when") != "never"
     showStatusIcon = config!.getBool("status_icon/show") ?? true
+    blockCapsLockABCSwitch = config!.getBool("group_colors/block_caps_lock_abc_switch") ?? false
     refreshStatusItem()
     if let panel = panel, let config = self.config {
       panel.load(config: config, forDarkMode: false)
@@ -233,6 +258,24 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
   func addObservers() {
     let center = NSWorkspace.shared.notificationCenter
     center.addObserver(forName: NSWorkspace.willPowerOffNotification, object: nil, queue: nil, using: workspaceWillPowerOff)
+    center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
+      self?.lastAppActivatedAt = Date()
+    }
+
+    globalGuardMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged, .leftMouseDown, .rightMouseDown]) { [weak self] event in
+      guard let self else { return }
+      switch event.type {
+      case .leftMouseDown, .rightMouseDown:
+        self.lastMouseDownAt = Date()
+      case .flagsChanged:
+        let mods = event.modifierFlags
+        if mods.contains(.control) || mods.contains(.command) || mods.contains(.option) || mods.contains(.function) {
+          self.lastIntentionalSwitchModifierAt = Date()
+        }
+      default:
+        break
+      }
+    }
 
     let notifCenter = DistributedNotificationCenter.default()
     notifCenter.addObserver(forName: .init("SquirrelReloadNotification"), object: nil, queue: nil, using: rimeNeedsReload)
@@ -312,6 +355,7 @@ private func notificationHandler(contextObject: UnsafeMutableRawPointer?, sessio
         }
         if optionName == "ascii_mode" {
           delegate.updateStatusIcon(asciiMode: state, schemaLabel: shortLabel())
+          delegate.postPetLanguageChange(asciiMode: state, animate: true)
         }
         if delegate.enableNotifications {
           delegate.showStatusMessage(msgTextLong: longLabel(), msgTextShort: shortLabel())
@@ -372,9 +416,65 @@ private extension SquirrelApplicationDelegate {
 
   @objc func inputSourceChanged(_: Notification) {
     DispatchQueue.main.async { [weak self] in
-      self?.updateStatusItemVisibility()
-      self?.finalizeStrandedComposition()
+      guard let self else { return }
+      let currentID = SquirrelInstaller.currentInputSourceID() ?? ""
+      let previousID = self.lastSelectedInputSourceID
+      self.lastSelectedInputSourceID = currentID
+
+      if currentID.hasPrefix("im.rime.inputmethod.Squirrel") {
+        self.lastSquirrelSourceID = currentID
+        self.updateStatusItemVisibility()
+        return
+      }
+
+      if self.shouldBlockCapsLockABCSwitch(from: previousID, to: currentID) {
+        self.lastCapsLockBounceRestoreAt = Date()
+        let targetMode = SquirrelInstaller.InputMode(rawValue: self.lastSquirrelSourceID ?? "") ?? .primary
+        self.lastSelectedInputSourceID = targetMode.rawValue
+        SquirrelInstaller().select(mode: targetMode)
+        return
+      }
+
+      self.updateStatusItemVisibility()
+      self.finalizeStrandedComposition()
     }
+  }
+
+  /// 判定此次从 TriFecta 切到系统 ABC 是否源自「盲按短按 Caps Lock」，同时严格放行
+  /// 长按 Caps Lock 锁定大写、⌃Space / ⌘Space / 🌐 快捷键、菜单栏点击与切换应用自动切源。
+  func shouldBlockCapsLockABCSwitch(from previousID: String?, to currentID: String) -> Bool {
+    guard blockCapsLockABCSwitch else { return false }
+    guard let prev = previousID, prev.hasPrefix("im.rime.inputmethod.Squirrel") else { return false }
+    guard currentID.hasPrefix("com.apple.keylayout.") else { return false }
+    let now = Date()
+    guard now.timeIntervalSince(lastCapsLockBounceRestoreAt) > 0.35 else { return false }
+
+    let hidFlags = CGEventSource.flagsState(.hidSystemState)
+    // 长按 Caps Lock 锁定大写时会点亮 maskAlphaShift，必须完全放行
+    if hidFlags.contains(.maskAlphaShift) { return false }
+    // 放行组合快捷键（⌃Space / ⌘Space / ⌥⌘Space / Globe 地球键）
+    if hidFlags.contains(.maskControl)
+      || hidFlags.contains(.maskCommand)
+      || hidFlags.contains(.maskAlternate)
+      || hidFlags.contains(.maskSecondaryFn) {
+      return false
+    }
+    if CGEventSource.keyState(.hidSystemState, key: CGKeyCode(kVK_Space)) { return false }
+    if now.timeIntervalSince(lastIntentionalSwitchModifierAt) < 0.65 { return false }
+    // 放行鼠标点击（含菜单栏切换输入法）与切换前台应用时的系统自动切源
+    if now.timeIntervalSince(lastMouseDownAt) < 1.0 { return false }
+    if isCursorInMenuBar() { return false }
+    if now.timeIntervalSince(lastAppActivatedAt) < 0.6 { return false }
+
+    return true
+  }
+
+  func isCursorInMenuBar() -> Bool {
+    let mouseLocation = NSEvent.mouseLocation
+    for screen in NSScreen.screens where screen.frame.contains(mouseLocation) {
+      return mouseLocation.y >= screen.frame.maxY - 40
+    }
+    return false
   }
 
   func updateStatusItemVisibility() {
@@ -487,6 +587,10 @@ private extension SquirrelApplicationDelegate {
 }
 
 extension SquirrelApplicationDelegate {
+  func noteIntentionalSwitchModifier() {
+    lastIntentionalSwitchModifierAt = Date()
+  }
+
   func postPetIMEEvent(_ eventName: String, group: Int) {
     guard petEnabled && petLinkEnabled else { return }
     DistributedNotificationCenter.default().postNotificationName(
@@ -495,6 +599,49 @@ extension SquirrelApplicationDelegate {
       userInfo: ["event": eventName, "group": group],
       deliverImmediately: true
     )
+  }
+
+  /// 通知桌宠中/英文状态变更：首次启动静默同步颜色，用户手动切换（如 Shift）时播放干脆切换动画。
+  func postPetLanguageChange(asciiMode: Bool, animate: Bool) {
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+      let previous = self.lastPostedASCIIMode
+      self.lastPostedASCIIMode = asciiMode
+      guard self.petEnabled && self.petLinkEnabled else { return }
+      let shouldAnimate = animate && previous != nil && previous != asciiMode
+      DistributedNotificationCenter.default().postNotificationName(
+        .init("com.trifecta.pet.imeEvent"),
+        object: nil,
+        userInfo: [
+          "event": "lang_switch",
+          "asciiMode": asciiMode,
+          "animate": shouldAnimate,
+        ],
+        deliverImmediately: true
+      )
+    }
+  }
+
+  /// 仅在全新首次安装（preinstall 写入 .trifecta_onboarding_pending 且未完成引导）时自动拉起交互引导卡片；
+  /// 老用户覆盖升级绝不自动弹窗（仍可在设置页随时重新打开）。
+  func launchFirstInstallOnboardingIfPending() {
+    guard !onboardingCheckedThisLaunch else { return }
+    onboardingCheckedThisLaunch = true
+    let fileManager = FileManager.default
+    let pendingURL = SquirrelApp.userDir.appendingPathComponent(".trifecta_onboarding_pending")
+    let doneURL = SquirrelApp.userDir.appendingPathComponent(".trifecta_onboarding_done")
+    guard fileManager.fileExists(atPath: pendingURL.path), !fileManager.fileExists(atPath: doneURL.path) else {
+      return
+    }
+    try? fileManager.removeItem(at: pendingURL)
+    let settingsURL = Bundle.main.bundleURL
+      .appendingPathComponent("Contents/MacOS/TriFectaSettings.app", isDirectory: true)
+    guard fileManager.fileExists(atPath: settingsURL.path) else { return }
+    let openConfig = NSWorkspace.OpenConfiguration()
+    openConfig.activates = true
+    openConfig.addsToRecentItems = false
+    openConfig.arguments = ["--onboarding", "--first-install"]
+    NSWorkspace.shared.openApplication(at: settingsURL, configuration: openConfig, completionHandler: nil)
   }
 }
 
