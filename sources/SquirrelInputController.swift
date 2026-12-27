@@ -5,7 +5,6 @@
 //  Created by Leo Liu on 5/7/24.
 //
 
-import Carbon.HIToolbox
 import InputMethodKit
 
 final class SquirrelInputController: IMKInputController {
@@ -80,9 +79,6 @@ final class SquirrelInputController: IMKInputController {
       }
       let rimeKeycode: UInt32 = SquirrelKeycode.osxKeycodeToRime(keycode: keyCode, keychar: nil, shift: false, caps: false)
 
-      if keyCode == UInt16(kVK_CapsLock) || changes.contains(.capsLock) {
-        NSApp.squirrelAppDelegate.noteCapsLockActivity()
-      }
       if modifiers.contains(.control) || modifiers.contains(.command)
           || modifiers.contains(.option) || modifiers.contains(.function) {
         NSApp.squirrelAppDelegate.noteIntentionalSwitchModifier()

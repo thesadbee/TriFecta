@@ -28,7 +28,6 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
   private var lastPostedASCIIMode: Bool?
   private var lastSelectedInputSourceID: String?
   private var lastSquirrelSourceID: String?
-  private var lastCapsLockTapAt: Date = .distantPast
   private var lastIntentionalSwitchModifierAt: Date = .distantPast
   private var lastMouseDownAt: Date = .distantPast
   private var lastAppActivatedAt: Date = .distantPast
@@ -269,9 +268,6 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
       case .leftMouseDown, .rightMouseDown:
         self.lastMouseDownAt = Date()
       case .flagsChanged:
-        if event.keyCode == UInt16(kVK_CapsLock) {
-          self.lastCapsLockTapAt = Date()
-        }
         let mods = event.modifierFlags
         if mods.contains(.control) || mods.contains(.command) || mods.contains(.option) || mods.contains(.function) {
           self.lastIntentionalSwitchModifierAt = Date()
@@ -446,7 +442,7 @@ private extension SquirrelApplicationDelegate {
 
   /// 判定此次从 TriFecta 切到系统 ABC 是否源自「盲按短按 Caps Lock」，同时严格放行
   /// 长按 Caps Lock 锁定大写、⌃Space / ⌘Space / 🌐 快捷键、菜单栏点击与切换应用自动切源。
-  private func shouldBlockCapsLockABCSwitch(from previousID: String?, to currentID: String) -> Bool {
+  func shouldBlockCapsLockABCSwitch(from previousID: String?, to currentID: String) -> Bool {
     guard blockCapsLockABCSwitch else { return false }
     guard let prev = previousID, prev.hasPrefix("im.rime.inputmethod.Squirrel") else { return false }
     guard currentID.hasPrefix("com.apple.keylayout.") else { return false }
@@ -473,10 +469,10 @@ private extension SquirrelApplicationDelegate {
     return true
   }
 
-  private func isCursorInMenuBar() -> Bool {
-    let pt = NSEvent.mouseLocation
-    for screen in NSScreen.screens where screen.frame.contains(pt) {
-      return pt.y >= screen.frame.maxY - 40
+  func isCursorInMenuBar() -> Bool {
+    let mouseLocation = NSEvent.mouseLocation
+    for screen in NSScreen.screens where screen.frame.contains(mouseLocation) {
+      return mouseLocation.y >= screen.frame.maxY - 40
     }
     return false
   }
@@ -591,10 +587,6 @@ private extension SquirrelApplicationDelegate {
 }
 
 extension SquirrelApplicationDelegate {
-  func noteCapsLockActivity() {
-    lastCapsLockTapAt = Date()
-  }
-
   func noteIntentionalSwitchModifier() {
     lastIntentionalSwitchModifierAt = Date()
   }
@@ -635,21 +627,21 @@ extension SquirrelApplicationDelegate {
   func launchFirstInstallOnboardingIfPending() {
     guard !onboardingCheckedThisLaunch else { return }
     onboardingCheckedThisLaunch = true
-    let fm = FileManager.default
+    let fileManager = FileManager.default
     let pendingURL = SquirrelApp.userDir.appendingPathComponent(".trifecta_onboarding_pending")
     let doneURL = SquirrelApp.userDir.appendingPathComponent(".trifecta_onboarding_done")
-    guard fm.fileExists(atPath: pendingURL.path), !fm.fileExists(atPath: doneURL.path) else {
+    guard fileManager.fileExists(atPath: pendingURL.path), !fileManager.fileExists(atPath: doneURL.path) else {
       return
     }
-    try? fm.removeItem(at: pendingURL)
+    try? fileManager.removeItem(at: pendingURL)
     let settingsURL = Bundle.main.bundleURL
       .appendingPathComponent("Contents/MacOS/TriFectaSettings.app", isDirectory: true)
-    guard fm.fileExists(atPath: settingsURL.path) else { return }
-    let cfg = NSWorkspace.OpenConfiguration()
-    cfg.activates = true
-    cfg.addsToRecentItems = false
-    cfg.arguments = ["--onboarding", "--first-install"]
-    NSWorkspace.shared.openApplication(at: settingsURL, configuration: cfg, completionHandler: nil)
+    guard fileManager.fileExists(atPath: settingsURL.path) else { return }
+    let openConfig = NSWorkspace.OpenConfiguration()
+    openConfig.activates = true
+    openConfig.addsToRecentItems = false
+    openConfig.arguments = ["--onboarding", "--first-install"]
+    NSWorkspace.shared.openApplication(at: settingsURL, configuration: openConfig, completionHandler: nil)
   }
 }
 
