@@ -60,6 +60,50 @@ fi
 
 run_as_user "${squirrel_executable}" --register-input-source || "${squirrel_executable}" --register-input-source
 
+# 升级平滑迁移：将 v1.2.0 写入用户 custom.yaml 的 derive/ 模糊音规则无感升级为 v1.2.1 的 fuzz/，
+# 使老用户升级后立即可享受「精确拼音优先 + 模糊候选动态调频」，无需重新进入设置页保存。
+if [ -n "${login_user}" ] && [ "${login_user}" != "root" ]; then
+    user_rime_dir="$(/usr/bin/dscl . -read "/Users/${login_user}" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}')/Library/Rime"
+    if [ -d "${user_rime_dir}" ] && [ -x /usr/bin/python3 ]; then
+        run_as_user /usr/bin/python3 - "${user_rime_dir}" <<'PY' >/dev/null 2>&1 || true
+import glob, os, sys
+rime_dir = sys.argv[1]
+mapping = [
+    ("derive/^([zcs])h/$1/", "fuzz/^([zcs])h/$1/"),
+    ("derive/^([zcs])([^h])/$1h$2/", "fuzz/^([zcs])([^h])/$1h$2/"),
+    ("derive/^([bpmfdtnlgkhwy]|[zcs]h?|r)?an$/$1ang/", "fuzz/^([bpmfdtnlgkhwy]|[zcs]h?|r)?an$/$1ang/"),
+    ("derive/^([bpmfdtnlgkhwy]|[zcs]h?|r)?ang$/$1an/", "fuzz/^([bpmfdtnlgkhwy]|[zcs]h?|r)?ang$/$1an/"),
+    ("derive/([ei])n$/$1ng/", "fuzz/([ei])n$/$1ng/"),
+    ("derive/([ei])ng$/$1n/", "fuzz/([ei])ng$/$1n/"),
+    ("derive/^n/l/", "fuzz/^n/l/"),
+    ("derive/^l/n/", "fuzz/^l/n/"),
+    ("derive/^f/h/", "fuzz/^f/h/"),
+    ("derive/^h/f/", "fuzz/^h/f/"),
+    ("derive/^r/l/", "fuzz/^r/l/"),
+    ("derive/^l/r/", "fuzz/^l/r/"),
+    ("derive/ian$/iang/", "fuzz/ian$/iang/"),
+    ("derive/iang$/ian/", "fuzz/iang$/ian/"),
+    ("derive/uan$/uang/", "fuzz/uan$/uang/"),
+    ("derive/uang$/uan/", "fuzz/uang$/uan/"),
+]
+for path in glob.glob(os.path.join(rime_dir, "luna_pinyin*.custom.yaml")):
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            orig = fh.read()
+        updated = orig
+        for old, new in mapping:
+            updated = updated.replace(old, new)
+        if updated != orig:
+            tmp = path + ".v121tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                fh.write(updated)
+            os.replace(tmp, path)
+    except Exception:
+        pass
+PY
+    fi
+fi
+
 if [ -z "${RIME_NO_PREBUILD:-}" ]; then
     # 以登录用户身份部署 Rime 数据：让用户输入数据(~/)在安装时即被构建，
     # 避免首次真正使用输入法时 Squirrel 现场重建导致约 30 秒冷启动等待。

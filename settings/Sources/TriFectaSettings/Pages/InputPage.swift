@@ -149,10 +149,10 @@ struct InputPage: View {
         }
       }
 
-      // 模糊拼音（Rime 原生 speller/algebra，默认开启平翘舌与前后鼻音）
+      // 模糊拼音（Rime 原生 speller/algebra fuzz 运算 + 智能降权与动态调频，默认开启平翘舌与前后鼻音）
       SettingCard {
         SettingRow("模糊拼音",
-                   subtitle: "基于 Rime 原生拼写运算，默认开启平翘舌（z/zh、c/ch、s/sh）与前后鼻音（an/ang、en/eng、in/ing）",
+                   subtitle: "精确拼音优先占第 1 组，模糊候选初始落于第 2/3 组不抢位，高频选用后自动按正常词频上浮",
                    icon: "waveform",
                    divider: state.fuzzyPinyin.enabled) {
           Toggle("", isOn: Binding(
