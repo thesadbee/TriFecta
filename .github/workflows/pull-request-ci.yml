@@ -22,7 +22,9 @@ jobs:
         run: swift test --package-path settings
 
       - name: Lua regression tests
-        run: lua tests/hyphen_priority_test.lua
+        run: |
+          lua tests/hyphen_priority_test.lua
+          lua tests/fuzzy_priority_test.lua
 
       - name: Configure build environment
         run: |

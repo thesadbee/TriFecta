@@ -78,6 +78,7 @@ engine:
     - lua_filter@*emoji_filter
     - lua_filter@*rare_char_filter
     - uniquifier
+    - lua_filter@*fuzzy_priority_filter
 
 speller:
   alphabet: zyxwvutsrqponmlkjihgfedcba

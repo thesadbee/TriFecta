@@ -147,38 +147,39 @@ public struct FuzzyPinyinConfig: Equatable, Codable, Sendable {
     zhZ || anAng || enEng || lN || fH || rL || ianIang || uanUang
   }
 
-  /// 规则常量（与 data/plum/pinyin.yaml 保持严格一致）
+  /// 规则常量（与 data/plum/pinyin.yaml 保持严格一致；使用 fuzz 运算保留精确度标记，
+  /// 配合 fuzzy_priority_filter 实现精确拼音优先与按输入动态调频）
   public static let rulesZhZ = [
-    "derive/^([zcs])h/$1/",
-    "derive/^([zcs])([^h])/$1h$2/",
+    "fuzz/^([zcs])h/$1/",
+    "fuzz/^([zcs])([^h])/$1h$2/",
   ]
   public static let rulesAnAng = [
-    "derive/^([bpmfdtnlgkhwy]|[zcs]h?|r)?an$/$1ang/",
-    "derive/^([bpmfdtnlgkhwy]|[zcs]h?|r)?ang$/$1an/",
+    "fuzz/^([bpmfdtnlgkhwy]|[zcs]h?|r)?an$/$1ang/",
+    "fuzz/^([bpmfdtnlgkhwy]|[zcs]h?|r)?ang$/$1an/",
   ]
   public static let rulesEnEng = [
-    "derive/([ei])n$/$1ng/",
-    "derive/([ei])ng$/$1n/",
+    "fuzz/([ei])n$/$1ng/",
+    "fuzz/([ei])ng$/$1n/",
   ]
   public static let rulesLN = [
-    "derive/^n/l/",
-    "derive/^l/n/",
+    "fuzz/^n/l/",
+    "fuzz/^l/n/",
   ]
   public static let rulesFH = [
-    "derive/^f/h/",
-    "derive/^h/f/",
+    "fuzz/^f/h/",
+    "fuzz/^h/f/",
   ]
   public static let rulesRL = [
-    "derive/^r/l/",
-    "derive/^l/r/",
+    "fuzz/^r/l/",
+    "fuzz/^l/r/",
   ]
   public static let rulesIanIang = [
-    "derive/ian$/iang/",
-    "derive/iang$/ian/",
+    "fuzz/ian$/iang/",
+    "fuzz/iang$/ian/",
   ]
   public static let rulesUanUang = [
-    "derive/uan$/uang/",
-    "derive/uang$/uan/",
+    "fuzz/uan$/uang/",
+    "fuzz/uang$/uan/",
   ]
 
   /// luna_pinyin 基础非模糊音规则（简拼 + 容错拼写 + 按键纠错）
@@ -214,17 +215,17 @@ public struct FuzzyPinyinConfig: Equatable, Codable, Sendable {
     return rules
   }
 
-  /// 从 YAML `speller/algebra` 规则列表中反解析当前模糊音状态。
+  /// 从 YAML `speller/algebra` 规则列表中反解析当前模糊音状态（兼容 v1.2.1 fuzz/ 与 v1.2.0 derive/）。
   public static func parse(fromRules rules: [String]) -> FuzzyPinyinConfig {
     let set = Set(rules)
-    let zhZ = set.contains(rulesZhZ[0]) || set.contains("pinyin:/fuzzy_zh_z") || set.contains("pinyin:/zh_z_bufen")
-    let anAng = set.contains(rulesAnAng[0]) || set.contains("pinyin:/fuzzy_an_ang")
-    let enEng = set.contains(rulesEnEng[0]) || set.contains("pinyin:/fuzzy_en_eng") || set.contains("pinyin:/en_eng_bufen")
-    let lN = set.contains(rulesLN[0]) || set.contains("pinyin:/fuzzy_l_n") || set.contains("pinyin:/n_l_bufen")
-    let fH = set.contains(rulesFH[0]) || set.contains("pinyin:/fuzzy_f_h") || set.contains("pinyin:/hu_f_buhun")
-    let rL = set.contains(rulesRL[0]) || set.contains("pinyin:/fuzzy_r_l") || set.contains("pinyin:/r_l_bufen")
-    let ianIang = set.contains(rulesIanIang[0]) || set.contains("pinyin:/fuzzy_ian_iang")
-    let uanUang = set.contains(rulesUanUang[0]) || set.contains("pinyin:/fuzzy_uan_uang")
+    let zhZ = set.contains(rulesZhZ[0]) || set.contains("derive/^([zcs])h/$1/") || set.contains("pinyin:/fuzzy_zh_z") || set.contains("pinyin:/zh_z_bufen")
+    let anAng = set.contains(rulesAnAng[0]) || set.contains("derive/^([bpmfdtnlgkhwy]|[zcs]h?|r)?an$/$1ang/") || set.contains("pinyin:/fuzzy_an_ang")
+    let enEng = set.contains(rulesEnEng[0]) || set.contains("derive/([ei])n$/$1ng/") || set.contains("pinyin:/fuzzy_en_eng") || set.contains("pinyin:/en_eng_bufen")
+    let lN = set.contains(rulesLN[0]) || set.contains("derive/^n/l/") || set.contains("pinyin:/fuzzy_l_n") || set.contains("pinyin:/n_l_bufen")
+    let fH = set.contains(rulesFH[0]) || set.contains("derive/^f/h/") || set.contains("pinyin:/fuzzy_f_h") || set.contains("pinyin:/hu_f_buhun")
+    let rL = set.contains(rulesRL[0]) || set.contains("derive/^r/l/") || set.contains("pinyin:/fuzzy_r_l") || set.contains("pinyin:/r_l_bufen")
+    let ianIang = set.contains(rulesIanIang[0]) || set.contains("derive/ian$/iang/") || set.contains("pinyin:/fuzzy_ian_iang")
+    let uanUang = set.contains(rulesUanUang[0]) || set.contains("derive/uan$/uang/") || set.contains("pinyin:/fuzzy_uan_uang")
     let anyOn = zhZ || anAng || enEng || lN || fH || rL || ianIang || uanUang
     return FuzzyPinyinConfig(
       enabled: anyOn,

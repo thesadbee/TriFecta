@@ -61,9 +61,10 @@ final class V120FeaturesTests: XCTestCase {
     let simpText = try String(contentsOf: paths.userSchemaCustomYaml("luna_pinyin_simp"), encoding: .utf8)
     XCTAssertTrue(lunaText.contains("speller/algebra:"))
     XCTAssertTrue(simpText.contains("speller/algebra:"))
+    XCTAssertFalse(lunaText.contains("fuzz/^([zcs])h/$1/"))
     XCTAssertFalse(lunaText.contains("derive/^([zcs])h/$1/"))
 
-    // 2. 开启并附加 l/n、f/h、ian/iang
+    // 2. 开启并附加 l/n、f/h、ian/iang（验证写入 fuzz/ 规则）
     let custom = FuzzyPinyinConfig(
       enabled: true, zhZ: true, anAng: true, enEng: false,
       lN: true, fH: true, rL: false, ianIang: true, uanUang: false
@@ -71,6 +72,21 @@ final class V120FeaturesTests: XCTestCase {
     _ = try repo.apply(ChangeSet(fuzzyPinyin: custom), deploy: false)
     let afterCustom = try RimeModel.effectiveModel(paths: paths)
     XCTAssertEqual(afterCustom.fuzzyPinyin, custom)
+    let customText = try String(contentsOf: paths.userSchemaCustomYaml("luna_pinyin"), encoding: .utf8)
+    XCTAssertTrue(customText.contains("fuzz/^([zcs])h/$1/"))
+    XCTAssertTrue(customText.contains("fuzz/^n/l/"))
+
+    // 3. 兼容解析 v1.2.0 历史 derive/ 模糊音规则
+    let legacyParsed = FuzzyPinyinConfig.parse(fromRules: [
+      "derive/^([zcs])h/$1/",
+      "derive/([ei])n$/$1ng/",
+      "derive/^f/h/",
+    ])
+    XCTAssertTrue(legacyParsed.enabled)
+    XCTAssertTrue(legacyParsed.zhZ)
+    XCTAssertFalse(legacyParsed.anAng)
+    XCTAssertTrue(legacyParsed.enEng)
+    XCTAssertTrue(legacyParsed.fH)
   }
 
   // MARK: - Caps Lock 屏蔽开关
