@@ -142,8 +142,7 @@ $(PACKAGE): release
 ifdef DEV_ID
 	bash package/sign_app "$(DEV_ID)" "$(DERIVED_DATA_PATH)"
 endif
-	pkgbuild --component "$(DERIVED_DATA_PATH)/Build/Products/Release/Squirrel.app" \
-		--install-location "/Library/Input Methods" --scripts "$(DERIVED_DATA_PATH)/installer-scripts" "$@"
+	bash scripts/package-installer.sh "$(DERIVED_DATA_PATH)/Build/Products/Release/Squirrel.app" "$@"
 ifdef DEV_ID
 	productsign --sign "Developer ID Installer: $(DEV_ID)" package/Squirrel.pkg package/Squirrel-signed.pkg
 	rm package/Squirrel.pkg
@@ -157,23 +156,20 @@ package: $(PACKAGE)
 archive: package package/sign_update
 	bash package/make_archive
 
-DSTROOT = /Library/Input Methods
-SQUIRREL_APP_ROOT = $(DSTROOT)/Squirrel.app
+.PHONY: install-debug install-release
 
-.PHONY: permission-check install-debug install-release
+install-debug: debug
+	bash scripts/package-installer.sh "$(DERIVED_DATA_PATH)/Build/Products/Debug/Squirrel.app" "$(DERIVED_DATA_PATH)/Squirrel-Debug.pkg"
+	sudo /usr/sbin/installer -pkg "$(DERIVED_DATA_PATH)/Squirrel-Debug.pkg" -target /
 
-permission-check:
-	[ -w "$(DSTROOT)" ] && [ -w "$(SQUIRREL_APP_ROOT)" ] || sudo chown -R ${USER} "$(DSTROOT)"
+install-release: package
+	sudo /usr/sbin/installer -pkg "$(PACKAGE)" -target /
 
-install-debug: debug permission-check
-	rm -rf "$(SQUIRREL_APP_ROOT)"
-	cp -R $(DERIVED_DATA_PATH)/Build/Products/Debug/Squirrel.app "$(DSTROOT)"
-	DSTROOT="$(DSTROOT)" RIME_NO_PREBUILD=1 bash scripts/postinstall
-
-install-release: release permission-check
-	rm -rf "$(SQUIRREL_APP_ROOT)"
-	cp -R $(DERIVED_DATA_PATH)/Build/Products/Release/Squirrel.app "$(DSTROOT)"
-	DSTROOT="$(DSTROOT)" bash scripts/postinstall
+.PHONY: test-installer
+test-installer:
+	python3 tests/input-source/check.py
+	python3 tests/test_installer_scripts.py
+	python3 tests/installer/check-package.py
 
 .PHONY: clean clean-deps
 

@@ -40,34 +40,29 @@ struct SquirrelApp {
           DistributedNotificationCenter.default().postNotificationName(.init("SquirrelReloadNotification"), object: nil, userInfo: nil, deliverImmediately: true)
           return true
         case "--register-input-source", "--install":
-          installer.register()
+          if installer.register() != noErr { exit(EXIT_FAILURE) }
           return true
-        case "--enable-input-source":
-          if args.count > 2 {
-            let modes = args[2...].map { SquirrelInstaller.InputMode(rawValue: $0) }.compactMap { $0 }
-            if !modes.isEmpty {
-              installer.enable(modes: modes)
-              return true
-            }
-          }
-          installer.enable()
+        case "--check-registration":
+          if !installer.isRegistered() { exit(EXIT_FAILURE) }
           return true
-        case "--disable-input-source":
-          if args.count > 2 {
-            let modes = args[2...].map { SquirrelInstaller.InputMode(rawValue: $0) }.compactMap { $0 }
-            if !modes.isEmpty {
-              installer.disable(modes: modes)
-              return true
-            }
+        case "--enable-input-source", "--disable-input-source":
+          let values = args.dropFirst(2)
+          let modes = values.compactMap { SquirrelInstaller.InputMode(rawValue: $0) }
+          guard modes.count == values.count else {
+            fputs("Invalid input mode ID\n", stderr)
+            exit(EXIT_FAILURE)
           }
-          installer.disable()
+          let status = args[1] == "--enable-input-source"
+            ? installer.enable(modes: modes) : installer.disable(modes: modes)
+          if status != noErr { exit(EXIT_FAILURE) }
           return true
         case "--select-input-source":
-          if args.count > 2, let mode = SquirrelInstaller.InputMode(rawValue: args[2]) {
-            installer.select(mode: mode)
-          } else {
-            installer.select()
+          let mode = args.count == 3 ? SquirrelInstaller.InputMode(rawValue: args[2]) : nil
+          guard args.count == 2 || (args.count == 3 && mode != nil) else {
+            fputs("Expected at most one valid input mode ID\n", stderr)
+            exit(EXIT_FAILURE)
           }
+          if installer.select(mode: mode) != noErr { exit(EXIT_FAILURE) }
           return true
         case "--build":
           SquirrelApplicationDelegate.showMessage(msgText: NSLocalizedString("deploy_update", comment: ""))

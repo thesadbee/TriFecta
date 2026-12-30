@@ -3,8 +3,7 @@ set -euo pipefail
 
 app="$1/Build/Products/Release/Squirrel.app"
 contents="$app/Contents"
-mkdir -p package "$1/installer-scripts"
-cp scripts/preinstall scripts/postinstall "$1/installer-scripts/"
+mkdir -p package
 ditto settings/dist/TriFectaSettings.app "$contents/MacOS/TriFectaSettings.app"
 if [ -d settings/dist/TriFectaPet.app ]; then
     ditto settings/dist/TriFectaPet.app "$contents/MacOS/TriFectaPet.app"

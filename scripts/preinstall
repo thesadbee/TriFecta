@@ -1,17 +1,31 @@
 #!/bin/bash
-#
-# pkg 安装/覆盖升级前置脚本：
-# 在 macOS Installer 覆盖 /Library/Input Methods/Squirrel.app 之前，
-# 先优雅关闭正在运行的 TriFectaSettings 与 Squirrel，避免旧进程占用文件句柄或状态错乱。
-#
-set -u
+set -euo pipefail
 
-login_user="$(/usr/bin/stat -f%Su /dev/console 2>/dev/null || true)"
+# GUI registration is meaningful only for the currently booted system.
+[ "${3:-/}" = / ] || { echo 'Install on the startup volume.' >&2; exit 1; }
+app="/Library/Input Methods/Squirrel.app"
+[ ! -L "/Library/Input Methods" ] && [ ! -L "$app" ] || exit 1
+if [ -e "$app" ] && [ ! -d "$app" ]; then exit 1; fi
+
+login_user="$(/usr/bin/stat -f%Su /dev/console)"
+login_uid="$(/usr/bin/id -u "${login_user}" 2>/dev/null || true)"
+apps=(TriFectaPet TriFectaSettings Squirrel)
+
+# Do not replace an input method still used in another login session.
+for app in "${apps[@]}"; do
+    while IFS= read -r pid; do
+        owner="$(/bin/ps -p "$pid" -o uid= | /usr/bin/tr -d ' ' || true)"
+        if [ -n "$owner" ] && [ "$owner" != "$login_uid" ]; then
+            echo "Cannot update while $app is running in another login session." >&2
+            exit 1
+        fi
+    done < <(/usr/bin/pgrep -x "$app" || true)
+done
 
 # 检测是否为全新首次安装（仅在既无旧版 Squirrel.app 也无用户历史配置时，写入一次首次引导标记；
 # 老用户覆盖升级绝不自动弹出引导，仍可在设置页手动重开）
 if [ -n "${login_user}" ] && [ "${login_user}" != "root" ]; then
-    user_home="$(/usr/bin/dscl . -read "/Users/${login_user}" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}')"
+    user_home="$(/usr/bin/dscl . -read "/Users/${login_user}" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}' || true)"
     if [ -n "${user_home}" ]; then
         user_rime="${user_home}/Library/Rime"
         if [ -d "/Library/Input Methods/Squirrel.app" ] \
@@ -29,19 +43,4 @@ if [ -n "${login_user}" ] && [ "${login_user}" != "root" ]; then
     fi
 fi
 
-if [ -n "${login_user}" ] && [ "${login_user}" != "root" ]; then
-    /usr/bin/sudo -u "${login_user}" /usr/bin/pkill -x TriFectaPet >/dev/null 2>&1 || true
-    /usr/bin/sudo -u "${login_user}" /usr/bin/pkill -x TriFectaSettings >/dev/null 2>&1 || true
-    /usr/bin/sudo -u "${login_user}" /usr/bin/pkill -x Squirrel >/dev/null 2>&1 || true
-else
-    /usr/bin/pkill -x TriFectaPet >/dev/null 2>&1 || true
-    /usr/bin/pkill -x TriFectaSettings >/dev/null 2>&1 || true
-    /usr/bin/pkill -x Squirrel >/dev/null 2>&1 || true
-fi
-
-/bin/sleep 0.5
-/usr/bin/pkill -9 -x TriFectaPet >/dev/null 2>&1 || true
-/usr/bin/pkill -9 -x TriFectaSettings >/dev/null 2>&1 || true
-/usr/bin/pkill -9 -x Squirrel >/dev/null 2>&1 || true
-
-exit 0
+# Keep the input method alive until its replacement has been verified.
