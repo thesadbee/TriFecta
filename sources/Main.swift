@@ -29,10 +29,13 @@ struct SquirrelApp {
       let args = CommandLine.arguments
       if args.count > 1 {
         switch args[1] {
-        case "--quit":
+        case "--quit", "--quit-for-update":
           let bundleId = Bundle.main.bundleIdentifier!
-          let runningSquirrels = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId)
-          runningSquirrels.forEach { $0.terminate() }
+          let bundleIds = args[1] == "--quit-for-update"
+            ? [bundleId, bundleId + ".settings", bundleId + ".pet"] : [bundleId]
+          for id in bundleIds {
+            NSRunningApplication.runningApplications(withBundleIdentifier: id).forEach { $0.terminate() }
+          }
           return true
         case "--reload":
           // Squirrel is a background app, and AppKit suspends distributed-notification delivery to inactive apps;
@@ -177,7 +180,9 @@ Perform actions:
   --nascii                   turn off ASCII mode
   --getascii                 get current ASCII mode status
 Install Squirrel:
+  --quit-for-update                    quit Squirrel and bundled settings/pet apps
   --install, --register-input-source    register input source
+  --check-registration                 check installed input-source registration
   --enable-input-source [source id...]  input source list optional
   --disable-input-source [source id...] input source list optional
   --select-input-source [source id]     input source optional

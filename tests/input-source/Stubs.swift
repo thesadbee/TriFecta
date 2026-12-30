@@ -47,3 +47,12 @@ func TestTISDisableInputSource(_ source: MockSource) -> OSStatus {
 func TestTISSelectInputSource(_ source: MockSource) -> OSStatus { record("select", source); return operationStatus }
 func TestTISCopyCurrentKeyboardInputSource() -> Unmanaged<MockSource>! { .passRetained(installed[0]) }
 enum SquirrelApp { static let appDir = URL(fileURLWithPath: "/nonexistent-test-only/Squirrel.app") }
+
+final class MockRunningApplication {
+  let bundleID: String
+  init(_ bundleID: String) { self.bundleID = bundleID }
+  static func runningApplications(withBundleIdentifier id: String) -> [MockRunningApplication] {
+    [MockRunningApplication(id)]
+  }
+  func terminate() { print("CALL quit " + bundleID) }
+}

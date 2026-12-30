@@ -43,14 +43,14 @@ if [ -z "$login_user" ] || [ "$login_user" = root ] || [ "$login_user" = loginwi
     exit 0
 fi
 login_uid="$(/usr/bin/id -u "$login_user")"
-run_as_user "$exe" --quit
+run_as_user "$exe" --quit-for-update
 restart_needed=true
 for attempt in {1..20}; do
-    if ! /usr/bin/pgrep -u "$login_uid" -x Squirrel > /dev/null; then break; fi
+    if ! /usr/bin/pgrep -u "$login_uid" -x 'Squirrel|TriFectaSettings|TriFectaPet' > /dev/null; then break; fi
     /bin/sleep 0.5
 done
-if /usr/bin/pgrep -u "$login_uid" -x Squirrel > /dev/null; then
-    echo 'Input method did not exit normally; no force termination performed.' >&2
+if /usr/bin/pgrep -u "$login_uid" -x 'Squirrel|TriFectaSettings|TriFectaPet' > /dev/null; then
+    echo 'Input method or bundled app did not exit normally; no force termination performed.' >&2
     exit 1
 fi
 # 升级平滑迁移：将 v1.2.0 写入用户 custom.yaml 的 derive/ 模糊音规则无感升级为 v1.2.1 的 fuzz/，

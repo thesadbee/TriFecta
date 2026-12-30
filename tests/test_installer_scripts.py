@@ -3,7 +3,7 @@ import os,subprocess,tempfile
 BASE=Path(__file__).resolve().parents[1]
 SHIM='''#!/usr/bin/env python3
 from pathlib import Path
-import os,sys
+import os,re,sys
 p=Path(os.environ['CASE_DIR']);name=Path(sys.argv[0]).name;args=sys.argv[1:];scenario=os.environ['SCENARIO'];gui=os.environ.get('TEST_GUI','0')
 with (p/'events').open('a') as f:f.write(name+' '+gui+' '+' '.join(args)+'\\n')
 if name=='stat':print('root' if scenario=='no-user' else 'testuser')
@@ -25,6 +25,10 @@ elif name=='codesign':
  if scenario=='signature-error' or (scenario=='installed-signature-error' and args[-1]==str(p/'Squirrel.app')):sys.exit(1)
 elif name=='pgrep':
  if scenario in ['other-user','own-running']:print('12345')
+ elif scenario in ['settings-timeout','pet-timeout']:
+  assert args[:3]==['-u','501','-x']
+  target='TriFectaSettings' if scenario=='settings-timeout' else 'TriFectaPet'
+  sys.exit(0 if re.fullmatch(args[-1],target) else 1)
  else:sys.exit(0 if scenario=='quit-timeout' else 1)
 elif name=='launchctl':
  if scenario=='no-gui':sys.exit(1)
@@ -35,7 +39,7 @@ elif name=='Squirrel':
  if args==['--register-input-source']:
   assert gui=='0'
   if scenario=='register-error':sys.exit(1)
- elif args==['--quit']:
+ elif args==['--quit-for-update']:
   assert gui=='1'
   if scenario=='quit-error':sys.exit(1)
  elif args==['--build']:
@@ -51,7 +55,7 @@ elif name=='Squirrel':
   if scenario=='unstable' or (scenario=='stale-once' and n==1):sys.exit(1)
  else:sys.exit(2)
 '''
-scenarios=['missing-home','normal','stale-once','no-user','archive-error','extract-error','signature-error','installed-signature-error','copy-error','no-gui','quit-error','quit-timeout','build-error','register-error','enable-error','unstable']
+scenarios=['missing-home','normal','stale-once','no-user','archive-error','extract-error','signature-error','installed-signature-error','copy-error','no-gui','quit-error','quit-timeout','settings-timeout','pet-timeout','build-error','register-error','enable-error','unstable']
 for case in scenarios:
  with tempfile.TemporaryDirectory(prefix='postquit-check-') as tmp:
   p=Path(tmp);commands=p/'commands';commands.mkdir()
@@ -74,17 +78,20 @@ for case in scenarios:
   success=case in ['normal','stale-once','no-user','missing-home'];assert (r.returncode==0)==success,(case,r.stderr,lines)
   if case in ['normal','stale-once']:
    assert (data/'luna_pinyin.custom.yaml').read_text()=='fuzz/^n/l/\n'
-   assert next(i for i,l in enumerate(lines) if l.startswith('tar ')) < lines.index('Squirrel 1 --quit') < lines.index('Squirrel 1 --build') < lines.index('Squirrel 0 --register-input-source') < lines.index('Squirrel 1 --enable-input-source')
-   assert next(i for i,l in enumerate(lines) if l.startswith('rsync ')) < lines.index('Squirrel 1 --quit')
+   assert next(i for i,l in enumerate(lines) if l.startswith('tar ')) < lines.index('Squirrel 1 --quit-for-update') < lines.index('Squirrel 1 --build') < lines.index('Squirrel 0 --register-input-source') < lines.index('Squirrel 1 --enable-input-source')
+   assert next(i for i,l in enumerate(lines) if l.startswith('rsync ')) < lines.index('Squirrel 1 --quit-for-update')
    assert sum(l=='Squirrel 1 --check-registration' for l in lines)==(10 if case=='normal' else 11)
-  if case in ['archive-error','extract-error','signature-error','installed-signature-error','copy-error']:assert not any('Squirrel 1 --quit'==l for l in lines)
+  if case in ['archive-error','extract-error','signature-error','installed-signature-error','copy-error']:assert not any('Squirrel 1 --quit-for-update'==l for l in lines)
+  if case in ['quit-timeout','settings-timeout','pet-timeout']:
+   assert not any(l in ['Squirrel 1 --build','Squirrel 0 --register-input-source','Squirrel 1 --enable-input-source'] for l in lines)
+   assert (data/'luna_pinyin.custom.yaml').read_text()=='derive/^n/l/\n'
   assert not any('Squirrel 1 --register-input-source'==l for l in lines)
   for line in lines:
    if line.startswith('tar '):assert not Path(line.split()[-1]).exists(),'Staging directory leaked'
   print('PASS',case)
 pre=(BASE/'scripts/preinstall').read_text()
 assert '--quit' not in pre and 'pkill' not in pre and 'other login session' in pre
-print('16 postinstall cases and preinstall lifecycle guard passed; no real installation or input-source API calls')
+print(f'{len(scenarios)} postinstall cases and preinstall lifecycle guard passed; no real installation or input-source API calls')
 
 for case in ['missing-home','normal','no-user','other-user','own-running','historical-user','wrong-volume','symlink']:
  with tempfile.TemporaryDirectory(prefix='trifecta-preinstall-') as tmp:

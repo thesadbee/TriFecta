@@ -17,7 +17,9 @@ api_names = ('TISCreateInputSourceList', 'TISGetInputSourceProperty', 'TISRegist
 for name in api_names:
     source = re.sub(r'\b' + name + r'\b', 'Test' + name, source)
 main = (repo / 'sources/Main.swift').read_text()
-commands = main[main.index('        case "--register-input-source"'):main.index('        case "--build"')]
+quit_commands = main[main.index('        case "--quit"'):main.index('        case "--reload"')]
+quit_commands = quit_commands.replace('NSRunningApplication', 'MockRunningApplication').replace('Bundle.main.bundleIdentifier!', 'parentID')
+commands = quit_commands + main[main.index('        case "--register-input-source"'):main.index('        case "--build"')]
 with tempfile.TemporaryDirectory(prefix='trifecta-input-source-') as tmp:
     work = Path(tmp)
     (work / 'InputSource.swift').write_text(source)
@@ -29,6 +31,9 @@ with tempfile.TemporaryDirectory(prefix='trifecta-input-source-') as tmp:
                     str(work / 'InputSource.swift'), str(work / 'main.swift'),
                     '-o', str(work / 'scenarios')], check=True)
     cases = [
+        ('already-enabled', ['--quit'], 0, ['quit im.rime.inputmethod.Squirrel']),
+        ('already-enabled', ['--quit-for-update'], 0,
+         ['quit im.rime.inputmethod.Squirrel', 'quit im.rime.inputmethod.Squirrel.settings', 'quit im.rime.inputmethod.Squirrel.pet']),
         ('already-enabled', ['--check-registration'], 0, []),
         ('missing-source', ['--check-registration'], 1, []),
         ('partial-registration', ['--check-registration'], 1, []),
