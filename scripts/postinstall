@@ -1,70 +1,64 @@
 #!/bin/bash
-set -e
-
+set -eEuo pipefail
+trap 's=$?; echo "TriFecta postinstall failed at line $LINENO (status $s)." >&2' ERR
+base="$(cd "$(dirname "$0")" && pwd -P)"
+# Installer sets DSTROOT to the target volume, not the input-method directory.
+app="/Library/Input Methods/Squirrel.app"
+exe="$app/Contents/MacOS/Squirrel"
+archive="$base/Squirrel.tar"
+expected="$(/bin/cat "$base/Squirrel.tar.sha256")"
+actual="$(/usr/bin/shasum -a 256 "$archive")"
+[ "${actual%% *}" = "$expected" ] || exit 1
+[ "${3:-/}" = / ] || { echo 'Install on the startup volume.' >&2; exit 1; }
+[ ! -L "/Library/Input Methods" ] && [ ! -L "$app" ] || exit 1
+if [ -e "$app" ] && [ ! -d "$app" ]; then exit 1; fi
+stage="$(/usr/bin/mktemp -d /private/var/tmp/trifecta-install.XXXXXX)"
+trap '/bin/rm -rf "$stage"' EXIT
+/usr/bin/tar -xpf "$archive" -C "$stage"
+staged="$stage/Squirrel.app"
+[ -d "$staged" ] && [ ! -L "$staged" ] || exit 1
+/usr/bin/codesign --verify --deep --strict "$staged"
+# Delete obsolete bundle resources only after all new files have been copied.
+/bin/mkdir -p "/Library/Input Methods"
+/usr/bin/rsync -aEc --delete-after "$staged/" "$app/"
+/usr/bin/codesign --verify --deep --strict "$app"
+/bin/rm -rf "$stage"
+trap - EXIT
 login_user="$(/usr/bin/stat -f%Su /dev/console)"
-login_uid="$(/usr/bin/id -u "${login_user}" 2>/dev/null || true)"
-squirrel_app_root="${DSTROOT:-/Library/Input Methods}/Squirrel.app"
-squirrel_executable="${squirrel_app_root}/Contents/MacOS/Squirrel"
-rime_shared_data_path="${squirrel_app_root}/Contents/SharedSupport"
-lsregister="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
-
+restart_needed=false
 run_as_user() {
-    if [ -n "${login_user}" ] && [ "${login_user}" != "root" ]; then
-        if [ -n "${login_uid}" ] && /bin/launchctl asuser "${login_uid}" /usr/bin/true >/dev/null 2>&1; then
-            /bin/launchctl asuser "${login_uid}" /usr/bin/sudo -u "${login_user}" -H "$@"
-        else
-            /usr/bin/sudo -u "${login_user}" -H "$@"
-        fi
-    else
-        "$@"
-    fi
+    /bin/launchctl asuser "$login_uid" /usr/bin/sudo -u "$login_user" -H "$@"
 }
-
-run_as_user /usr/bin/pkill -x Squirrel >/dev/null 2>&1 || true
-run_as_user /usr/bin/pkill -x TriFectaSettings >/dev/null 2>&1 || true
-run_as_user /usr/bin/pkill -x TriFectaPet >/dev/null 2>&1 || true
-
-# 清理指向非安装目录的幽灵 LaunchServices 记录，并确保当前安装目录完成登记
-if [ -x "${lsregister}" ]; then
-    while IFS= read -r reg_path; do
-        if [ -n "${reg_path}" ] \
-            && [ "${reg_path}" != "${squirrel_app_root}" ] \
-            && [ "${reg_path}" != "${squirrel_app_root}/Contents/MacOS/TriFectaSettings.app" ] \
-            && [ "${reg_path}" != "${squirrel_app_root}/Contents/MacOS/TriFectaPet.app" ]; then
-            run_as_user "${lsregister}" -u "${reg_path}" >/dev/null 2>&1 || true
-        fi
-    done < <(run_as_user "${lsregister}" -dump 2>/dev/null | /usr/bin/awk '
-        /^-{20,}/ {
-            if ((id == "im.rime.inputmethod.Squirrel" || id == "im.rime.inputmethod.Squirrel.settings" || id == "im.rime.inputmethod.Squirrel.pet") && path != "") print path
-            id = ""; path = ""
-            next
-        }
-        /^path:[[:space:]]+/ {
-            p = $0
-            sub(/^path:[[:space:]]+/, "", p)
-            sub(/[[:space:]]+\(0x[0-9a-fA-F]+\)$/, "", p)
-            path = p
-        }
-        /^identifier:[[:space:]]+/ {
-            i = $0
-            sub(/^identifier:[[:space:]]+/, "", i)
-            sub(/[[:space:]]+$/, "", i)
-            id = i
-        }
-        END {
-            if ((id == "im.rime.inputmethod.Squirrel" || id == "im.rime.inputmethod.Squirrel.settings" || id == "im.rime.inputmethod.Squirrel.pet") && path != "") print path
-        }
-    ')
-    run_as_user "${lsregister}" -f "${squirrel_app_root}" >/dev/null 2>&1 || true
+cleanup() {
+    status=$?
+    trap - EXIT
+    if [ "$restart_needed" = true ]; then
+        run_as_user /usr/bin/open -g -a "$app" || status=1
+    fi
+    exit "$status"
+}
+trap cleanup EXIT
+if [ -z "$login_user" ] || [ "$login_user" = root ] || [ "$login_user" = loginwindow ]; then
+    "$exe" --register-input-source
+    exit 0
 fi
-
-run_as_user "${squirrel_executable}" --register-input-source || "${squirrel_executable}" --register-input-source
-
+login_uid="$(/usr/bin/id -u "$login_user")"
+run_as_user "$exe" --quit-for-update
+restart_needed=true
+for attempt in {1..20}; do
+    if ! /usr/bin/pgrep -u "$login_uid" -x 'Squirrel|TriFectaSettings|TriFectaPet' > /dev/null; then break; fi
+    /bin/sleep 0.5
+done
+if /usr/bin/pgrep -u "$login_uid" -x 'Squirrel|TriFectaSettings|TriFectaPet' > /dev/null; then
+    echo 'Input method or bundled app did not exit normally; no force termination performed.' >&2
+    exit 1
+fi
 # 升级平滑迁移：将 v1.2.0 写入用户 custom.yaml 的 derive/ 模糊音规则无感升级为 v1.2.1 的 fuzz/，
 # 使老用户升级后立即可享受「精确拼音优先 + 模糊候选动态调频」，无需重新进入设置页保存。
 if [ -n "${login_user}" ] && [ "${login_user}" != "root" ]; then
-    user_rime_dir="$(/usr/bin/dscl . -read "/Users/${login_user}" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}')/Library/Rime"
-    if [ -d "${user_rime_dir}" ] && [ -x /usr/bin/python3 ]; then
+    user_home="$(/usr/bin/dscl . -read "/Users/${login_user}" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}' || true)"
+    user_rime_dir="${user_home}/Library/Rime"
+    if [ -n "${user_home}" ] && [ -d "${user_rime_dir}" ] && [ -x /usr/bin/python3 ]; then
         run_as_user /usr/bin/python3 - "${user_rime_dir}" <<'PY' >/dev/null 2>&1 || true
 import glob, os, sys
 rime_dir = sys.argv[1]
@@ -105,24 +99,30 @@ PY
 fi
 
 if [ -z "${RIME_NO_PREBUILD:-}" ]; then
-    # 以登录用户身份部署 Rime 数据：让用户输入数据(~/)在安装时即被构建，
-    # 避免首次真正使用输入法时 Squirrel 现场重建导致约 30 秒冷启动等待。
-    # (若以 root 运行，会写到 /var/root/...，用户数据不会更新，触发首次懒重建。)
-    pushd "${rime_shared_data_path}" > /dev/null
-    /usr/bin/sudo -u "${login_user}" "${squirrel_executable}" --build
+    pushd "$app/Contents/SharedSupport" > /dev/null
+    run_as_user "$exe" --build
     popd > /dev/null
-fi && (
-    # 只启用输入源，不自动选中/启动。
-    # 若在此 --select-input-source，会以安装器(非 GUI 会话)环境把 Squirrel 进程拉起，
-    # 得到一个连不上正常会话的「半死」实例并常驻；用户随后切换「TriFecta」时会复用它，
-    # 导致不弹候选框、吞键盘、点图标无设置，直到重启才恢复正常。
-    /usr/bin/sudo -u "${login_user}" "${squirrel_executable}" --enable-input-source
-)
-
-# 刷新系统输入法状态栏、切换浮窗与键盘设置扩展的内存缓存，
-# 避免升级覆盖 Squirrel.app 后旧进程继续持有旧 rime.pdf 与旧名称（鼠须管），
-# 让新版吐司猫图标与「TriFecta」名称立即可见，无需注销或重启。
-# TextInputMenuAgent（KeepAlive）与 TextInputSwitcher（Mach 按需拉起）均由 launchd 自动重建。
-run_as_user /usr/bin/pkill -x TextInputMenuAgent >/dev/null 2>&1 || true
-run_as_user /usr/bin/pkill -x TextInputSwitcher >/dev/null 2>&1 || true
-run_as_user /usr/bin/pkill -x KeyboardSettings >/dev/null 2>&1 || true
+fi
+"$exe" --register-input-source
+# shortcut: bounded settling checks cover observed delayed rebuilds, not arbitrary future cache corruption.
+settle_registration() {
+    stable=0
+    for attempt in {1..20}; do
+        if run_as_user "$exe" --check-registration; then
+            stable=$((stable + 1))
+            [ "$stable" -lt 5 ] || return 0
+        else
+            stable=0
+            "$exe" --register-input-source || return 1
+        fi
+        /bin/sleep 1
+    done
+    echo 'Input-source registration did not settle.' >&2
+    return 1
+}
+settle_registration
+run_as_user "$exe" --enable-input-source
+settle_registration
+run_as_user /usr/bin/open -g -a "$app"
+restart_needed=false
+echo 'TriFecta installation completed.'
