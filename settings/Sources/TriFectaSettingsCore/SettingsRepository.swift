@@ -100,6 +100,7 @@ public final class SettingsRepository {
         if cur.sliderTriggerKey != gc.sliderTriggerKey { vals.append(("slider_trigger_key", .number(String(gc.sliderTriggerKey)))) }
         if cur.sliderBackKey != gc.sliderBackKey { vals.append(("slider_back_key", .number(String(gc.sliderBackKey)))) }
         if cur.blockCapsLockABCSwitch != gc.blockCapsLockABCSwitch { vals.append(("block_caps_lock_abc_switch", .bool(gc.blockCapsLockABCSwitch))) }
+        if cur.preserveLanguageAcrossApps != gc.preserveLanguageAcrossApps { vals.append(("preserve_language_across_apps", .bool(gc.preserveLanguageAcrossApps))) }
         if !vals.isEmpty {
           try editor.setSectionValues(section: "group_colors", values: vals)
         }
@@ -221,6 +222,7 @@ public final class SettingsRepository {
       try assertWritten("group_colors/slider_trigger_key", before: before.sliderTriggerKey, expected: gc.sliderTriggerKey, after: after.sliderTriggerKey)
       try assertWritten("group_colors/slider_back_key", before: before.sliderBackKey, expected: gc.sliderBackKey, after: after.sliderBackKey)
       try assertWritten("group_colors/block_caps_lock_abc_switch", before: before.blockCapsLockABCSwitch, expected: gc.blockCapsLockABCSwitch, after: after.blockCapsLockABCSwitch)
+      try assertWritten("group_colors/preserve_language_across_apps", before: before.preserveLanguageAcrossApps, expected: gc.preserveLanguageAcrossApps, after: after.preserveLanguageAcrossApps)
     }
   }
 

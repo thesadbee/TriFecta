@@ -22,6 +22,9 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
   var enableNotifications = false
   var showStatusIcon: Bool = true
   var blockCapsLockABCSwitch: Bool = false
+  var preserveLanguageAcrossApps: Bool = true
+  private(set) var globalASCIIMode: Bool = false
+  private(set) var isSyncingGlobalASCIIMode: Bool = false
   var statusItem: NSStatusItem?
   private var petEnabled: Bool = true
   private var petLinkEnabled: Bool = true
@@ -202,6 +205,7 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
     enableNotifications = config!.getString("show_notifications_when") != "never"
     showStatusIcon = config!.getBool("status_icon/show") ?? true
     blockCapsLockABCSwitch = config!.getBool("group_colors/block_caps_lock_abc_switch") ?? false
+    preserveLanguageAcrossApps = config!.getBool("group_colors/preserve_language_across_apps") ?? true
     refreshStatusItem()
     if let panel = panel, let config = self.config {
       panel.load(config: config, forDarkMode: false)
@@ -354,6 +358,10 @@ private func notificationHandler(contextObject: UnsafeMutableRawPointer?, sessio
           return stateLabelLong.asString
         }
         if optionName == "ascii_mode" {
+          if delegate.isSyncingGlobalASCIIMode {
+            return
+          }
+          delegate.recordGlobalASCIIMode(state)
           delegate.updateStatusIcon(asciiMode: state, schemaLabel: shortLabel())
           delegate.postPetLanguageChange(asciiMode: state, animate: true)
         }
@@ -587,6 +595,17 @@ private extension SquirrelApplicationDelegate {
 }
 
 extension SquirrelApplicationDelegate {
+  func withSilentASCIISync(_ work: () -> Void) {
+    let previous = isSyncingGlobalASCIIMode
+    isSyncingGlobalASCIIMode = true
+    defer { isSyncingGlobalASCIIMode = previous }
+    work()
+  }
+
+  func recordGlobalASCIIMode(_ asciiMode: Bool) {
+    globalASCIIMode = asciiMode
+  }
+
   func noteIntentionalSwitchModifier() {
     lastIntentionalSwitchModifierAt = Date()
   }

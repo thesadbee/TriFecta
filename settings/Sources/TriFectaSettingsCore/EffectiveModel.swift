@@ -68,6 +68,8 @@ public struct GroupColorsValues: Equatable, Codable, Sendable {
   public var sliderBackKey: Int
   /// 是否屏蔽在 TriFecta 下短按 Caps Lock（中/英键）误切到系统 ABC（保留长按 Caps Lock 大写锁定）。默认关闭。
   public var blockCapsLockABCSwitch: Bool
+  /// 切换应用时是否保持当前中/英文状态（忽略 app_options 的 ascii_mode 并在各应用会话间同步中/英文）。默认开启。
+  public var preserveLanguageAcrossApps: Bool
 
   public init(enabled: Bool, red: UInt32, yellow: UInt32, green: UInt32,
               triggerKey: Int = 50,
@@ -77,7 +79,8 @@ public struct GroupColorsValues: Equatable, Codable, Sendable {
               dwellUseDefaultKeysInGroup: Bool = false,
               sliderTriggerKey: Int = 50,
               sliderBackKey: Int = 48,
-              blockCapsLockABCSwitch: Bool = false) {
+              blockCapsLockABCSwitch: Bool = false,
+              preserveLanguageAcrossApps: Bool = true) {
     self.enabled = enabled
     self.red = red
     self.yellow = yellow
@@ -90,6 +93,7 @@ public struct GroupColorsValues: Equatable, Codable, Sendable {
     self.sliderTriggerKey = sliderTriggerKey
     self.sliderBackKey = sliderBackKey
     self.blockCapsLockABCSwitch = blockCapsLockABCSwitch
+    self.preserveLanguageAcrossApps = preserveLanguageAcrossApps
   }
 
   /// 与 sources/SquirrelView.swift 硬编码值一致（0xAABBGGRR：alpha、blue、green、red）
@@ -357,7 +361,8 @@ public enum RimeModel {
       dwellUseDefaultKeysInGroup: boolScalar(gc?["dwell_use_default_keys_in_group"]) ?? defaults.dwellUseDefaultKeysInGroup,
       sliderTriggerKey: intScalar(gc?["slider_trigger_key"]) ?? defaults.sliderTriggerKey,
       sliderBackKey: intScalar(gc?["slider_back_key"]) ?? defaults.sliderBackKey,
-      blockCapsLockABCSwitch: boolScalar(gc?["block_caps_lock_abc_switch"]) ?? defaults.blockCapsLockABCSwitch
+      blockCapsLockABCSwitch: boolScalar(gc?["block_caps_lock_abc_switch"]) ?? defaults.blockCapsLockABCSwitch,
+      preserveLanguageAcrossApps: boolScalar(gc?["preserve_language_across_apps"]) ?? defaults.preserveLanguageAcrossApps
     )
   }
 

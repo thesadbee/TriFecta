@@ -57,6 +57,7 @@ final class SquirrelInputController: IMKInputController {
     if let app = client?.bundleIdentifier(), currentApp != app {
       currentApp = app
       updateAppOptions()
+      syncSessionASCIIModeIfNeeded()
     }
 
     switch event.type {
@@ -241,6 +242,7 @@ final class SquirrelInputController: IMKInputController {
     lastCompositionInput = ""
     sliderGroupIndex = 0
     if session != 0 {
+      syncSessionASCIIModeIfNeeded()
       let state = rimeAPI.get_option(session, "ascii_mode")
       let label = rimeAPI.get_state_label_abbreviated(session, "ascii_mode", state, true).asString
       NSApp.squirrelAppDelegate.updateStatusIcon(asciiMode: state, schemaLabel: label)
@@ -643,6 +645,19 @@ private extension SquirrelInputController {
 
     if session != 0 {
       updateAppOptions()
+      syncSessionASCIIModeIfNeeded()
+    }
+  }
+
+  func syncSessionASCIIModeIfNeeded() {
+    guard session != 0 else { return }
+    let delegate = NSApp.squirrelAppDelegate
+    guard delegate.preserveLanguageAcrossApps else { return }
+    let targetASCII = delegate.globalASCIIMode
+    if rimeAPI.get_option(session, "ascii_mode") != targetASCII {
+      delegate.withSilentASCIISync {
+        rimeAPI.set_option(session, "ascii_mode", targetASCII)
+      }
     }
   }
 
@@ -650,8 +665,12 @@ private extension SquirrelInputController {
     if currentApp == "" {
       return
     }
+    let preserveLang = NSApp.squirrelAppDelegate.preserveLanguageAcrossApps
     if let appOptions = NSApp.squirrelAppDelegate.config?.getAppOptions(currentApp) {
       for (key, value) in appOptions {
+        if preserveLang && key == "ascii_mode" {
+          continue
+        }
         print("set app option: \(key) = \(value)")
         rimeAPI.set_option(session, key, value)
       }

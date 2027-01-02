@@ -1,6 +1,5 @@
 //
-//  同步：Rime 内置同步 + 输入状态整包备份/还原。
-//  备份内容：用户词典（*.userdb，含词典内词频与词典外学习词）+ 自定义短语（custom_phrase.txt）。
+//  同步页：原生 macOS Form(.grouped) —— Rime 内置同步与输入状态整包导出/导入。
 //
 import SwiftUI
 import AppKit
@@ -16,15 +15,14 @@ struct SyncPage: View {
   @State private var messageIsError = false
 
   var body: some View {
-    PageScroll(title: "同步",
-               footer: "「同步用户数据」需先在 Rime 配置中启用 Git 仓库；「导出/导入输入状态」包含用户词典、自定义短语与 TriFecta 全部设置（三色模式、快捷键、外观、界面配色），换机或重装后可一键还原。") {
-      SettingCard {
-        SettingRow("同步用户数据",
-                   subtitle: "备份词频与使用习惯（Rime 内置 Git 同步）", divider: true) {
+    Form {
+      Section {
+        LabeledContent {
           if syncing {
-            ProgressView().controlSize(.small)
+            ProgressView()
+              .controlSize(.small)
           } else {
-            Button("同步用户数据") {
+            Button("立即同步") {
               syncing = true
               message = nil
               DispatchQueue.main.async {
@@ -34,38 +32,57 @@ struct SyncPage: View {
               }
             }
           }
+        } label: {
+          SettingRowLabel(
+            "同步用户数据",
+            subtitle: "通过 Rime 内置同步机制备份词频与使用习惯"
+          )
         }
+      } header: {
+        Text("Rime 同步")
+      } footer: {
+        Text("使用 Rime 内置同步前需在 installation.yaml 中配置 sync_dir（如 iCloud / Git 目录）。")
+      }
 
-        SettingRow("导出输入状态",
-                   subtitle: "打包用户词典、自定义短语与 TriFecta 模式/快捷键/外观配置，便于换机或重装还原") {
+      Section {
+        LabeledContent {
           Button(busy ? "处理中…" : "导出…") { exportState() }
             .disabled(busy)
+        } label: {
+          SettingRowLabel(
+            "导出输入状态",
+            subtitle: "打包用户词典、自定义短语与 TriFecta 全部设置（三色模式、快捷键、外观、桌宠与窗口偏好）"
+          )
         }
 
-        SettingRow("导入输入状态",
-                   subtitle: "从备份包还原词库、自定义短语与 TriFecta 使用习惯（会覆盖当前配置）", divider: false) {
+        LabeledContent {
           Button(busy ? "处理中…" : "导入…") { importState() }
             .disabled(busy)
+        } label: {
+          SettingRowLabel(
+            "导入输入状态",
+            subtitle: "从备份压缩包还原词库、自定义短语与 TriFecta 使用习惯（会覆盖当前配置）"
+          )
         }
 
         if let message = message {
-          Text(message)
-            .font(.system(size: 11))
-            .foregroundColor(messageIsError ? .red : .secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
+          Label(message, systemImage: messageIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+            .font(.callout)
+            .foregroundStyle(messageIsError ? Color.red : Color.secondary)
         }
+      } header: {
+        Text("整包备份与还原")
+      } footer: {
+        Text("适合换机或重装 macOS 后一键还原个人词频与全部设置。")
       }
     }
+    .formStyle(.grouped)
   }
 
   private func setMessage(_ text: String, isError: Bool = false) {
     message = text
     messageIsError = isError
   }
-
-  // MARK: - 导出
 
   private func exportState() {
     guard !busy else { return }
@@ -83,7 +100,6 @@ struct SyncPage: View {
     message = nil
     messageIsError = false
     DispatchQueue.global(qos: .userInitiated).async {
-      // 导出前结束输入法进程，避免复制到写入中的用户词典
       Deployer.stopIME()
       let outcome: Result<[String], Error>
       do {
@@ -108,8 +124,6 @@ struct SyncPage: View {
     }
   }
 
-  // MARK: - 导入
-
   private func importState() {
     guard !busy else { return }
     let panel = NSOpenPanel()
@@ -123,12 +137,10 @@ struct SyncPage: View {
     message = nil
     messageIsError = false
     DispatchQueue.global(qos: .userInitiated).async {
-      // 还原会替换用户词典与配置文件，必须先结束输入法进程
       Deployer.stopIME()
       let outcome: Result<InputStateRestoreResult, Error>
       do {
         let restored = try InputStateBackup.restoreFull(from: src, paths: paths)
-        // 在输入法停机状态下同步编译 build/squirrel.yaml 与方案数据，确保切回打字立即生效
         Deployer.buildSync(paths: paths)
         outcome = .success(restored)
       } catch {
@@ -152,7 +164,6 @@ struct SyncPage: View {
             PetIPC.postConfigChanged()
           }
           state.reload()
-          // 若系统在此期间已自动拉起 Squirrel，通知其立刻重新加载内存里的 squirrel 配置
           Deployer.notifyReloadIfRunning()
           let summary = result.restoredItems.count
           setMessage("已还原 \(summary) 项（含词库与 TriFecta 设置），已重新部署生效")
