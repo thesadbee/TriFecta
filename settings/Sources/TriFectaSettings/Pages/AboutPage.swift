@@ -1,8 +1,5 @@
 //
-//  关于：版本信息、GitHub 链接、更新检查。
-//  更新分为两块，避免混淆：
-//   - Squirrel 更新：来自上游 rime/Squirrel 仓库（引擎本体），与 TriFecta 版本无关；
-//   - TriFecta 更新：来自 thesadbee/TriFecta 仓库（项目自身的发布版本）。
+//  关于页：原生 macOS Form(.grouped) —— 版本信息、GitHub 更新检查、引导入口、开源致谢与卸载。
 //
 import SwiftUI
 import AppKit
@@ -10,7 +7,6 @@ import TriFectaSettingsCore
 
 struct AboutPage: View {
   @EnvironmentObject private var state: AppState
-  @Environment(\.appTheme) private var theme
   @ObservedObject var updater: AboutUpdateModel
   @Binding var autoCheck: Bool
   @State private var showingUninstallSheet = false
@@ -41,13 +37,14 @@ struct AboutPage: View {
     if updater.loading { return "正在检查…" }
     if let error = updater.error { return "检查失败：\(error)" }
     guard let latest = updater.latest else { return "当前 \(imeVersion)" }
-    return "当前 \(imeVersion) → 最新 \(latest)" + (updater.hasUpdate ? "（有新版本）" : "")
+    return "当前 \(imeVersion) → 最新 \(latest)" + (updater.hasUpdate ? "（有新版本）" : "（已是最新）")
   }
 
   var body: some View {
-    PageScroll(title: "关于", footer: "TriFecta：基于 Rime/Squirrel 的 macOS 中文输入法（GPL-3.0）") {
-      SettingCard {
-        VStack(spacing: 10) {
+    Form {
+      // MARK: - 顶部图标与版本信息
+      Section {
+        VStack(spacing: 8) {
           Group {
             if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
                let appIcon = NSImage(contentsOf: iconURL) {
@@ -58,100 +55,87 @@ struct AboutPage: View {
             } else {
               Image(systemName: "character.book.closed.fill")
                 .font(.system(size: 44))
-                .foregroundColor(theme.accent)
+                .foregroundStyle(Color.accentColor)
             }
           }
           Text("TriFecta")
-            .font(.system(size: 22, weight: .semibold))
-            .foregroundColor(theme.accent)
+            .font(.title2.weight(.semibold))
           Text("输入法 \(imeVersion) · 设置 \(settingsVersion)")
-            .font(.system(size: 12))
-            .foregroundColor(.secondary)
+            .font(.callout)
+            .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
+        .padding(.vertical, 10)
       }
 
-      SettingCard {
-        // —— 上游 Squirrel 引擎更新（与 TriFecta 版本无关）——
-        SettingRow("Squirrel 更新（上游）",
-                   subtitle: "上游 rime / 鼠鬚管 引擎版本，非 TriFecta 版本更新",
-                   icon: "arrow.triangle.2.circlepath",
-                   divider: false) {
-          VStack(alignment: .trailing, spacing: 4) {
-            Text(updater.squirrelLine)
-              .font(.system(size: 11))
-              .foregroundColor(.secondary)
-            Button("打开上游 Releases") { open(Links.squirrelReleases) }
-          }
-        }
-      }
-
-      SettingCard {
-        // —— TriFecta 项目自身更新 ——
-        SettingRow("TriFecta 更新",
-                   subtitle: "从 GitHub 检查 macOS 发布版本",
-                   icon: "arrow.triangle.2.circlepath",
-                   divider: false) {
-          VStack(alignment: .trailing, spacing: 4) {
-            Text(trifectaLine)
-              .font(.system(size: 11))
-              .foregroundColor(.secondary)
-            Toggle("打开设置时及每 24 小时自动检查", isOn: $autoCheck)
-              .font(.caption)
-            HStack {
-              if updater.hasUpdate, let tag = updater.latest {
-                Button("下载安装包") { open(Links.releases + "/download/" + tag + "/TriFecta.pkg") }
-              }
-              Button("发布页") { open(Links.releases) }
-              Button("检查更新") { Task { await updater.refresh() } }
-                .disabled(updater.loading)
+      // MARK: - 版本更新
+      Section("版本更新") {
+        LabeledContent {
+          HStack(spacing: 8) {
+            if updater.hasUpdate, let tag = updater.latest {
+              Button("下载安装包") { open(Links.releases + "/download/" + tag + "/TriFecta.pkg") }
+                .buttonStyle(.borderedProminent)
             }
+            Button("发布页") { open(Links.releases) }
+            Button("检查更新") { Task { await updater.refresh() } }
+              .disabled(updater.loading)
           }
+        } label: {
+          SettingRowLabel("TriFecta 更新", subtitle: trifectaLine)
+        }
+
+        Toggle("打开设置时及每 24 小时自动检查更新", isOn: $autoCheck)
+
+        LabeledContent {
+          Button("打开上游 Releases") { open(Links.squirrelReleases) }
+        } label: {
+          SettingRowLabel(
+            "上游 Squirrel 引擎",
+            subtitle: "\(updater.squirrelLine)（上游 rime/Squirrel 引擎版本，非 TriFecta 更新）"
+          )
         }
       }
 
-      SettingCard {
-        SettingRow(
-          "交互与设置引导",
-          subtitle: "随时重新体验触发 / 常驻 / 滑块三模式、实时预览三色/透明与吐司猫桌宠（点退出可无痕还原当前设置）",
-          icon: "sparkles",
-          divider: false
-        ) {
+      // MARK: - 引导、文档与致谢
+      Section("引导与开源致谢") {
+        LabeledContent {
           Button("打开引导") {
             state.openOnboarding(firstInstall: false)
           }
+        } label: {
+          SettingRowLabel(
+            "交互与设置引导",
+            subtitle: "随时重新体验触发 / 常驻 / 滑块三模式、实时预览三色/透明与吐司猫桌宠（退出可无痕还原）"
+          )
         }
-      }
 
-      SettingCard {
-        SettingRow("GitHub 仓库", icon: "arrow.up.right.square") {
+        LabeledContent("GitHub 仓库") {
           Button("打开") { open(Links.repo) }
         }
-        SettingRow("Rime Wiki（上游文档）", icon: "book") {
+
+        LabeledContent("Rime Wiki（上游文档）") {
           Button("打开") { open("https://github.com/rime/home/wiki") }
         }
-        SettingRow(
-          "开源协议与第三方致谢",
-          subtitle: "含 Rime / Squirrel / Sparkle 与桌宠联动素材 Obsidian Prism（黑曜棱镜 · GPL-3.0）及上游 MIT 致谢",
-          icon: "heart.text.square",
-          divider: false
-        ) {
+
+        LabeledContent {
           Button("查看致谢") { showingAcknowledgmentsSheet = true }
+        } label: {
+          SettingRowLabel(
+            "开源协议与第三方致谢",
+            subtitle: "含 Rime / Squirrel / Sparkle 与桌宠联动素材 Obsidian Prism（GPL-3.0）"
+          )
         }
       }
 
-      SettingCard {
-        SettingRow("卸载 TriFecta",
-                   subtitle: "移除输入法本体、注销系统输入源并清理缓存，彻底避免系统设置残留幽灵项",
-                   icon: "trash",
-                   divider: false) {
+      // MARK: - 卸载
+      Section {
+        LabeledContent {
           if uninstalling {
             HStack(spacing: 6) {
               ProgressView().controlSize(.small)
               Text("等待授权…")
-                .font(.system(size: 11))
-                .foregroundColor(.secondary)
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
           } else {
             Button("卸载…", role: .destructive) {
@@ -159,19 +143,26 @@ struct AboutPage: View {
               removeUserData = false
               showingUninstallSheet = true
             }
-            .foregroundColor(.red)
           }
+        } label: {
+          SettingRowLabel(
+            "卸载 TriFecta",
+            subtitle: "移除输入法本体、注销系统输入源并清理缓存，彻底避免系统设置残留幽灵项"
+          )
         }
+
         if let err = uninstallError {
-          Text("卸载未启动：\(err)")
-            .font(.system(size: 11))
-            .foregroundColor(.red)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14)
-            .padding(.bottom, 10)
+          Label("卸载未启动：\(err)", systemImage: "exclamationmark.triangle.fill")
+            .font(.caption)
+            .foregroundStyle(.red)
         }
+      } header: {
+        Text("移除")
+      } footer: {
+        Text("TriFecta：基于 Rime/Squirrel 的 macOS 中文输入法（GPL-3.0）")
       }
     }
+    .formStyle(.grouped)
     .task { await updater.checkSquirrel() }
     .sheet(isPresented: $showingAcknowledgmentsSheet) {
       AcknowledgmentsSheet(
@@ -210,7 +201,6 @@ struct AboutPage: View {
       DispatchQueue.main.async {
         switch result {
         case .success(.started):
-          // 管理员授权通过且独立卸载脚本已脱离运行：立即退出自身释放 bundle 句柄
           NSApp.terminate(nil)
         case .success(.cancelled):
           uninstalling = false
@@ -228,20 +218,22 @@ private struct AcknowledgmentsSheet: View {
   let onClose: () -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
+    VStack(spacing: 0) {
       HStack {
         Text("开源协议与第三方致谢")
-          .font(.system(size: 15, weight: .semibold))
+          .font(.headline)
         Spacer()
-        Button("关闭") { onClose() }
+        Button("完成") { onClose() }
+          .keyboardShortcut(.cancelAction)
       }
+      .padding(16)
 
-      ScrollView {
-        VStack(alignment: .leading, spacing: 14) {
-          sectionBox(
-            title: "桌面小宠物（吐司猫）AI 联动像素形象 — Obsidian Prism",
-            badge: "GPL-3.0-only",
-            body: """
+      Divider()
+
+      Form {
+        Section {
+          VStack(alignment: .leading, spacing: 6) {
+            Text("""
             Copyright © 2026 RMvdesi（github.com/RMvdesi/obsidian-prism）
             以下 5 组桌宠 AI 联动待机动作引用了 Obsidian Prism（黑曜棱镜，dual-mascot-rig.js）的像素造型数据，与 TriFecta（GPL-3.0）协议完全兼容：
             • CLAWD_PARTS（Claude 蟹 Clawd）→ idle_collabClawd
@@ -249,70 +241,49 @@ private struct AcknowledgmentsSheet: View {
             • DRAGON_PARTS & dragonFlame1（GPT 白龙）→ idle_collabDragon
             • WHALE_PARTS & whale_spout（DeepSeek 蓝鲸 Deepy）→ idle_collabWhale
             • MINI_SPRITES（牛仔 / 墨镜 / 法师三小只）→ idle_collabMinis
-            """,
-            linkLabel: "打开 Obsidian Prism 仓库",
-            linkURL: "https://github.com/RMvdesi/obsidian-prism"
-          )
+            """)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .textSelection(.enabled)
+            Button("打开 Obsidian Prism 仓库") { onOpenURL("https://github.com/RMvdesi/obsidian-prism") }
+              .buttonStyle(.link)
+          }
+        } header: {
+          Text("桌面小宠物 AI 联动像素形象 — Obsidian Prism (GPL-3.0-only)")
+        }
 
-          sectionBox(
-            title: "Obsidian Prism 上游致谢保留",
-            badge: "MIT License",
-            body: """
+        Section("Obsidian Prism 上游致谢保留 (MIT)") {
+          VStack(alignment: .leading, spacing: 6) {
+            Text("""
             • 0DNANCY/agy-claude-style（MIT）：像素桌宠骨架与动画架构基础。
             • wp3171216237/dsh-TUI（MIT）：DeepSeek 蓝鲸 Deepy 剪影与喷水造型参考。
-            """,
-            linkLabel: "打开 agy-claude-style",
-            linkURL: "https://github.com/0DNANCY/agy-claude-style"
-          )
+            """)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .textSelection(.enabled)
+            Button("打开 agy-claude-style") { onOpenURL("https://github.com/0DNANCY/agy-claude-style") }
+              .buttonStyle(.link)
+          }
+        }
 
-          sectionBox(
-            title: "核心输入法引擎与框架",
-            badge: "GPL-3.0 / BSD / MIT",
-            body: """
+        Section("核心输入法引擎与框架 (GPL-3.0 / BSD / MIT)") {
+          VStack(alignment: .leading, spacing: 6) {
+            Text("""
             • Rime / librime（BSD-3-Clause）与 Squirrel 鼠鬚管（GPL-3.0）
             • Plum（東風破）及各开源拼音/字形方案词库
             • Sparkle（MIT）、Yams（MIT）
-            """,
-            linkLabel: "打开 rime/squirrel",
-            linkURL: "https://github.com/rime/squirrel"
-          )
+            """)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .textSelection(.enabled)
+            Button("打开 rime/squirrel") { onOpenURL("https://github.com/rime/squirrel") }
+              .buttonStyle(.link)
+          }
         }
       }
+      .formStyle(.grouped)
     }
-    .padding(18)
-    .frame(width: 580, height: 460)
-  }
-
-  private func sectionBox(
-    title: String,
-    badge: String,
-    body: String,
-    linkLabel: String,
-    linkURL: String
-  ) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
-      HStack {
-        Text(title)
-          .font(.system(size: 13, weight: .semibold))
-        Spacer()
-        Text(badge)
-          .font(.system(size: 10, weight: .medium, design: .monospaced))
-          .padding(.horizontal, 6)
-          .padding(.vertical, 2)
-          .background(Capsule().fill(Color.primary.opacity(0.08)))
-      }
-      Text(body)
-        .font(.system(size: 11.5))
-        .foregroundColor(.secondary)
-        .textSelection(.enabled)
-      Button(linkLabel) { onOpenURL(linkURL) }
-        .font(.system(size: 11.5))
-    }
-    .padding(12)
-    .background(
-      RoundedRectangle(cornerRadius: 8, style: .continuous)
-        .fill(Color.primary.opacity(0.04))
-    )
+    .frame(width: 580, height: 480)
   }
 }
 
@@ -323,50 +294,45 @@ private struct UninstallConfirmSheet: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
-      HStack(spacing: 10) {
+      HStack(spacing: 12) {
         Image(systemName: "exclamationmark.triangle.fill")
-          .font(.system(size: 24))
-          .foregroundColor(.red)
+          .font(.title)
+          .foregroundStyle(.red)
         VStack(alignment: .leading, spacing: 2) {
           Text("确认卸载 TriFecta？")
-            .font(.system(size: 15, weight: .semibold))
+            .font(.headline)
           Text("将执行彻底清理，卸载完成后输入法将从系统输入源列表中消失。")
-            .font(.system(size: 12))
-            .foregroundColor(.secondary)
+            .font(.callout)
+            .foregroundStyle(.secondary)
         }
       }
 
-      VStack(alignment: .leading, spacing: 5) {
-        Text("本次卸载将执行以下操作：")
-          .font(.system(size: 12, weight: .medium))
-        Text("• 禁用并移除「鼠鬚管 / Squirrel」输入源与系统偏好缓存")
-        Text("• 删除 /Library/Input Methods/Squirrel.app 及安装包记录")
-        Text("• 清理 LaunchServices 注册记录并刷新输入法菜单服务")
+      GroupBox("本次卸载将执行以下操作") {
+        VStack(alignment: .leading, spacing: 4) {
+          Text("• 禁用并移除「TriFecta / Squirrel」输入源与系统偏好缓存")
+          Text("• 删除 /Library/Input Methods/Squirrel.app 及安装包记录")
+          Text("• 清理 LaunchServices 注册记录并刷新输入法菜单服务")
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 2)
       }
-      .font(.system(size: 12))
-      .foregroundColor(.secondary)
-      .padding(10)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background(
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
-          .fill(Color.primary.opacity(0.04))
-      )
 
       VStack(alignment: .leading, spacing: 4) {
         Toggle("同时删除个人词库、自定义短语与配置（~/Library/Rime）", isOn: $removeUserData)
           .toggleStyle(.checkbox)
-          .font(.system(size: 12, weight: .medium))
         Text(removeUserData
              ? "警告：勾选后个人词频、自定义短语与 YAML 配置将被永久删除，建议先在「同步」页导出备份。"
              : "默认保留 ~/Library/Rime，日后重新安装 TriFecta 仍可继承原有词库与配置。")
-          .font(.system(size: 11))
-          .foregroundColor(removeUserData ? .red : .secondary)
+          .font(.caption)
+          .foregroundStyle(removeUserData ? Color.red : Color.secondary)
           .padding(.leading, 20)
       }
 
       Text("点击「确认卸载」后会弹出系统管理员密码 / 触控 ID 授权框；若取消授权，系统不会发生任何改动。")
-        .font(.system(size: 11))
-        .foregroundColor(.secondary)
+        .font(.caption)
+        .foregroundStyle(.secondary)
 
       HStack {
         Spacer()
@@ -379,7 +345,7 @@ private struct UninstallConfirmSheet: View {
       .padding(.top, 4)
     }
     .padding(20)
-    .frame(width: 460)
+    .frame(width: 470)
   }
 }
 

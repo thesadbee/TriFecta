@@ -476,47 +476,56 @@ struct OnboardingSheetView: View {
       .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
       // 快捷配色预设 + 自定义三色
-      SettingCard {
-        SettingRow("三色配色预设", subtitle: "点击一键套用，或在下方精细微调每组颜色与不透明度") {
-          HStack(spacing: 6) {
-            Button("经典三色") {
-              draft.groupColors.red = GroupColorsValues.defaults.red
-              draft.groupColors.yellow = GroupColorsValues.defaults.yellow
-              draft.groupColors.green = GroupColorsValues.defaults.green
+      GroupBox("三色配色") {
+        VStack(spacing: 10) {
+          LabeledContent {
+            HStack(spacing: 6) {
+              Button("经典三色") {
+                draft.groupColors.red = GroupColorsValues.defaults.red
+                draft.groupColors.yellow = GroupColorsValues.defaults.yellow
+                draft.groupColors.green = GroupColorsValues.defaults.green
+              }
+              Button("柔和马卡龙") {
+                draft.groupColors.red = 0xA88585F5
+                draft.groupColors.yellow = 0xA855CCF5
+                draft.groupColors.green = 0xA895D66B
+              }
+              Button("高对比霓虹") {
+                draft.groupColors.red = 0xCC3B2BFF
+                draft.groupColors.yellow = 0xCC00C4FF
+                draft.groupColors.green = 0xCC55D418
+              }
             }
-            Button("柔和马卡龙") {
-              draft.groupColors.red = 0xA88585F5
-              draft.groupColors.yellow = 0xA855CCF5
-              draft.groupColors.green = 0xA895D66B
-            }
-            Button("高对比霓虹") {
-              draft.groupColors.red = 0xCC3B2BFF
-              draft.groupColors.yellow = 0xCC00C4FF
-              draft.groupColors.green = 0xCC55D418
-            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+          } label: {
+            SettingRowLabel("三色配色预设", subtitle: "点击一键套用，或在下方精细微调每组颜色与不透明度")
           }
-          .buttonStyle(.bordered)
-          .controlSize(.small)
+          Divider()
+          RimeColorPickerRow(title: "第一组（红）", value: $draft.groupColors.red)
+          Divider()
+          RimeColorPickerRow(title: "第二组（黄）", value: $draft.groupColors.yellow)
+          Divider()
+          RimeColorPickerRow(title: "第三组（绿）", value: $draft.groupColors.green)
         }
-        GroupColorRow(title: "第一组（红）", value: $draft.groupColors.red)
-        GroupColorRow(title: "第二组（黄）", value: $draft.groupColors.yellow)
-        GroupColorRow(title: "第三组（绿）", value: $draft.groupColors.green, divider: false)
+        .padding(4)
       }
 
-      SettingCard {
-        SettingRow(
-          "候选框液态玻璃透明度",
-          subtitle: "左 = 极致清透液态玻璃，右 = 更实底色增强文字对比度（上方候选框实时同步）",
-          icon: "circle.lefthalf.filled",
-          divider: false
-        ) {
+      GroupBox("液态玻璃透明度") {
+        LabeledContent {
           HStack(spacing: 8) {
-            Text("通透").font(.system(size: 11)).foregroundColor(.secondary)
+            Text("通透").font(.caption).foregroundStyle(.secondary)
             Slider(value: $draft.style.glassOpacity, in: 0...1)
               .frame(width: 180)
-            Text("不透明").font(.system(size: 11)).foregroundColor(.secondary)
+            Text("不透明").font(.caption).foregroundStyle(.secondary)
           }
+        } label: {
+          SettingRowLabel(
+            "候选框液态玻璃透明度",
+            subtitle: "左 = 极致清透液态玻璃，右 = 更实底色增强文字对比度（上方候选框实时同步）"
+          )
         }
+        .padding(4)
       }
     }
   }
@@ -525,31 +534,29 @@ struct OnboardingSheetView: View {
 
   private var stepPetContent: some View {
     VStack(alignment: .leading, spacing: 14) {
-      SettingCard {
-        SettingRow(
-          "启用吐司猫桌面小宠物",
-          subtitle: "常驻鼠标右下方，靠近屏幕右/下边缘自动规避；以下所有调整均可在桌面上实时看到效果",
-          icon: "pawprint.fill",
-          divider: false
-        ) {
-          Toggle("", isOn: Binding(
-            get: { draft.petConfig.enabled },
-            set: { val in
-              draft.petConfig.enabled = val
-              pushLivePetPreview(toggleLifecycle: true)
-            }
-          ))
-          .toggleStyle(.switch)
-          .labelsHidden()
+      GroupBox {
+        Toggle(isOn: Binding(
+          get: { draft.petConfig.enabled },
+          set: { val in
+            draft.petConfig.enabled = val
+            pushLivePetPreview(toggleLifecycle: true)
+          }
+        )) {
+          SettingRowLabel(
+            "启用吐司猫桌面小宠物",
+            subtitle: "常驻鼠标右下方，靠近屏幕右/下边缘自动规避；以下所有调整均可在桌面上实时看到效果"
+          )
         }
+        .toggleStyle(.switch)
+        .padding(4)
       }
 
       if let skin = activeModularSkin {
-        SettingCard {
+        GroupBox {
           VStack(alignment: .leading, spacing: 12) {
             HStack {
               Text("中 / 英文猫猫外观（点击切换编辑，桌面小宠物即时联动预览）")
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(.callout.weight(.semibold))
               Spacer()
               Button("试看中/英切换动画") {
                 pushLivePetPreview()
@@ -603,19 +610,19 @@ struct OnboardingSheetView: View {
                       .frame(width: 11, height: 11)
                       .overlay(Circle().stroke(Color.primary.opacity(0.25), lineWidth: 0.6))
                     Text(coat.name)
-                      .font(.system(size: 11.5, weight: picked ? .semibold : .regular))
-                      .foregroundColor(.primary)
+                      .font(.caption.weight(picked ? .semibold : .regular))
+                      .foregroundStyle(.primary)
                     Spacer(minLength: 0)
                     if picked {
                       Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 12))
-                        .foregroundColor(theme.accent)
+                        .font(.caption)
+                        .foregroundStyle(Color.accentColor)
                     }
                   }
                   .padding(.horizontal, 8)
                   .padding(.vertical, 6)
-                  .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(picked ? theme.accent.opacity(0.12) : Color.primary.opacity(0.035)))
-                  .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(picked ? theme.accent : Color.primary.opacity(0.08), lineWidth: picked ? 1.4 : 1))
+                  .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(picked ? Color.accentColor.opacity(0.12) : Color(nsColor: .controlBackgroundColor)))
+                  .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(picked ? Color.accentColor : Color(nsColor: .separatorColor), lineWidth: picked ? 1.4 : 0.75))
                 }
                 .buttonStyle(.plain)
               }
@@ -624,8 +631,8 @@ struct OnboardingSheetView: View {
             // 瞳孔色快选（6 套）
             HStack(spacing: 7) {
               Text("瞳孔：")
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundColor(.secondary)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
               ForEach(PetModularCatalog.eyes) { eye in
                 let curApp = editingEnglishPet ? draft.petConfig.enAppearance : draft.petConfig.zhAppearance
                 let picked = (curApp.eyeId == eye.id)
@@ -648,70 +655,76 @@ struct OnboardingSheetView: View {
                         .frame(width: 8, height: 8)
                     }
                     Text(eye.name)
-                      .font(.system(size: 11, weight: picked ? .semibold : .regular))
+                      .font(.caption.weight(picked ? .semibold : .regular))
                   }
                   .padding(.horizontal, 7)
                   .padding(.vertical, 4)
-                  .background(Capsule().fill(picked ? theme.accent.opacity(0.16) : Color.primary.opacity(0.05)))
-                  .overlay(Capsule().stroke(picked ? theme.accent : Color.clear, lineWidth: 1.2))
+                  .background(Capsule().fill(picked ? Color.accentColor.opacity(0.16) : Color(nsColor: .controlBackgroundColor)))
+                  .overlay(Capsule().strokeBorder(picked ? Color.accentColor : Color(nsColor: .separatorColor), lineWidth: picked ? 1.2 : 0.75))
                 }
                 .buttonStyle(.plain)
               }
             }
           }
-          .padding(12)
+          .padding(4)
         }
       }
 
-      SettingCard {
-        SettingRow(
-          "桌宠尺寸缩放",
-          subtitle: String(format: "当前 %.1f×（拖动滑块可直接观察光标旁桌宠大小变化）", draft.petConfig.scale),
-          icon: "arrow.up.left.and.arrow.down.right"
-        ) {
-          HStack(spacing: 8) {
-            Slider(
-              value: Binding(
-                get: { draft.petConfig.scale },
-                set: { val in
-                  draft.petConfig.scale = PetConfig.clampScale((val * 10).rounded() / 10)
-                  pushLivePetPreview()
-                }
-              ),
-              in: PetConfig.minScale...PetConfig.maxScale,
-              step: 0.1
+      GroupBox("大小与位置") {
+        VStack(spacing: 10) {
+          LabeledContent {
+            HStack(spacing: 8) {
+              Slider(
+                value: Binding(
+                  get: { draft.petConfig.scale },
+                  set: { val in
+                    draft.petConfig.scale = PetConfig.clampScale((val * 10).rounded() / 10)
+                    pushLivePetPreview()
+                  }
+                ),
+                in: PetConfig.minScale...PetConfig.maxScale,
+                step: 0.1
+              )
+              .frame(width: 170)
+              Text(String(format: "%.1f×", draft.petConfig.scale))
+                .font(.callout.monospacedDigit())
+                .frame(width: 38, alignment: .trailing)
+            }
+          } label: {
+            SettingRowLabel(
+              "桌宠尺寸缩放",
+              subtitle: String(format: "当前 %.1f×（拖动滑块可直接观察光标旁桌宠大小变化）", draft.petConfig.scale)
             )
-            .frame(width: 170)
-            Text(String(format: "%.1f×", draft.petConfig.scale))
-              .font(.system(size: 12, design: .monospaced))
-              .frame(width: 38, alignment: .trailing)
           }
-        }
 
-        SettingRow(
-          "桌宠与光标距离",
-          subtitle: "当前间距 \(Int(draft.petConfig.cursorOffset.rounded())) pt（晃动鼠标实时查看跟手位置）",
-          icon: "arrow.left.and.right",
-          divider: false
-        ) {
-          HStack(spacing: 8) {
-            Slider(
-              value: Binding(
-                get: { draft.petConfig.cursorOffset },
-                set: { val in
-                  draft.petConfig.cursorOffset = PetConfig.clampCursorOffset((val / 2).rounded() * 2)
-                  pushLivePetPreview()
-                }
-              ),
-              in: PetConfig.minCursorOffset...PetConfig.maxCursorOffset,
-              step: 2.0
+          Divider()
+
+          LabeledContent {
+            HStack(spacing: 8) {
+              Slider(
+                value: Binding(
+                  get: { draft.petConfig.cursorOffset },
+                  set: { val in
+                    draft.petConfig.cursorOffset = PetConfig.clampCursorOffset((val / 2).rounded() * 2)
+                    pushLivePetPreview()
+                  }
+                ),
+                in: PetConfig.minCursorOffset...PetConfig.maxCursorOffset,
+                step: 2.0
+              )
+              .frame(width: 170)
+              Text("\(Int(draft.petConfig.cursorOffset.rounded())) pt")
+                .font(.callout.monospacedDigit())
+                .frame(width: 38, alignment: .trailing)
+            }
+          } label: {
+            SettingRowLabel(
+              "桌宠与光标距离",
+              subtitle: "当前间距 \(Int(draft.petConfig.cursorOffset.rounded())) pt（晃动鼠标实时查看跟手位置）"
             )
-            .frame(width: 170)
-            Text("\(Int(draft.petConfig.cursorOffset.rounded())) pt")
-              .font(.system(size: 12, design: .monospaced))
-              .frame(width: 38, alignment: .trailing)
           }
         }
+        .padding(4)
       }
     }
   }
@@ -720,13 +733,19 @@ struct OnboardingSheetView: View {
 
   private var stepFinishContent: some View {
     VStack(alignment: .leading, spacing: 14) {
-      SettingCard {
-        SettingRow(
-          "模糊拼音（平翘舌 + 前后鼻音）",
-          subtitle: "默认开启 z/zh、c/ch、s/sh、an/ang、en/eng、in/ing，后续可在「输入」页细分勾选",
-          icon: "waveform"
-        ) {
-          Toggle("", isOn: Binding(
+      GroupBox("常用输入习惯") {
+        VStack(spacing: 10) {
+          Toggle(isOn: $draft.groupColors.preserveLanguageAcrossApps) {
+            SettingRowLabel(
+              "切换应用时保持当前中/英文状态",
+              subtitle: "默认开启：切到终端、编辑器或聚焦搜索时不再自动变成英文，所有应用保持当前中/英文状态"
+            )
+          }
+          .toggleStyle(.switch)
+
+          Divider()
+
+          Toggle(isOn: Binding(
             get: { draft.fuzzyPinyin.enabled },
             set: { val in
               draft.fuzzyPinyin.enabled = val
@@ -736,27 +755,29 @@ struct OnboardingSheetView: View {
                 draft.fuzzyPinyin.enEng = true
               }
             }
-          ))
+          )) {
+            SettingRowLabel(
+              "模糊拼音（精确优先 + 智能降权）",
+              subtitle: "默认开启 z/zh、c/ch、s/sh、an/ang、en/eng、in/ing，后续可在「输入」页细分勾选"
+            )
+          }
           .toggleStyle(.switch)
-          .labelsHidden()
-        }
 
-        SettingRow(
-          "屏蔽短按 Caps Lock（中/英键）误切系统英文",
-          subtitle: "习惯用 Shift 一键切中英时推荐开启，避免盲按大写键切到系统 ABC；长按 Caps Lock 锁定大写依然保留",
-          icon: "capslock",
-          divider: false
-        ) {
-          Toggle("", isOn: $draft.groupColors.blockCapsLockABCSwitch)
-            .toggleStyle(.switch)
-            .labelsHidden()
+          Divider()
+
+          Toggle(isOn: $draft.groupColors.blockCapsLockABCSwitch) {
+            SettingRowLabel(
+              "屏蔽短按 Caps Lock（中/英键）误切系统英文",
+              subtitle: "习惯用 Shift 一键切中英时推荐开启，避免盲按大写键切到系统 ABC；长按 Caps Lock 锁定大写依然保留"
+            )
+          }
+          .toggleStyle(.switch)
         }
+        .padding(4)
       }
 
-      SettingCard {
-        VStack(alignment: .leading, spacing: 10) {
-          Text("本次引导配置总览")
-            .font(.system(size: 13, weight: .semibold))
+      GroupBox("本次引导配置总览") {
+        VStack(alignment: .leading, spacing: 8) {
           summaryLine("默认三色模式", value: draft.groupColors.mode.label)
           summaryLine("候选框玻璃透明度", value: "\(Int(((1 - draft.style.glassOpacity) * 100).rounded()))% 通透度")
           summaryLine(
@@ -765,15 +786,16 @@ struct OnboardingSheetView: View {
               ? "已开启 · 中文「\(PetModularCatalog.coat(for: draft.petConfig.zhAppearance.coatId).name)」 / 英文「\(PetModularCatalog.coat(for: draft.petConfig.enAppearance.coatId).name)」 · \(String(format: "%.1f×", draft.petConfig.scale)) · 间距 \(Int(draft.petConfig.cursorOffset.rounded())) pt"
               : "已关闭"
           )
+          summaryLine("切换应用保持中/英文", value: draft.groupColors.preserveLanguageAcrossApps ? "已开启" : "已关闭")
           summaryLine("模糊拼音", value: draft.fuzzyPinyin.enabled ? "已开启" : "已关闭")
           summaryLine("屏蔽短按 Caps Lock 切 ABC", value: draft.groupColors.blockCapsLockABCSwitch ? "已开启" : "已关闭")
         }
-        .padding(14)
+        .padding(4)
       }
 
       Text("提示：随时可以在设置窗口左侧栏或「关于」页重新打开此引导，无需担心改错。")
-        .font(.system(size: 11.5))
-        .foregroundColor(.secondary)
+        .font(.caption)
+        .foregroundStyle(.secondary)
     }
   }
 

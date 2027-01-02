@@ -103,6 +103,24 @@ final class V120FeaturesTests: XCTestCase {
     XCTAssertTrue(reloaded.groupColors.blockCapsLockABCSwitch)
   }
 
+  func testPreserveLanguageAcrossAppsDefaultsTrueAndRoundTrips() throws {
+    let initial = try RimeModel.effectiveModel(paths: paths)
+    XCTAssertTrue(initial.groupColors.preserveLanguageAcrossApps)
+
+    var gc = initial.groupColors
+    gc.preserveLanguageAcrossApps = false
+    _ = try repo.apply(ChangeSet(groupColors: gc), deploy: false)
+
+    let afterOff = try RimeModel.effectiveModel(paths: paths)
+    XCTAssertFalse(afterOff.groupColors.preserveLanguageAcrossApps)
+
+    gc.preserveLanguageAcrossApps = true
+    _ = try repo.apply(ChangeSet(groupColors: gc), deploy: false)
+
+    let afterOn = try RimeModel.effectiveModel(paths: paths)
+    XCTAssertTrue(afterOn.groupColors.preserveLanguageAcrossApps)
+  }
+
   // MARK: - 首次安装 & 老用户引导严格回滚契约
 
   func testFirstInstallOnboardingExitLeavesCleanDefaultsAndPreventsRePopup() throws {
